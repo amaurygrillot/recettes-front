@@ -1,4 +1,6 @@
+import { paths } from '../../../../app/paths'
 import { activeFilterCount } from '../../../../app/searchCriteria'
+import { CarnetSegments } from '../../../../components/CarnetSegments/CarnetSegments'
 import { SearchEntryField } from '../../../../app/SearchEntryField'
 import { useSearchOverlay } from '../../../../app/useSearchOverlay'
 import { TABLET_QUERY } from '../../../../lib/breakpoints'
@@ -35,6 +37,13 @@ export function PhoneLayout({ page, scope }: PhoneLayoutProps) {
         <h1 className={mine ? 'font-title text-page-title text-ink-900' : 'sr-only'}>
           {mine ? strings.titles.mine : strings.titles.search}
         </h1>
+        {mine && (
+          <CarnetSegments
+            current="recipes"
+            recipesPath={paths.myRecipes}
+            listsPath={paths.myLists}
+          />
+        )}
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <SearchEntryField />

@@ -5,6 +5,7 @@ import { bindPrivateData } from '../api/privateData'
 import { sessionStore } from '../api/sessionStore'
 import { SearchOverlayProvider } from './SearchOverlayProvider'
 import { SessionExpiredDialog } from './SessionExpiredDialog'
+import { SessionNoticeProvider } from './SessionNoticeProvider'
 import { ToastsProvider } from './ToastsProvider'
 
 /**
@@ -18,10 +19,12 @@ export function RootLayout() {
 
   return (
     <ToastsProvider>
-      <SearchOverlayProvider>
-        <Outlet />
-      </SearchOverlayProvider>
-      <SessionExpiredDialog />
+      <SessionNoticeProvider>
+        <SearchOverlayProvider>
+          <Outlet />
+        </SearchOverlayProvider>
+        <SessionExpiredDialog />
+      </SessionNoticeProvider>
     </ToastsProvider>
   )
 }

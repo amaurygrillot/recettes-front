@@ -12,6 +12,11 @@ import { listKeys } from './listKeys'
 import { useListCover } from './lists'
 import { sessionStore } from './sessionStore'
 
+/** The address of the photo once it is ready, nothing before. */
+function urlOf(cover: ReturnType<typeof useListCover>): string {
+  return cover.status === 'ready' ? cover.url : ''
+}
+
 const coverUrl = `${API_BASE_URL}/lists/l-1/cover`
 const photo = () => new HttpResponse('jpeg bytes', { headers: { 'Content-Type': 'image/jpeg' } })
 
@@ -44,7 +49,7 @@ describe('useListCover', () => {
     })
 
     await waitFor(() => {
-      expect(result.current).toMatch(/^blob:/)
+      expect(urlOf(result.current)).toMatch(/^blob:/)
     })
 
     expect(requests).toHaveLength(1)
@@ -59,7 +64,7 @@ describe('useListCover', () => {
     })
 
     await waitFor(() => {
-      expect(result.current).toMatch(/^blob:/)
+      expect(urlOf(result.current)).toMatch(/^blob:/)
     })
 
     expect(requests[0]?.search).toBe('?v=v7')
@@ -72,7 +77,7 @@ describe('useListCover', () => {
       wrapper: createQueryWrapper().wrapper,
     })
 
-    expect(result.current).toBeUndefined()
+    expect(result.current.status).not.toBe('ready')
     expect(requests).toHaveLength(0)
   })
 
@@ -83,7 +88,7 @@ describe('useListCover', () => {
       wrapper: createQueryWrapper().wrapper,
     })
 
-    expect(result.current).toBeUndefined()
+    expect(result.current.status).not.toBe('ready')
     expect(requests).toHaveLength(0)
   })
 
@@ -93,13 +98,13 @@ describe('useListCover', () => {
       wrapper: createQueryWrapper().wrapper,
     })
     await waitFor(() => {
-      expect(result.current).toMatch(/^blob:/)
+      expect(urlOf(result.current)).toMatch(/^blob:/)
     })
 
     sessionStore.expire(sessionStore.getToken() ?? '')
 
     await waitFor(() => {
-      expect(result.current).toBeUndefined()
+      expect(result.current.status).not.toBe('ready')
     })
   })
 
@@ -111,9 +116,9 @@ describe('useListCover', () => {
       { wrapper: createQueryWrapper().wrapper },
     )
     await waitFor(() => {
-      expect(result.current).toMatch(/^blob:/)
+      expect(urlOf(result.current)).toMatch(/^blob:/)
     })
-    const shown = result.current
+    const shown = result.current.status === 'ready' ? result.current.url : ''
 
     unmount()
 
@@ -131,7 +136,7 @@ describe('useListCover', () => {
     })
 
     expect(requests).toHaveLength(1)
-    expect(result.current).toBeUndefined()
+    expect(result.current.status).not.toBe('ready')
   })
 
   it('shows nothing, and does not loop, when the connection fails', async () => {
@@ -153,7 +158,7 @@ describe('useListCover', () => {
       )
     })
 
-    expect(result.current).toBeUndefined()
+    expect(result.current.status).not.toBe('ready')
     expect(calls).toBe(1)
   })
 
@@ -180,7 +185,7 @@ describe('useListCover', () => {
       await waitFor(() => {
         expect(client.getQueryData(listKeys.detail('l-1'))).toMatchObject({ coverVersion: 'v8' })
       })
-      expect(result.current).toBeUndefined()
+      expect(result.current.status).not.toBe('ready')
     })
 
     it('shows the list without a photo, and says so in the logs, when it still points at that version', async () => {
@@ -206,7 +211,7 @@ describe('useListCover', () => {
       })
 
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('current version'))
-      expect(result.current).toBeUndefined()
+      expect(result.current.status).not.toBe('ready')
       expect(requests).toHaveLength(1)
       expect(reads).toBe(1)
     })

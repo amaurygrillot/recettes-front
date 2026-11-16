@@ -184,6 +184,8 @@
   --container-content: 72rem;
   --container-reading: 42.5rem;
   --container-dialog: 37.5rem;
+  /* The boxes of the lists' forms and sheets from a tablet: 520 px (L9, L15). */
+  --container-form: 32.5rem;
   --container-panel: 50rem;
 
   --animate-skeleton: skeleton 1.4s ease-in-out infinite;
@@ -214,6 +216,23 @@
     50% {
       opacity: 0.55;
     }
+  }
+}
+
+/* The photo of a list as a banner (L19, L25 n° 30): 2:1 on a phone, 3:1 under 360 px and on a tablet, 5:1 on a desktop. */
+@utility aspect-banner {
+  aspect-ratio: 2 / 1;
+
+  @media (width < 22.5rem) {
+    aspect-ratio: 3 / 1;
+  }
+
+  @media (width >= theme(--breakpoint-tablet)) {
+    aspect-ratio: 3 / 1;
+  }
+
+  @media (width >= theme(--breakpoint-desktop)) {
+    aspect-ratio: 5 / 1;
   }
 }
 

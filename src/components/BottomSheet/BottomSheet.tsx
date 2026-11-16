@@ -16,6 +16,10 @@ export interface BottomSheetProps {
   tall?: boolean
   /** What gets the focus back when the sheet closes, when it is not the element focused as it opened. */
   returnFocusTo?: HTMLElement | null | undefined
+  /** 520 px on a tablet instead of 680: the boxes of the lists' forms. */
+  narrow?: boolean
+  /** A way back to the left of the title (« Retour au formulaire »): the sheet then shows another content in place of its own. */
+  back?: { label: string; onBack: () => void } | undefined
   /** Under the title and fixed: the section pills of a long sheet. */
   toolbar?: ReactNode
   /** The part that scrolls. */
@@ -37,6 +41,8 @@ export function BottomSheet({
   initialFocusRef,
   returnFocusTo,
   tall = false,
+  narrow = false,
+  back,
   toolbar,
   children,
   actions,
@@ -55,7 +61,7 @@ export function BottomSheet({
             'fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-sheet border-2 border-b-0 border-ink-900 bg-paper-50 shadow-sheet tablet:inset-auto tablet:top-1/2 tablet:left-1/2 tablet:w-[calc(100%-4rem)] tablet:-translate-x-1/2 tablet:-translate-y-1/2 tablet:rounded-sheet tablet:border-b-2',
             tall
               ? 'max-h-sheet-tall tablet:max-h-sheet tablet:max-w-dialog'
-              : 'max-h-sheet tablet:max-w-reading',
+              : classNames('max-h-sheet', narrow ? 'tablet:max-w-form' : 'tablet:max-w-reading'),
           )}
         >
           <Dialog.Close
@@ -65,10 +71,18 @@ export function BottomSheet({
             <span aria-hidden="true" className="h-1.5 w-12 rounded-pill bg-ink-500" />
           </Dialog.Close>
           <div className="flex items-center justify-between gap-3 px-5 pt-1 tablet:pt-4">
+            {back && (
+              <IconButton
+                label={back.label}
+                icon="chevron-left"
+                variant="bare"
+                onClick={back.onBack}
+              />
+            )}
             <Dialog.Title
               ref={titleRef}
               tabIndex={-1}
-              className="font-title text-title-2 text-ink-900 outline-none"
+              className="min-w-0 flex-1 font-title text-title-2 text-ink-900 outline-none"
             >
               {title}
             </Dialog.Title>

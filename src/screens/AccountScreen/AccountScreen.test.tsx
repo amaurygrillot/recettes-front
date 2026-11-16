@@ -106,6 +106,15 @@ describe('AccountScreen', () => {
       )
     })
 
+    it('has a row to the member’s lists, under the one to their recipes', () => {
+      renderAccount()
+
+      expect(screen.getByRole('link', { name: 'Mes listes' })).toHaveAttribute(
+        'href',
+        '/mes-listes',
+      )
+    })
+
     it('credits the drawings of the emojis at the foot of the page', () => {
       renderAccount()
 

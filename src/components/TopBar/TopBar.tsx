@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
-import { Link, NavLink } from 'react-router'
+import { Link } from 'react-router'
 import { classNames } from '../../lib/classNames'
 import { Avatar } from '../Avatar/Avatar'
 import { Icon } from '../Icon/Icon'
 import { Logo } from '../Logo/Logo'
 import type { NavigationLink } from '../TabBar/TabBar'
+import { useNavigationActive } from '../TabBar/useNavigationActive'
 
 export interface TopBarProps {
   /** The accessible name of the navigation landmark. */
@@ -25,25 +26,24 @@ const TAB_IDLE =
 
 function BarLink({ item }: { item: NavigationLink }) {
   const { avatarName } = item
+  const active = useNavigationActive(item)
   return (
-    <NavLink
+    <Link
       to={item.to}
-      end={item.end ?? false}
-      className={({ isActive }) =>
-        classNames(TAB, isActive ? TAB_ACTIVE : TAB_IDLE, avatarName !== undefined && 'pl-2')
-      }
-    >
-      {({ isActive }) => (
-        <>
-          {avatarName === undefined ? (
-            <Icon name={item.icon} strokeWidth={isActive ? 2.5 : 2.2} />
-          ) : (
-            <Avatar name={avatarName} size={36} decorative />
-          )}
-          {item.label}
-        </>
+      aria-current={active ? 'page' : undefined}
+      className={classNames(
+        TAB,
+        active ? TAB_ACTIVE : TAB_IDLE,
+        avatarName !== undefined && 'pl-2',
       )}
-    </NavLink>
+    >
+      {avatarName === undefined ? (
+        <Icon name={item.icon} strokeWidth={active ? 2.5 : 2.2} />
+      ) : (
+        <Avatar name={avatarName} size={36} decorative />
+      )}
+      {item.label}
+    </Link>
   )
 }
 

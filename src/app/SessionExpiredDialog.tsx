@@ -1,3 +1,4 @@
+import { use } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { signOut, useSession } from '../api/session'
 import { AlertDialog } from '../components/AlertDialog/AlertDialog'
@@ -5,6 +6,7 @@ import { Button } from '../components/Button/Button'
 import { logger } from '../lib/logger'
 import { loginPath } from './paths'
 import { strings } from './strings'
+import { SessionNoticeContext } from './useSessionNotice'
 
 const { sessionExpired } = strings
 
@@ -17,6 +19,7 @@ export function SessionExpiredDialog() {
   const session = useSession()
   const location = useLocation()
   const navigate = useNavigate()
+  const { notice } = use(SessionNoticeContext)
 
   function reconnect() {
     logger.info('Sending the member to log in again', { path: location.pathname })
@@ -29,7 +32,9 @@ export function SessionExpiredDialog() {
       open={session.status === 'expired'}
       icon="lock"
       title={sessionExpired.title}
-      description={sessionExpired.description}
+      description={
+        notice === undefined ? sessionExpired.description : sessionExpired.notices[notice]
+      }
     >
       <Button fullWidth onClick={reconnect}>
         {sessionExpired.reconnect}

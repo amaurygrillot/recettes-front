@@ -99,7 +99,7 @@ Lists, what they hold, « déjà dans cette liste » and the photos of the lists
   data until it rendered again). A sign-in also forgets what **other members** left on the device (`lib/memberStorage`).
 - **When the session expires** (the page stays mounted under its dialog on purpose): the lists keep what they show, **only the photos go** — they are private,
   and an expired session is nobody's. `useListCover` shows nothing without a member, and the object URLs are revoked.
-- **The photo.** An `<img src>` cannot carry the token, so `useListCover` fetches it with the typed client (`parseAs: 'blob'`) and `useObjectUrl`
+- **The photo.** An `<img src>` cannot carry the token, so `useListCover` (which answers `none`, `loading`, `ready` with an address, or `failed`) fetches it with the typed client (`parseAs: 'blob'`) and `useObjectUrl`
   shows it from an object URL, shared by every component that shows the same blob and **revoked when the last stops**. The URL is in one order, because
   the browser caches by exact URL: `?v={coverVersion}&variant=thumbnail` for a tile, `?v={coverVersion}` for the banner. No conditional header is ever
   set from the script (it would make the browser bypass its own cache and hand over a bare `304`). A list with no photo (`coverVersion: null`) asks for nothing.

@@ -1,6 +1,7 @@
 import { paths } from '../../../../app/paths'
 import { useSearchOverlay } from '../../../../app/useSearchOverlay'
 import { strings as appStrings } from '../../../../app/strings'
+import { CarnetSegments } from '../../../../components/CarnetSegments/CarnetSegments'
 import { CreateLink } from '../../../../components/CreateLink/CreateLink'
 import { NO_FILTERS } from '../../filterChoices'
 import type { SearchScope } from '../../recipeFilters'
@@ -44,6 +45,13 @@ export function DesktopLayout({ page, scope, mayCreate }: DesktopLayoutProps) {
           <h1 className="font-title text-page-title-lg text-ink-900">
             {mine ? strings.titles.mine : strings.titles.search}
           </h1>
+          {mine && (
+            <CarnetSegments
+              current="recipes"
+              recipesPath={paths.myRecipes}
+              listsPath={paths.myLists}
+            />
+          )}
           {mine && mayCreate && (
             <CreateLink to={paths.newRecipe} label={appStrings.navigation.newRecipe} expanded />
           )}

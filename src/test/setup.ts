@@ -15,7 +15,11 @@ if (typeof window !== 'undefined' && typeof window.ResizeObserver === 'undefined
 }
 
 // jsdom has no layout, so it has no scrolling into view either.
-if (typeof Element !== 'undefined') Element.prototype.scrollIntoView = () => undefined
+if (typeof Element !== 'undefined') {
+  Element.prototype.scrollIntoView = () => undefined
+  // ...nor scrolling an element to a position (the emoji picker's list).
+  Element.prototype.scrollTo = () => undefined
+}
 
 // ...nor the boxes of a text selection, which the rich text editor measures to keep its caret in view.
 if (typeof Range !== 'undefined') {
