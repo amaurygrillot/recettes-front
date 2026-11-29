@@ -41,7 +41,7 @@ export function DesktopLayout({ page, scope, mayCreate }: DesktopLayoutProps) {
         />
       </div>
       <div className="col-span-9 flex flex-col gap-4.5">
-        <div className="flex items-end justify-between gap-6">
+        <div className="flex items-end gap-6">
           <h1 className="font-title text-page-title-lg text-ink-900">
             {mine ? strings.titles.mine : strings.titles.search}
           </h1>
@@ -53,7 +53,9 @@ export function DesktopLayout({ page, scope, mayCreate }: DesktopLayoutProps) {
             />
           )}
           {mine && mayCreate && (
-            <CreateLink to={paths.newRecipe} label={appStrings.navigation.newRecipe} expanded />
+            <div className="ml-auto">
+              <CreateLink to={paths.newRecipe} label={appStrings.navigation.newRecipe} expanded />
+            </div>
           )}
         </div>
         <ActiveFilters

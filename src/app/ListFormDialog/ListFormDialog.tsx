@@ -1,4 +1,13 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState, type RefObject } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react'
 import type { RecipeList } from '../../api/lists'
 import { useSession } from '../../api/session'
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet'
@@ -101,6 +110,11 @@ export function ListFormDialog({
     }
   }, [view, panelOpen])
 
+  // The panel floats inside the part of the sheet that scrolls: it is brought into view as it opens.
+  const revealPanel = useCallback((panel: HTMLDivElement | null) => {
+    panel?.scrollIntoView({ block: 'nearest' })
+  }, [])
+
   const choose = (chosen: string) => {
     form.setEmoji(chosen)
     refocusEmoji.current = true
@@ -172,7 +186,10 @@ export function ListFormDialog({
         >
           {wide && panelOpen && (
             // It floats over what follows the button, as a panel of its own.
-            <div className="absolute inset-x-0 top-full z-10 mt-2 flex h-96 flex-col overflow-hidden rounded-segmented border-2 border-ink-900 bg-paper-50 px-3 pt-3.5 pb-2.5 shadow-sheet">
+            <div
+              ref={revealPanel}
+              className="absolute inset-x-0 top-full z-10 mt-2 flex h-emoji-panel flex-col overflow-hidden rounded-segmented border-2 border-ink-900 bg-paper-50 px-3 pt-3.5 pb-2.5 shadow-menu"
+            >
               <Suspense fallback={<PickerLoading />}>
                 <EmojiPicker selected={emoji} onSelect={choose} />
               </Suspense>

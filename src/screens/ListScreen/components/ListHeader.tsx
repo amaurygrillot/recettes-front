@@ -118,8 +118,13 @@ export function ListHeader({ banner, ...header }: ListHeaderProps) {
         ) : (
           <Skeleton className="size-full" />
         )}
-        <div className="absolute top-3 left-3">{back(true)}</div>
-        <div className="absolute top-3 right-3">{actions}</div>
+        {/* 12 px from the banner's edge (16 on a desktop), its 2 px border included. */}
+        <div className="absolute top-2.5 left-2.5 desktop:top-3.5 desktop:left-3.5">
+          {back(true)}
+        </div>
+        <div className="absolute top-2.5 right-2.5 desktop:top-3.5 desktop:right-3.5">
+          {actions}
+        </div>
       </div>
       {/* On a desktop the plate is as wide as what it holds. */}
       <div className="desktop:flex">

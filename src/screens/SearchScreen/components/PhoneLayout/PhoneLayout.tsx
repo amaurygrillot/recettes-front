@@ -34,15 +34,20 @@ export function PhoneLayout({ page, scope }: PhoneLayoutProps) {
   return (
     <main className="pb-8">
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2.5 bg-paper-100 px-4 pt-4 shadow-paper tablet:-mx-8 tablet:px-8">
-        <h1 className={mine ? 'font-title text-page-title text-ink-900' : 'sr-only'}>
-          {mine ? strings.titles.mine : strings.titles.search}
-        </h1>
-        {mine && (
-          <CarnetSegments
-            current="recipes"
-            recipesPath={paths.myRecipes}
-            listsPath={paths.myLists}
-          />
+        {mine ? (
+          // The segments are under the title on a phone and beside it from a tablet.
+          <div className="flex flex-col gap-2.5 tablet:flex-row tablet:flex-wrap tablet:items-center">
+            <h1 className="font-title text-page-title text-ink-900 tablet:text-carnet-title">
+              {strings.titles.mine}
+            </h1>
+            <CarnetSegments
+              current="recipes"
+              recipesPath={paths.myRecipes}
+              listsPath={paths.myLists}
+            />
+          </div>
+        ) : (
+          <h1 className="sr-only">{strings.titles.search}</h1>
         )}
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">

@@ -40,7 +40,7 @@ export function ListMenu({ onEdit, onDelete }: ListActionsProps) {
           sideOffset={8}
           aria-label={strings.actions.menu}
           onCloseAutoFocus={runChosen}
-          className="z-40 w-70 rounded-l border-2 border-ink-900 bg-paper-50 p-1.5 text-ink-900 shadow-sheet"
+          className="z-40 w-70 rounded-l border-2 border-ink-900 bg-paper-50 p-1.5 text-ink-900 shadow-menu"
         >
           <DropdownMenu.Item
             onSelect={() => {

@@ -81,7 +81,7 @@ export function ListsScreen() {
   return (
     <main className="flex flex-col pb-8">
       {/* On a phone the title and the segments stay at the top, as on « Mes recettes ». */}
-      <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2.5 bg-paper-100 px-4 pt-4 shadow-paper tablet:static tablet:mx-0 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-4 tablet:bg-transparent tablet:px-0 tablet:pt-7 tablet:shadow-none desktop:gap-6">
+      <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2.5 bg-paper-100 px-4 pt-4 shadow-paper tablet:static tablet:mx-0 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2.5 tablet:bg-transparent tablet:px-0 tablet:pt-7 tablet:shadow-none desktop:gap-6">
         <h1
           ref={titleRef}
           tabIndex={-1}
