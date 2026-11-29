@@ -74,7 +74,7 @@ function OpenList({ list, titleFocus }: OpenListProps) {
         recipeCount={list.recipeCount}
         banner={banner}
         titleRef={titleFocus ? titleRef : undefined}
-        back={<BackToLists />}
+        back={(onPhoto) => <BackToLists onPhoto={onPhoto} />}
         actions={desktop ? <ListButtons {...actions} /> : <ListMenu {...actions} />}
       />
       <DeleteListDialog

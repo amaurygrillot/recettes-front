@@ -11,8 +11,11 @@ export interface ListHeaderProps {
   emoji: string
   recipeCount: number
   banner: Banner
-  /** The way back: a round cream button on a phone and a tablet, a link above the title on a desktop. */
-  back: ReactNode
+  /**
+   * The way back: a round cream button on a phone and a tablet; on a desktop a link above the title, or a
+   * button when it is laid on the photo, which it is told.
+   */
+  back: (onPhoto: boolean) => ReactNode
   /** Over the photo, at the right: « ⋯ ». Beside the title on a desktop: the buttons. */
   actions: ReactNode
   /** Given when the page should start on its title. */
@@ -26,7 +29,7 @@ function Title({
   titleRef,
 }: Omit<ListHeaderProps, 'banner' | 'back' | 'actions'>) {
   return (
-    <div className="flex min-w-0 items-center gap-3 desktop:gap-4">
+    <div className="flex min-w-0 items-start gap-3 desktop:gap-4">
       <Emoji emoji={emoji} size="title" />
       <div className="min-w-0">
         <h1
@@ -56,7 +59,7 @@ export function ListHeader({ banner, back, actions, ...title }: ListHeaderProps)
       <header className="flex flex-col gap-3">
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-3 desktop:gap-4">
-            {back}
+            {back(false)}
             <Title {...title} />
           </div>
           {actions}
@@ -81,7 +84,7 @@ export function ListHeader({ banner, back, actions, ...title }: ListHeaderProps)
         ) : (
           <Skeleton className="size-full" />
         )}
-        <div className="absolute top-3 left-3">{back}</div>
+        <div className="absolute top-3 left-3">{back(true)}</div>
         <div className="absolute top-3 right-3">{actions}</div>
       </div>
       <div className="relative mx-2 -mt-6 rounded-xl border-2 border-ink-900 bg-paper-50 p-3.5 shadow-card tablet:mx-4">

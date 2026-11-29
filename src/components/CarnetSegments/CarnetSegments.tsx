@@ -13,7 +13,7 @@ export interface CarnetSegmentsProps {
 }
 
 const BASE =
-  'flex h-14 min-w-0 flex-1 items-center justify-center px-2 text-body whitespace-nowrap focus-visible:-outline-offset-3'
+  'flex h-14 min-w-0 flex-1 items-center justify-center px-2 text-body whitespace-nowrap focus-visible:-outline-offset-7'
 const ACTIVE = 'bg-butter-300 font-bold text-ink-900'
 const IDLE = 'bg-paper-50 text-ink-800 active:bg-butter-100'
 
