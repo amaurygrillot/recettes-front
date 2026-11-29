@@ -64,6 +64,17 @@ function cacheSavedList(queryClient: QueryClient, list: RecipeList): void {
   invalidateLists(queryClient)
 }
 
+/**
+ * A conflict (a name taken, 50 lists reached) or a list that is gone means « Mes listes » shows something
+ * that is no longer true: it is read again. The page of a list is left as it is, so that a form open on it
+ * can say what happened.
+ */
+function refreshAfterRefusal(queryClient: QueryClient, error: ApiRequestError): void {
+  const { kind } = error.failure
+  if (kind !== 'conflict' && kind !== 'not-found') return
+  void queryClient.invalidateQueries({ queryKey: listKeys.mine })
+}
+
 export function useCreateList() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -71,6 +82,9 @@ export function useCreateList() {
     onSuccess: (list) => {
       logger.info('A list was created')
       cacheSavedList(queryClient, list)
+    },
+    onError: (error) => {
+      refreshAfterRefusal(queryClient, error)
     },
   })
 }
@@ -90,6 +104,9 @@ export function useUpdateList() {
       logger.info('A list was changed')
       cacheSavedList(queryClient, list)
     },
+    onError: (error) => {
+      refreshAfterRefusal(queryClient, error)
+    },
   })
 }
 
@@ -105,6 +122,9 @@ export function useDeleteList() {
       queryClient.removeQueries({ queryKey: listKeys.contentOf(id) })
       queryClient.removeQueries({ queryKey: listCoverKeys.of(id) })
       invalidateLists(queryClient)
+    },
+    onError: (error) => {
+      refreshAfterRefusal(queryClient, error)
     },
   })
 }

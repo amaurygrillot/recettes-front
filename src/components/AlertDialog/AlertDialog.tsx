@@ -18,6 +18,8 @@ export type AlertDialogProps = Emblem & {
    * answer comes first.
    */
   children: ReactNode
+  /** What gets the focus back when the dialog closes: the button that asked for it (the dialog has no trigger of its own). */
+  returnFocusTo?: HTMLElement | null | undefined
 }
 
 function EmblemView({ icon, illustration }: Emblem) {
@@ -33,12 +35,24 @@ function EmblemView({ icon, illustration }: Emblem) {
  * A dialog the user must answer: no close cross, and neither a click beside it nor Escape closes
  * it (`open` is the caller's alone). Announced as an alert dialog, focus kept inside.
  */
-export function AlertDialog({ open, title, description, children, ...emblem }: AlertDialogProps) {
+export function AlertDialog({
+  open,
+  title,
+  description,
+  children,
+  returnFocusTo,
+  ...emblem
+}: AlertDialogProps) {
   return (
     <Primitive.Root open={open}>
       <Primitive.Portal>
         <Primitive.Overlay className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink-900/58 p-5">
           <Primitive.Content
+            onCloseAutoFocus={(event) => {
+              if (returnFocusTo === undefined || returnFocusTo === null) return
+              event.preventDefault()
+              returnFocusTo.focus()
+            }}
             onOpenAutoFocus={(event) => {
               // Radix would focus a « Cancel » part, which a dialog with a single answer does not have.
               event.preventDefault()

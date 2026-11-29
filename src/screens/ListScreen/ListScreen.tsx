@@ -56,17 +56,22 @@ function OpenList({ list, titleFocus }: OpenListProps) {
   const openerRef = useRef<HTMLButtonElement>(null)
   const titleRef = useFocusOnMount<HTMLHeadingElement>()
   const { form, open, close } = useListFormState({ kind: 'edit', listId: list.id })
-  // The button that opened the form, kept as it opens (a ref is not read while rendering).
+  // The button that opened the form or the dialog, kept as it opens (a ref is not read while rendering):
+  // both give the focus back to it when they close.
   const [opener, setOpener] = useState<HTMLElement | null>(null)
   const edit = () => {
     setOpener(openerRef.current)
     open()
   }
+  const askDeletion = () => {
+    setOpener(openerRef.current)
+    deletion.ask()
+  }
   const deletion = useListDeletion(list)
   const banner = bannerOf(useListCover(list, 'full'))
   useSessionNotice(form === undefined ? undefined : 'list-form')
 
-  const actions = { onEdit: edit, onDelete: deletion.ask, openerRef }
+  const actions = { onEdit: edit, onDelete: askDeletion, openerRef }
   return (
     <>
       <ListHeader
@@ -98,6 +103,7 @@ function OpenList({ list, titleFocus }: OpenListProps) {
         busy={deletion.busy}
         onCancel={deletion.cancel}
         onConfirm={deletion.confirm}
+        returnFocusTo={opener}
       />
       {form !== undefined && (
         <ListFormDialog

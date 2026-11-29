@@ -10,6 +10,8 @@ export interface DeleteListDialogProps {
   busy: boolean
   onCancel: () => void
   onConfirm: () => void
+  /** What gets the focus back when the dialog closes. */
+  returnFocusTo?: HTMLElement | null | undefined
 }
 
 /**
@@ -22,6 +24,7 @@ export function DeleteListDialog({
   busy,
   onCancel,
   onConfirm,
+  returnFocusTo,
 }: DeleteListDialogProps) {
   return (
     <AlertDialog
@@ -29,6 +32,7 @@ export function DeleteListDialog({
       icon="trash"
       title={strings.title(listName)}
       description={strings.description}
+      returnFocusTo={returnFocusTo}
     >
       <Button variant="secondary" fullWidth disabled={busy} onClick={onCancel}>
         {strings.cancel}

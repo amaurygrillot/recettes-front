@@ -1,5 +1,5 @@
 import { DropdownMenu } from 'radix-ui'
-import type { RefObject } from 'react'
+import { useRef, type RefObject } from 'react'
 import { Button } from '../../../components/Button/Button'
 import { IconButton } from '../../../components/IconButton/IconButton'
 import { strings } from '../strings'
@@ -19,6 +19,15 @@ const ITEM =
  * recipe page's. (« Gérer la liste » comes with the content of the list.)
  */
 export function ListMenu({ onEdit, onDelete, openerRef }: ListActionsProps) {
+  // The action opens a sheet or a dialog, which takes the focus: only once the menu has closed and given
+  // the focus back to « ⋯ », or the menu would take it back from the dialog right after it opened.
+  const chosen = useRef<(() => void) | undefined>(undefined)
+  const runChosen = () => {
+    const action = chosen.current
+    chosen.current = undefined
+    if (action !== undefined) setTimeout(action, 0)
+  }
+
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
@@ -29,13 +38,21 @@ export function ListMenu({ onEdit, onDelete, openerRef }: ListActionsProps) {
           align="end"
           sideOffset={8}
           aria-label={strings.actions.menu}
+          onCloseAutoFocus={runChosen}
           className="z-40 min-w-56 overflow-hidden rounded-m border-2 border-ink-900 bg-paper-50 text-ink-900 shadow-sheet"
         >
-          <DropdownMenu.Item onSelect={onEdit} className={ITEM}>
+          <DropdownMenu.Item
+            onSelect={() => {
+              chosen.current = onEdit
+            }}
+            className={ITEM}
+          >
             {strings.actions.edit}
           </DropdownMenu.Item>
           <DropdownMenu.Item
-            onSelect={onDelete}
+            onSelect={() => {
+              chosen.current = onDelete
+            }}
             className={`${ITEM} border-t-2 border-dotted border-ink-500 text-brick`}
           >
             {strings.actions.delete}

@@ -354,6 +354,7 @@ describe('ListScreen: deleting the list', () => {
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(backend.deleted).toEqual([])
+    expect(screen.getByRole('button', { name: 'Actions sur la liste' })).toHaveFocus()
   })
 
   it('deletes, then leaves for Mes listes in place of the list, with a toast that cannot be undone', async () => {
