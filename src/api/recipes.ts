@@ -27,6 +27,9 @@ export const recipeKeys = {
   detail: (id: string) => ['recipes', 'detail', id] as const,
 }
 
+/** One page of a search, as the back end answers it. */
+export type RecipePage = Awaited<ReturnType<typeof searchRecipes>>
+
 function searchRecipes(filters: RecipeSearchFilters, page: number, signal: AbortSignal) {
   return unwrap(api.GET('/recipes', { params: { query: { ...filters, page } }, signal }))
 }
