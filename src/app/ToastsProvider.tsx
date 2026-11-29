@@ -1,10 +1,8 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Toast } from '../components/Toast/Toast'
 import { strings } from './strings'
+import { TimedNotice } from './TimedNotice'
 import { ToastsContext, type Notice, type Toasts } from './useToasts'
-
-/** How long a notification of success stays: long enough to read, short enough not to be in the way. */
-const SUCCESS_DURATION_MS = 4000
 
 /**
  * The notifications of the app: a stack above the tabs on a phone, at the bottom right of a
@@ -22,15 +20,17 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
     function add(notice: Omit<Notice, 'id'>): number {
       lastId.current += 1
       const id = lastId.current
-      setNotices((current) => [...current, { ...notice, id }])
+      setNotices((current) => [
+        ...current.filter(
+          (other) => notice.replaces === undefined || other.replaces !== notice.replaces,
+        ),
+        { ...notice, id },
+      ])
       return id
     }
     return {
-      success: (message, { action, brief } = {}) => {
-        const id = add({ tone: 'success', message, action, brief })
-        setTimeout(() => {
-          dismiss(id)
-        }, SUCCESS_DURATION_MS)
+      success: (message, { action, brief, replaces } = {}) => {
+        add({ tone: 'success', message, action, brief, replaces })
       },
       failure: ({ message, detail, retry }) => {
         const id = add({
@@ -46,6 +46,31 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
     }
   }, [dismiss])
 
+  function toastOf(notice: Notice) {
+    return (
+      <Toast
+        tone={notice.tone}
+        message={notice.message}
+        detail={notice.detail}
+        brief={notice.brief}
+        action={
+          notice.action === undefined
+            ? undefined
+            : {
+                label: notice.action.label,
+                onAction: () => {
+                  dismiss(notice.id)
+                  notice.action?.run()
+                },
+              }
+        }
+        onClose={() => {
+          dismiss(notice.id)
+        }}
+      />
+    )
+  }
+
   return (
     <ToastsContext value={toasts}>
       {children}
@@ -56,26 +81,18 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
       >
         {notices.map((notice) => (
           <div key={notice.id} className="pointer-events-auto">
-            <Toast
-              tone={notice.tone}
-              message={notice.message}
-              detail={notice.detail}
-              brief={notice.brief}
-              action={
-                notice.action === undefined
-                  ? undefined
-                  : {
-                      label: notice.action.label,
-                      onAction: () => {
-                        dismiss(notice.id)
-                        notice.action?.run()
-                      },
-                    }
-              }
-              onClose={() => {
-                dismiss(notice.id)
-              }}
-            />
+            {notice.tone === 'success' ? (
+              <TimedNotice
+                holdable={notice.action !== undefined}
+                onExpire={() => {
+                  dismiss(notice.id)
+                }}
+              >
+                {toastOf(notice)}
+              </TimedNotice>
+            ) : (
+              toastOf(notice)
+            )}
           </div>
         ))}
       </div>

@@ -48,7 +48,8 @@ export function Toast({ tone, message, detail, action, brief = false, onClose }:
           aria-hidden="true"
           className={classNames(
             'grid shrink-0 place-items-center rounded-full',
-            failed ? 'size-9 bg-brick-bg text-brick' : 'size-7 bg-herb text-paper-50',
+            'size-9',
+            failed ? 'bg-brick-bg text-brick' : 'bg-herb-bg text-herb',
           )}
         >
           <Icon name={failed ? 'warning' : 'check'} size={failed ? 20 : 18} strokeWidth={3} />

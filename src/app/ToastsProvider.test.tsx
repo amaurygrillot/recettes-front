@@ -42,6 +42,52 @@ function Remover({ undo }: { undo: () => void }) {
   )
 }
 
+/** Two removals that replace one another, as the list's « Retirée de … ». */
+function Removals() {
+  const toasts = useToasts()
+  const remove = (recipe: string) => {
+    toasts.success(`Retirée : ${recipe}.`, {
+      action: { label: 'Annuler', run: () => undefined },
+      replaces: 'removal',
+    })
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          remove('tarte')
+        }}
+      >
+        retirer la tarte
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          remove('bûche')
+        }}
+      >
+        retirer la bûche
+      </button>
+    </>
+  )
+}
+
+function renderRemovals() {
+  render(
+    <ToastsProvider>
+      <Removals />
+    </ToastsProvider>,
+  )
+  return userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+}
+
+const later = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
+}
+
 function renderTrigger(retry?: () => void) {
   render(
     <ToastsProvider>
@@ -135,6 +181,48 @@ describe('ToastsProvider', () => {
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
 
     expect(undo).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('shows only the latest of notifications that replace one another', async () => {
+    const user = renderRemovals()
+
+    await user.click(screen.getByRole('button', { name: 'retirer la tarte' }))
+    await user.click(screen.getByRole('button', { name: 'retirer la bûche' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('Retirée : bûche.')
+    expect(screen.queryByText('Retirée : tarte.')).not.toBeInTheDocument()
+  })
+
+  it('keeps a success that can be taken back while the pointer is on it, then four seconds more', async () => {
+    const user = renderRemovals()
+    await user.click(screen.getByRole('button', { name: 'retirer la tarte' }))
+
+    await user.hover(screen.getByRole('status'))
+    later(10_000)
+    expect(screen.getByRole('status')).toBeVisible()
+    await user.unhover(screen.getByRole('status'))
+    later(3900)
+    expect(screen.getByRole('status')).toBeVisible()
+    later(200)
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('keeps it while one of its buttons has the focus', async () => {
+    const user = renderRemovals()
+    await user.click(screen.getByRole('button', { name: 'retirer la tarte' }))
+
+    act(() => {
+      screen.getByRole('button', { name: 'Annuler' }).focus()
+    })
+    later(10_000)
+    expect(screen.getByRole('status')).toBeVisible()
+    act(() => {
+      screen.getByRole('button', { name: 'retirer la tarte' }).focus()
+    })
+    later(4100)
+
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
