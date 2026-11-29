@@ -10,7 +10,7 @@ import { fakeToken } from '../../test/fakeToken'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import { problemResponse } from '../../test/problem'
 import { server } from '../../test/server'
-import { stubPickerLayout } from '../../components/EmojiPicker/emojibase.testkit'
+import { searchEmojis, stubPickerLayout } from '../../components/EmojiPicker/emojibase.testkit'
 import {
   MEMBER,
   problemConflict,
@@ -214,7 +214,7 @@ describe('ListsScreen: making a list', () => {
 
     await user.click(within(dialog).getByRole('button', { name: /^Émoji/ }))
     expect(await screen.findByRole('dialog', { name: 'Choisir un émoji' })).toBeVisible()
-    await user.type(await screen.findByRole('searchbox', { name: 'Chercher un émoji' }), 'sapin')
+    await searchEmojis(user, 'sapin')
     await user.click(await screen.findByRole('gridcell', { name: 'Sapin de Noël' }))
 
     const form = await screen.findByRole('dialog', { name: 'Nouvelle liste' })
