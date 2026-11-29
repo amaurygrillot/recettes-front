@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { classNames } from '../../lib/classNames'
 import { formatRecipeCount } from '../../lib/formatRecipeCount'
 import { Emoji } from '../Emoji/Emoji'
 import { TileCover, type TilePhoto } from './TileCover'
@@ -27,6 +28,8 @@ export function ListTile({ to, name, emoji, recipeCount, photo, mosaic }: ListTi
   const [undisplayable, setUndisplayable] = useState<string | undefined>(undefined)
   const shown: TilePhoto =
     photo.status === 'ready' && photo.url === undisplayable ? { status: 'failed' } : photo
+  // The emoji overlaps a picture; on a tile that has none, it is the picture.
+  const badged = shown.status === 'loading' || shown.status === 'ready' || mosaic.length > 0
 
   return (
     <Link
@@ -36,15 +39,17 @@ export function ListTile({ to, name, emoji, recipeCount, photo, mosaic }: ListTi
     >
       <div className="relative aspect-square border-b-2 border-ink-900">
         <TileCover photo={shown} mosaic={mosaic} emoji={emoji} onPhotoFailed={setUndisplayable} />
-        <TileBadge
-          visible={shown.status === 'loading' || shown.status === 'ready' || mosaic.length > 0}
-          emoji={emoji}
-        />
+        {badged && <TileBadge emoji={emoji} />}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-3 pt-2.5 pb-3">
+      <div
+        className={classNames(
+          'flex min-w-0 flex-1 flex-col gap-1 px-3 pb-3.5',
+          badged ? 'pt-8' : 'pt-3.5',
+        )}
+      >
         <span
           aria-hidden="true"
-          className="line-clamp-2 text-label leading-6 font-bold [overflow-wrap:anywhere] hyphens-auto text-ink-900"
+          className="line-clamp-2 font-title text-tile-name-sm [overflow-wrap:anywhere] hyphens-auto text-ink-900 phone:text-tile-name tablet:text-tile-name-lg"
         >
           {name}
         </span>
@@ -57,10 +62,9 @@ export function ListTile({ to, name, emoji, recipeCount, photo, mosaic }: ListTi
 }
 
 /** The 48 px disc with the list's emoji that overlaps the bottom-left corner of a photo or a mosaic. */
-function TileBadge({ visible, emoji }: { visible: boolean; emoji: string }) {
-  if (!visible) return null
+function TileBadge({ emoji }: { emoji: string }) {
   return (
-    <span className="absolute -bottom-3 left-2.5 grid size-12 place-items-center rounded-full border-2 border-ink-900 bg-butter-100">
+    <span className="absolute -bottom-6 left-3 grid size-12 place-items-center rounded-full border-2 border-ink-900 bg-paper-50 shadow-stamp-xs">
       <Emoji emoji={emoji} size="badge" />
     </span>
   )

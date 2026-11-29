@@ -20,7 +20,7 @@ const IDLE = 'bg-paper-50 text-ink-800 active:bg-butter-100'
 /**
  * The two segments of the carnet under the title: « Mes recettes » and « Mes listes ». Two links, not
  * tabs (each has its address and its `aria-current`), in a navigation named « Carnet »: 56 px high and 50 / 50
- * on a phone, the width of their words (148 px at least each) from a tablet.
+ * on a phone, the width of their words (28 px on each side) from a tablet.
  */
 export function CarnetSegments({ current, recipesPath, listsPath }: CarnetSegmentsProps) {
   const segments = [
@@ -31,7 +31,7 @@ export function CarnetSegments({ current, recipesPath, listsPath }: CarnetSegmen
   return (
     <nav
       aria-label={strings.navigation}
-      className="flex overflow-hidden rounded-l border-2 border-ink-900 bg-paper-50 tablet:w-fit"
+      className="flex overflow-hidden rounded-segmented border-2 border-ink-900 bg-paper-50 tablet:w-fit"
     >
       {segments.map((segment, position) => (
         <Link
@@ -40,7 +40,7 @@ export function CarnetSegments({ current, recipesPath, listsPath }: CarnetSegmen
           aria-current={segment.id === current ? 'page' : undefined}
           className={classNames(
             BASE,
-            'tablet:min-w-37',
+            'tablet:flex-none tablet:px-7',
             position > 0 && 'border-l-2 border-ink-900',
             segment.id === current ? ACTIVE : IDLE,
           )}

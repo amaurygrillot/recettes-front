@@ -6,6 +6,8 @@ import { useMediaQuery } from '../../lib/useMediaQuery'
 /** The height of a row of emojis (the 56 px cell) and of a category's title (`h-10`): fixed, so a category's place is arithmetic. */
 const ROW_PX = 56
 const TITLE_PX = 40
+/** How many frames the list is given to be tall enough to be scrolled to its first position (about two seconds). */
+const PLACING_FRAMES = 120
 
 /**
  * What the pills of the categories need: which category is being read as the list scrolls, and how
@@ -26,12 +28,27 @@ export function useCategoryNavigation(
   const instant = useMediaQuery('(prefers-reduced-motion: reduce)')
   const placed = useRef(false)
 
-  // On opening, the list is put on the category of the emoji in force, once (not when the columns change).
+  // On opening, the list is put on the category of the emoji in force, once. The list is laid out a few
+  // frames after it is mounted, and until then it is too short to go there: it is asked again until it has.
   useEffect(() => {
-    if (placed.current) return
-    placed.current = true
+    if (placed.current) return undefined
     const top = positions.find((position) => position.index === chosenCategory)?.top
-    if (top !== undefined) viewportRef.current?.scrollTo({ top, behavior: 'instant' })
+    if (top === undefined) return undefined
+    let frame = 0
+    let tries = 0
+    const place = () => {
+      const viewport = viewportRef.current
+      // Whoever asks for another place in the meantime (a pill, a search) ends the placing.
+      if (viewport === null || placed.current) return
+      viewport.scrollTo({ top, behavior: 'instant' })
+      tries += 1
+      if (viewport.scrollTop >= top - 1 || tries >= PLACING_FRAMES) placed.current = true
+      else frame = requestAnimationFrame(place)
+    }
+    place()
+    return () => {
+      cancelAnimationFrame(frame)
+    }
   }, [positions, chosenCategory, viewportRef])
 
   const onScroll = useCallback(
@@ -46,6 +63,8 @@ export function useCategoryNavigation(
     (category: number) => {
       const top = positions.find((position) => position.index === category)?.top
       if (top === undefined) return
+      // Asking for a category ends the placing of the first one.
+      placed.current = true
       setActive(category)
       viewportRef.current?.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' })
     },
@@ -54,6 +73,7 @@ export function useCategoryNavigation(
 
   /** A new search (or none any more) shows its list from the top: the pill is the first category's again. */
   const resetToTop = useCallback(() => {
+    placed.current = true
     viewportRef.current?.scrollTo({ top: 0, behavior: 'instant' })
     setActive(positions[0]?.index)
   }, [positions, viewportRef])

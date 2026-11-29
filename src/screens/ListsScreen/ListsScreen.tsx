@@ -14,12 +14,14 @@ import { ErrorState } from '../../components/ErrorState/ErrorState'
 import { LoadingRegion } from '../../components/LoadingRegion/LoadingRegion'
 import { Mascot } from '../../components/Mascot/Mascot'
 import { Skeleton } from '../../components/Skeleton/Skeleton'
+import { TABLET_QUERY } from '../../lib/breakpoints'
 import { useFocusOnMount } from '../../lib/useFocusOnMount'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { ListTileLink } from './components/ListTileLink'
 import { MAX_LISTS, strings } from './strings'
 
 const GRID =
-  'grid grid-cols-2 gap-3 tablet:grid-cols-3 tablet:gap-4 desktop:grid-cols-4 desktop:gap-5'
+  'grid grid-cols-2 gap-2.5 phone:gap-3 tablet:grid-cols-3 tablet:gap-6 desktop:grid-cols-4'
 
 function TilePlaceholders() {
   return (
@@ -55,80 +57,93 @@ export function ListsScreen() {
   const navigate = useNavigate()
   const { form, open, close } = useListFormState({ kind: 'create' })
   // After a deletion, the focus is on the page's title.
-  const titleRef = useFocusOnMount<HTMLHeadingElement>()
-  const focusTitle = wantsTitleFocus(useLocation().state)
+  const titleRef = useFocusOnMount<HTMLHeadingElement>(wantsTitleFocus(useLocation().state))
+  const wide = useMediaQuery(TABLET_QUERY)
   useSessionNotice(form === undefined ? 'lists' : undefined)
 
   const data = lists.data
   const full = data !== undefined && data.length >= MAX_LISTS
   const empty = data?.length === 0
 
+  // One button: above the tiles on a phone, at the end of the title's row from a tablet.
+  const newList = data !== undefined && !empty && !full && (
+    <Button
+      variant="secondary"
+      size={wide ? 'medium' : 'large'}
+      icon="plus"
+      fullWidth={!wide}
+      onClick={open}
+    >
+      {strings.newList}
+    </Button>
+  )
+
   return (
-    <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
-      <div className="flex flex-col gap-3.5 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-6">
+    <main className="flex flex-col pb-8">
+      {/* On a phone the title and the segments stay at the top, as on « Mes recettes ». */}
+      <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2.5 bg-paper-100 px-4 pt-4 shadow-paper tablet:static tablet:mx-0 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-4 tablet:bg-transparent tablet:px-0 tablet:pt-7 tablet:shadow-none desktop:gap-6">
         <h1
-          ref={focusTitle ? titleRef : undefined}
+          ref={titleRef}
           tabIndex={-1}
-          className="font-title text-page-title text-ink-900 outline-none tablet:text-page-title-lg"
+          className="font-title text-page-title text-ink-900 outline-none tablet:text-carnet-title desktop:text-carnet-title-lg"
         >
           {strings.title}
         </h1>
         <CarnetSegments current="lists" recipesPath={paths.myRecipes} listsPath={paths.myLists} />
-        {data !== undefined && !empty && !full && (
-          <div className="tablet:ml-auto">
-            <Button variant="secondary" icon="plus" fullWidth onClick={open}>
-              {strings.newList}
-            </Button>
-          </div>
-        )}
+        {wide && newList && <div className="ml-auto">{newList}</div>}
       </div>
-      {full && (
-        <p className="rounded-l border-2 border-ink-900 bg-butter-100 px-4 py-3.5 text-body text-ink-900">
-          {formStrings.problems.limit}
-        </p>
-      )}
-      {lists.status === 'pending' && (
-        <LoadingRegion label={strings.loading}>
-          <TilePlaceholders />
-        </LoadingRegion>
-      )}
-      {lists.isError && data === undefined && (
-        <ErrorState
-          size="compact"
-          title={
-            lists.error.failure.kind === 'network'
-              ? strings.failure.network.title
-              : strings.failure.other.title
-          }
-          description={
-            lists.error.failure.kind === 'network'
-              ? strings.failure.network.description
-              : strings.failure.other.description
-          }
-          illustration={failureIllustration(lists.error.failure)}
-        >
-          <Button variant="secondary" icon="refresh" fullWidth onClick={() => void lists.refetch()}>
-            {strings.failure.retry}
-          </Button>
-        </ErrorState>
-      )}
-      {empty && (
-        <EmptyState
-          size="compact"
-          illustration={<Mascot mood="happy" size="xl" />}
-          title={strings.empty.title}
-          description={strings.empty.description}
-        >
-          <Button icon="plus" fullWidth onClick={open}>
-            {strings.empty.create}
-          </Button>
-        </EmptyState>
-      )}
-      {data !== undefined && !empty && <Lists lists={data} />}
+      <div className="flex flex-col gap-3 pt-3.5 tablet:gap-4 tablet:pt-5.5 desktop:pt-6">
+        {!wide && newList}
+        {full && (
+          <p className="rounded-l border-2 border-ink-900 bg-butter-100 px-4 py-3.5 text-body text-ink-900">
+            {formStrings.problems.limit}
+          </p>
+        )}
+        {lists.status === 'pending' && (
+          <LoadingRegion label={strings.loading}>
+            <TilePlaceholders />
+          </LoadingRegion>
+        )}
+        {lists.isError && data === undefined && (
+          <ErrorState
+            size="compact"
+            outline="dashed"
+            title={
+              lists.error.failure.kind === 'network'
+                ? strings.failure.network.title
+                : strings.failure.other.title
+            }
+            description={
+              lists.error.failure.kind === 'network'
+                ? strings.failure.network.description
+                : strings.failure.other.description
+            }
+            illustration={failureIllustration(lists.error.failure)}
+          >
+            <Button icon="refresh" fullWidth onClick={() => void lists.refetch()}>
+              {strings.failure.retry}
+            </Button>
+          </ErrorState>
+        )}
+        {empty && (
+          <EmptyState
+            size="compact"
+            illustration={<Mascot mood="happy" size="xl" />}
+            title={strings.empty.title}
+            description={strings.empty.description}
+          >
+            <Button icon="plus" fullWidth onClick={open}>
+              {strings.empty.create}
+            </Button>
+          </EmptyState>
+        )}
+        {data !== undefined && !empty && <Lists lists={data} />}
+      </div>
       {form !== undefined && (
         <ListFormDialog
           edited={undefined}
           resumed={form.resumed}
+          fallbackFocusRef={titleRef}
           onClose={close}
           onSaved={(list) => {
             close()

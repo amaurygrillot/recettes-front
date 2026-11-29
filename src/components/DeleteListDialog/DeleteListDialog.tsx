@@ -30,14 +30,15 @@ export function DeleteListDialog({
     <AlertDialog
       open={open}
       icon="trash"
+      destructive
       title={strings.title(listName)}
       description={strings.description}
       returnFocusTo={returnFocusTo}
     >
-      <Button variant="secondary" fullWidth disabled={busy} onClick={onCancel}>
+      <Button variant="secondary" size="medium" fullWidth disabled={busy} onClick={onCancel}>
         {strings.cancel}
       </Button>
-      <Button variant="danger" fullWidth busy={busy} onClick={onConfirm}>
+      <Button variant="danger" size="medium" fullWidth busy={busy} onClick={onConfirm}>
         {busy ? strings.confirming : strings.confirm}
       </Button>
     </AlertDialog>

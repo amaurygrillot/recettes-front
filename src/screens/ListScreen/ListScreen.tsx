@@ -29,14 +29,22 @@ function bannerOf(cover: ReturnType<typeof useListCover>): Banner {
   return cover.status === 'loading' ? { status: 'loading' } : { status: 'none' }
 }
 
+const PAGE = 'flex flex-col gap-4 pt-4 pb-8 tablet:pt-7'
+
+/** The way back, which works already, beside the placeholders of the name and the count. */
 function Loading() {
   return (
-    <LoadingRegion label={strings.loading}>
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-14 w-14 rounded-full" />
-        <Skeleton className="h-10 w-3/4 rounded-m" />
+    <div className="flex items-center gap-2.5 desktop:flex-col desktop:items-stretch">
+      <BackToLists />
+      <div className="min-w-0 flex-1">
+        <LoadingRegion label={strings.loading}>
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-7.5 w-7/10 rounded-s" />
+            <Skeleton className="h-4.5 w-1/3 rounded-s" />
+          </div>
+        </LoadingRegion>
       </div>
-    </LoadingRegion>
+    </div>
   )
 }
 
@@ -50,7 +58,7 @@ function OpenList({ list, titleFocus }: OpenListProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const navigate = useNavigate()
   const toasts = useToasts()
-  const titleRef = useFocusOnMount<HTMLHeadingElement>()
+  const titleRef = useFocusOnMount<HTMLHeadingElement>(titleFocus)
   const { form, open, close } = useListFormState({ kind: 'edit', listId: list.id })
   const deletion = useListDeletion(list)
   const banner = bannerOf(useListCover(list, 'full'))
@@ -73,7 +81,7 @@ function OpenList({ list, titleFocus }: OpenListProps) {
         emoji={list.emoji}
         recipeCount={list.recipeCount}
         banner={banner}
-        titleRef={titleFocus ? titleRef : undefined}
+        titleRef={titleRef}
         back={(onPhoto) => <BackToLists onPhoto={onPhoto} />}
         actions={desktop ? <ListButtons {...actions} /> : <ListMenu {...actions} />}
       />
@@ -90,6 +98,7 @@ function OpenList({ list, titleFocus }: OpenListProps) {
           edited={list}
           resumed={form.resumed}
           returnFocusTo={opener}
+          fallbackFocusRef={titleRef}
           onClose={close}
           onSaved={close}
           onGone={() => {
@@ -119,15 +128,14 @@ export function ListScreen() {
   // gone takes it away.
   if (list.data !== undefined && failure?.kind !== 'not-found') {
     return (
-      <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
+      <main className={PAGE}>
         <OpenList key={list.data.id} list={list.data} titleFocus={titleFocus} />
       </main>
     )
   }
   if (failure === undefined) {
     return (
-      <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
-        <BackToLists />
+      <main className={PAGE}>
         <Loading />
       </main>
     )
@@ -135,7 +143,7 @@ export function ListScreen() {
   const gone = failure.kind === 'not-found'
   const network = failure.kind === 'network'
   return (
-    <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
+    <main className={PAGE}>
       <BackToLists />
       {gone ? (
         <EmptyState
@@ -151,13 +159,15 @@ export function ListScreen() {
       ) : (
         <ErrorState
           headingLevel={1}
+          size="compact"
+          outline="dashed"
           title={network ? strings.failure.network.title : strings.failure.other.title}
           description={
             network ? strings.failure.network.description : strings.failure.other.description
           }
           illustration={failureIllustration(failure)}
         >
-          <Button variant="secondary" icon="refresh" fullWidth onClick={retry}>
+          <Button icon="refresh" fullWidth onClick={retry}>
             {strings.retry}
           </Button>
         </ErrorState>

@@ -3,6 +3,7 @@ import { useEmojiName } from '../../lib/emoji/emojibase'
 import { Button } from '../Button/Button'
 import { Emoji } from '../Emoji/Emoji'
 import { ErrorBanner } from '../ErrorBanner/ErrorBanner'
+import { Icon } from '../Icon/Icon'
 import { TextField } from '../TextField/TextField'
 import { strings } from './strings'
 
@@ -57,10 +58,10 @@ export function ListFormFields({
         event.preventDefault()
         onSubmit()
       }}
-      className="flex flex-col gap-4.5 pt-2"
+      className="flex flex-col gap-4 pt-1"
     >
       {banner !== undefined && <ErrorBanner message={banner} />}
-      <fieldset disabled={busy} className="flex min-w-0 flex-col gap-4.5">
+      <fieldset disabled={busy} className="flex min-w-0 flex-col gap-4">
         <TextField
           ref={nameRef}
           label={strings.name.label}
@@ -73,20 +74,26 @@ export function ListFormFields({
             onNameChange(event.target.value)
           }}
         />
-        <div className="flex flex-col gap-1.5">
-          <span className="text-label font-bold text-ink-900">{strings.emoji.label}</span>
+        <div className="relative flex flex-col gap-1.5">
+          <span className="text-body font-bold text-ink-900">{strings.emoji.label}</span>
           <button
             ref={emojiButtonRef}
             type="button"
             aria-label={strings.emoji.change(emojiName)}
             aria-expanded={emojiPanelOpen}
             onClick={onChooseEmoji}
-            className="flex h-14 w-full disabled-look cursor-pointer items-center gap-3 rounded-m border-2 border-ink-500 bg-paper-50 px-3 text-left text-label text-ink-900 enabled:active:bg-butter-100"
+            className="flex h-16 w-full disabled-look cursor-pointer items-center gap-3.5 rounded-l border-2 border-ink-900 bg-paper-50 pr-3.5 pl-2 text-left text-label text-ink-900 enabled:active:bg-butter-100"
           >
-            <Emoji emoji={emoji} size="name" />
-            <span className="min-w-0 flex-1 truncate">{emojiName}</span>
-            <span aria-hidden="true" className="font-bold underline">
-              {strings.emoji.changeWord}
+            <span className="grid size-12 shrink-0 place-items-center rounded-m border-2 border-ink-900 bg-butter-100">
+              <Emoji emoji={emoji} size="name" />
+            </span>
+            <span className="line-clamp-2 min-w-0 flex-1">{emojiName}</span>
+            <span
+              aria-hidden="true"
+              className="flex shrink-0 items-center gap-1 text-body font-bold"
+            >
+              <span className="hidden phone:inline">{strings.emoji.changeWord}</span>
+              <Icon name="chevron-right" size={24} strokeWidth={2.6} />
             </span>
           </button>
           {children}
@@ -115,7 +122,10 @@ export interface ListFormActionsProps {
   onSeeLists: () => void
 }
 
-/** The fixed bar of the sheet: 64 px buttons, « Annuler » then the main one. */
+/**
+ * The fixed bar of the sheet: 64 px buttons, « Annuler » then the main one, which is wider (1 : 1.4). On the
+ * narrowest phones they are one above the other, the main one first.
+ */
 export function ListFormActions({
   formId,
   mode,
@@ -139,13 +149,17 @@ export function ListFormActions({
     )
   }
   return (
-    <>
-      <Button variant="secondary" fullWidth disabled={busy} onClick={onCancel}>
-        {strings.actions.cancel}
-      </Button>
-      <Button type="submit" form={formId} fullWidth busy={busy}>
-        {submitLabel(mode, busy)}
-      </Button>
-    </>
+    <div className="flex w-full flex-col-reverse gap-2.5 phone:flex-row phone:gap-3">
+      <div className="flex flex-col phone:flex-5">
+        <Button variant="secondary" fullWidth disabled={busy} onClick={onCancel}>
+          {strings.actions.cancel}
+        </Button>
+      </div>
+      <div className="flex flex-col phone:flex-7">
+        <Button type="submit" form={formId} fullWidth busy={busy}>
+          {submitLabel(mode, busy)}
+        </Button>
+      </div>
+    </div>
   )
 }

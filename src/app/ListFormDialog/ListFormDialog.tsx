@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import type { RecipeList } from '../../api/lists'
 import { useSession } from '../../api/session'
 import { BottomSheet } from '../../components/BottomSheet/BottomSheet'
@@ -29,6 +29,8 @@ export interface ListFormDialogProps {
   resumed?: { name: string; emoji: string } | undefined
   /** What gets the focus back when the sheet closes: the button that opened it. */
   returnFocusTo?: HTMLElement | null | undefined
+  /** What gets it when no button did: the form reopened by itself after a lost session. */
+  fallbackFocusRef?: RefObject<HTMLElement | null> | undefined
   /** The sheet is closed (cross, Escape, veil, « Annuler »): nothing is saved. */
   onClose: () => void
   /** The list was created or changed. */
@@ -56,6 +58,7 @@ export function ListFormDialog({
   edited,
   resumed,
   returnFocusTo,
+  fallbackFocusRef,
   onClose,
   onSaved,
   onGone,
@@ -113,7 +116,7 @@ export function ListFormDialog({
   return (
     <BottomSheet
       open
-      narrow
+      list
       onOpenChange={(open) => {
         // A request on its way cannot be abandoned: a double press must not create two lists.
         if (!open && !form.busy) onClose()
@@ -132,6 +135,7 @@ export function ListFormDialog({
       }
       initialFocusRef={nameRef}
       returnFocusTo={returnFocusTo}
+      fallbackFocusRef={fallbackFocusRef}
       actions={
         picking ? undefined : (
           <ListFormActions
@@ -146,7 +150,7 @@ export function ListFormDialog({
       }
     >
       {picking ? (
-        <div className="flex h-96 flex-col pt-2">
+        <div className="flex h-full flex-col pt-1">
           <Suspense fallback={<PickerLoading />}>
             <EmojiPicker selected={emoji} onSelect={choose} />
           </Suspense>
@@ -167,7 +171,8 @@ export function ListFormDialog({
           emojiButtonRef={emojiButtonRef}
         >
           {wide && panelOpen && (
-            <div className="mt-2 flex h-96 flex-col rounded-m border-2 border-ink-900 p-3">
+            // It floats over what follows the button, as a panel of its own.
+            <div className="absolute inset-x-0 top-full z-10 mt-2 flex h-96 flex-col overflow-hidden rounded-segmented border-2 border-ink-900 bg-paper-50 px-3 pt-3.5 pb-2.5 shadow-sheet">
               <Suspense fallback={<PickerLoading />}>
                 <EmojiPicker selected={emoji} onSelect={choose} />
               </Suspense>

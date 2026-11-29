@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 import type { ApiRequestError } from '../../api/failure'
 import { useCreateList, useLists, useUpdateList, type RecipeList } from '../../api/lists'
 import { LIST_NAME_MAX } from '../../components/ListForm/ListForm'
@@ -31,16 +31,18 @@ export function useListForm({ edited, initial, onSaved, nameRef }: ListFormOptio
   const busy = create.isPending || update.isPending
   const tooLong = name.trim().length > LIST_NAME_MAX
 
-  function refuse(refusal: ListFormProblem) {
-    setProblem(refusal)
-    if (refusal.field !== undefined) nameRef.current?.focus()
-  }
+  // A refusal about the name puts the focus on it, once the fields can take it again: they are locked while
+  // the request is on its way, and a refusal arrives before they are unlocked.
+  useEffect(() => {
+    if (problem?.field !== undefined && !busy) nameRef.current?.focus()
+    // Only a new refusal moves the focus: typing again changes the problem without a field.
+  }, [problem, busy, nameRef])
 
   function submit() {
     if (busy) return
     const trimmed = name.trim()
     if (trimmed === '' || trimmed.length > LIST_NAME_MAX) {
-      refuse({
+      setProblem({
         field: trimmed === '' ? strings.problems.nameEmpty : strings.problems.nameTooLong,
         outcome: 'ask',
       })
@@ -54,7 +56,7 @@ export function useListForm({ edited, initial, onSaved, nameRef }: ListFormOptio
         // A refused token is the session dialog's business: the form stays as it is, and is kept.
         if (error.failure.kind === 'unauthorized') return
         logger.warn('A list was refused', { mode, kind: error.failure.kind })
-        refuse(
+        setProblem(
           listFormProblem(error.failure, {
             mode,
             name: trimmed,

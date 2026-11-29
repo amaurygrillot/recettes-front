@@ -230,3 +230,7 @@ the tokens for each tone (on a butter background the body is paper-50 and the li
 
 Four sizes, named for what they sit next to, as spacing tokens (`size-emoji-*`): **name** 32 px (`--emoji-nom`), **badge** 28 px (`--emoji-pastille`), **title** 40 · 52 · 60 px (`--emoji-titre`, phone · tablet · desktop:
 it grows with the title) and **tile** 64 · 72 · 88 px (`--emoji-tuile`, a list tile with no photo). Nothing else is new for the emojis: the tile's background is Beurre 100 (`butter-100`).
+
+## The lists' pages (L1 to L19)
+
+Titles: « Mes listes » 30/36, **34/42** on a tablet, **48/56** on a desktop (`text-carnet-title`, `-lg`); a list's name 30/36, **38/44**, **52/58** (`text-list-title`, `-lg`), and 28/34 on a phone for a name of more than 60 characters without a photo (`text-section-title`). A tile's name is in Fraunces 700, **16/20** under 360 px, **19/24** on a phone, **22/26** from a tablet (`text-tile-name-sm`, `text-tile-name`, `-lg`). The picker's title in a phone's sheet is 24/34 800 (`text-picker-title`) and a menu entry 19/24 (`text-menu`). Segments have 18 px corners (`rounded-segmented`). `phone:` (360 px) is only for what the narrowest phones draw smaller; the lists' sheets use the `h-list-sheet` and `h-picker-sheet` utilities.

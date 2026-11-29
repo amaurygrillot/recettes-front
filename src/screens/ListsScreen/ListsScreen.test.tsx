@@ -355,7 +355,11 @@ describe('ListsScreen: making a list', () => {
       expect(
         await within(dialog).findByText('Tu as déjà une liste qui s’appelle Noël.'),
       ).toBeVisible()
-      expect(within(dialog).getByRole('textbox', { name: 'Nom de la liste' })).toHaveValue('noel')
+      const field = within(dialog).getByRole('textbox', { name: 'Nom de la liste' })
+      expect(field).toHaveValue('noel')
+      await waitFor(() => {
+        expect(field).toHaveFocus()
+      })
     })
 
     it('stops at « Fermer » when 50 lists are reached elsewhere', async () => {
@@ -496,6 +500,23 @@ describe('ListsScreen: coming back after a lost session', () => {
     expect(await screen.findByText('Reconnecté. Ta liste est gardée.')).toBeVisible()
     await waitFor(() => {
       expect(window.localStorage.getItem(memberKey(MEMBER.userId, 'list-form'))).toBeNull()
+    })
+  })
+
+  it('puts the focus on the page’s title when the reopened form is closed: no button opened it', async () => {
+    useListsBackend([NOEL])
+    window.localStorage.setItem(
+      memberKey(MEMBER.userId, 'list-form'),
+      JSON.stringify({ kind: 'create', name: 'Mes gâteaux', emoji: '🎂' }),
+    )
+    const user = userEvent.setup()
+    renderLists('/mes-listes')
+    const form = await screen.findByRole('dialog', { name: 'Nouvelle liste' })
+
+    await user.click(within(form).getByRole('button', { name: 'Annuler' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Mes listes' })).toHaveFocus()
     })
   })
 

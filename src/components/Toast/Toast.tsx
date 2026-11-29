@@ -1,3 +1,4 @@
+import { classNames } from '../../lib/classNames'
 import { Icon } from '../Icon/Icon'
 import { strings } from './strings'
 
@@ -16,46 +17,62 @@ export interface ToastProps {
 
 /**
  * A notification on ink: a ticked green dot for what worked (announced politely, it goes away by
- * itself), and for what failed an alert with its action and a cross (announced at once, it stays
- * until it is dealt with: nothing typed is ever lost behind it).
+ * itself; two lines at most), and for what failed an alert with a brick dot, its whole message, its
+ * action on a line of its own and a cross (announced at once, it stays until it is dealt with: nothing
+ * typed is ever lost behind it).
  */
 export function Toast({ tone, message, detail, action, onClose }: ToastProps) {
   const failed = tone === 'error'
+  const actionButton = action && (
+    <button
+      type="button"
+      onClick={action.onAction}
+      className="min-h-14 shrink-0 cursor-pointer rounded-m px-3.5 text-body font-bold text-butter-300 underline decoration-2 underline-offset-4 focus-visible:outline-butter-300 enabled:hover:bg-ink-800"
+    >
+      {action.label}
+    </button>
+  )
 
   return (
     <div
       role={failed ? 'alert' : 'status'}
-      className="flex items-center gap-3 rounded-l border-2 border-ink-900 bg-ink-900 py-3 pr-2 pl-4 text-paper-50 shadow-sheet"
+      className={classNames(
+        'flex flex-col rounded-l border-2 border-ink-900 bg-ink-900 pr-2 pl-3 text-paper-50 shadow-sheet',
+        failed ? 'pt-2.5 pb-1' : 'py-3',
+      )}
     >
-      {!failed && (
+      <div className={classNames('flex gap-3', failed ? 'items-start' : 'items-center')}>
         <span
           aria-hidden="true"
-          className="grid size-7 shrink-0 place-items-center rounded-full bg-herb text-paper-50"
+          className={classNames(
+            'grid shrink-0 place-items-center rounded-full',
+            failed ? 'size-9 bg-brick-bg text-brick' : 'size-7 bg-herb text-paper-50',
+          )}
         >
-          <Icon name="check" size={18} strokeWidth={3} />
+          <Icon name={failed ? 'warning' : 'check'} size={failed ? 20 : 18} strokeWidth={3} />
         </span>
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="text-body font-bold">{message}</p>
-        {detail && <p className="text-detail text-paper-300">{detail}</p>}
-      </div>
-      {action && (
+        <div className="min-w-0 flex-1">
+          <p
+            className={classNames(
+              'text-body font-bold break-words',
+              failed ? 'leading-6' : 'line-clamp-2',
+            )}
+          >
+            {message}
+          </p>
+          {detail && <p className="text-detail text-paper-300">{detail}</p>}
+        </div>
+        {!failed && actionButton}
         <button
           type="button"
-          onClick={action.onAction}
-          className="min-h-12 shrink-0 cursor-pointer rounded-m px-3 text-label font-bold text-butter-300 underline decoration-2 underline-offset-4 focus-visible:outline-butter-300 enabled:hover:bg-ink-800"
+          aria-label={strings.close}
+          onClick={onClose}
+          className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-m text-paper-50 focus-visible:outline-butter-300 enabled:hover:bg-ink-800"
         >
-          {action.label}
+          <Icon name="close" size={22} strokeWidth={2.4} />
         </button>
-      )}
-      <button
-        type="button"
-        aria-label={strings.close}
-        onClick={onClose}
-        className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-m text-paper-50 focus-visible:outline-butter-300 enabled:hover:bg-ink-800"
-      >
-        <Icon name="close" size={22} strokeWidth={2.4} />
-      </button>
+      </div>
+      {failed && actionButton && <div className="flex justify-end">{actionButton}</div>}
     </div>
   )
 }

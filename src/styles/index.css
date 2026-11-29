@@ -146,6 +146,41 @@
   --text-annotation-lg: 1.875rem;
   --text-annotation-lg--line-height: 2.0625rem;
 
+  /* The lists' page titles (L2, L5, L15, L16): « Mes listes » is 34/42 on a tablet and 48/56 on a desktop,
+     a list's name 38/44 and 52/58. */
+  --text-carnet-title: 2.125rem;
+  --text-carnet-title--line-height: 2.625rem;
+  --text-carnet-title--font-weight: 800;
+  --text-carnet-title-lg: 3rem;
+  --text-carnet-title-lg--line-height: 3.5rem;
+  --text-carnet-title-lg--font-weight: 800;
+  --text-carnet-title-lg--letter-spacing: -0.01em;
+  --text-list-title: 2.375rem;
+  --text-list-title--line-height: 2.75rem;
+  --text-list-title--font-weight: 800;
+  --text-list-title--letter-spacing: -0.01em;
+  --text-list-title-lg: 3.25rem;
+  --text-list-title-lg--line-height: 3.625rem;
+  --text-list-title-lg--font-weight: 800;
+  --text-list-title-lg--letter-spacing: -0.01em;
+  /* The name on a list's tile (L2, L3): 16/20 under 360 px, 19/24 on a phone, 22/26 from a tablet. */
+  --text-tile-name-sm: 1rem;
+  --text-tile-name-sm--line-height: 1.25rem;
+  --text-tile-name-sm--font-weight: 700;
+  --text-tile-name: 1.1875rem;
+  --text-tile-name--line-height: 1.5rem;
+  --text-tile-name--font-weight: 700;
+  --text-tile-name-lg: 1.375rem;
+  --text-tile-name-lg--line-height: 1.625rem;
+  --text-tile-name-lg--font-weight: 700;
+  /* The title of the emoji picker in a phone's sheet (L11): 24/34 in 800, on one line. */
+  --text-picker-title: 1.5rem;
+  --text-picker-title--line-height: 2.125rem;
+  --text-picker-title--font-weight: 800;
+  /* An entry of a list's menu (L19). */
+  --text-menu: 1.1875rem;
+  --text-menu--line-height: 1.5rem;
+
   /* The emoji of a list (the « Listes » boards, L25 n° 17). Four sizes, named for what they sit next to: a
      name (32), a badge (28), a page title (40 on a phone, 52 on a tablet, 60 on a desktop: it grows with
      the title) and a tile with no photo (64, 72, 88). */
@@ -162,6 +197,8 @@
   --radius-s: 0.5rem;
   --radius-m: 0.75rem;
   --radius-l: 1rem;
+  /* The segments of the carnet (L1). */
+  --radius-segmented: 1.125rem;
   --radius-frame: 1.25rem;
   --radius-xl: 1.5rem;
   /* Corners of a sheet that rises over the page. */
@@ -178,7 +215,9 @@
   /* A bar fixed to the bottom of the page, above the tabs: its shadow falls upwards. */
   --shadow-bar: 0 -2px 6px rgb(43 29 18 / 0.1);
 
-  /* Layout grid: phone up to 599 px, tablet from 600, desktop from 1024 (docs/design-tokens.md). */
+  /* Layout grid: phone up to 599 px, tablet from 600, desktop from 1024 (docs/design-tokens.md). `phone`
+     is the usual phone, from 360 px: only what the narrowest ones draw smaller needs it. */
+  --breakpoint-phone: 360px;
   --breakpoint-tablet: 600px;
   --breakpoint-desktop: 1024px;
   --container-content: 72rem;
@@ -233,6 +272,25 @@
 
   @media (width >= theme(--breakpoint-desktop)) {
     aspect-ratio: 5 / 1;
+  }
+}
+
+/* The sheet of a list's form (L9, L15): 40 px of the page left above it on a phone, 85 % of a tablet's
+   height and 880 px at most from a tablet. */
+@utility h-list-sheet {
+  height: calc(100dvh - 2.5rem);
+
+  @media (width >= theme(--breakpoint-tablet)) {
+    height: min(85dvh, 55rem);
+  }
+}
+
+/* The same sheet while it shows the emoji picker on a phone leaves 56 px (L11). */
+@utility h-picker-sheet {
+  height: calc(100dvh - 3.5rem);
+
+  @media (width >= theme(--breakpoint-tablet)) {
+    height: min(85dvh, 55rem);
   }
 }
 

@@ -2,13 +2,15 @@ import { useRef, type RefObject } from 'react'
 
 /**
  * Where the focus goes for a dialog opened by a button elsewhere (not a `Dialog.Trigger`, so Radix cannot give it
- * back): into a field of the dialog or its title when it opens, back to the opener when it closes. A combobox that
+ * back): into a field of the dialog or its title when it opens, back to the opener when it closes (or to the
+ * fallback when nothing opened it, as a dialog that reopens by itself). A combobox that
  * is open or holds text keeps its own Escape (it closes its list, then empties), so that Escape does not close the
  * dialog and drop what was chosen.
  */
 export function useDialogFocus(
   initialFocusRef: RefObject<HTMLElement | null> | undefined,
   returnFocusTo: HTMLElement | null | undefined,
+  fallbackFocusRef?: RefObject<HTMLElement | null>,
 ) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -27,7 +29,9 @@ export function useDialogFocus(
       },
       onCloseAutoFocus: (event: Event): void => {
         event.preventDefault()
-        opener.current?.focus()
+        const back = opener.current
+        if (back === null || back === document.body) fallbackFocusRef?.current?.focus()
+        else back.focus()
       },
       onEscapeKeyDown: (event: KeyboardEvent): void => {
         const { target } = event

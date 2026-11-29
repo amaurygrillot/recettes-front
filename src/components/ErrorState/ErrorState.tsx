@@ -19,8 +19,14 @@ export interface ErrorStateProps {
   icon?: IconName
   /** Instead of the badge: the Mascot, for a failure that is nobody's fault (no connection). */
   illustration?: ReactNode
+  /** `solid` is a card with its shadow; `dashed` the quieter frame of the empty states, as the lists draw it. */
+  outline?: 'solid' | 'dashed'
 }
 
+const OUTLINES = {
+  solid: 'border-ink-900 shadow-card',
+  dashed: 'border-dashed border-ink-500',
+}
 const BADGES: Record<StateSize, string> = { regular: 'size-20', compact: 'size-16' }
 const ICON_SIZES: Record<StateSize, number> = { regular: 40, compact: 32 }
 
@@ -33,13 +39,15 @@ export function ErrorState({
   headingLevel = 2,
   icon = 'warning',
   illustration,
+  outline = 'solid',
 }: ErrorStateProps) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
   return (
     <div
       role="alert"
       className={classNames(
-        'flex flex-col items-center rounded-xl border-2 border-ink-900 bg-paper-50 text-center shadow-card',
+        'flex flex-col items-center rounded-xl border-2 bg-paper-50 text-center',
+        OUTLINES[outline],
         STATE_FRAMES[size],
       )}
     >

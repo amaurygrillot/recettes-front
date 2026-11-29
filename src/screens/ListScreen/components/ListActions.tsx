@@ -1,6 +1,7 @@
 import { DropdownMenu } from 'radix-ui'
 import { useRef } from 'react'
 import { Button } from '../../../components/Button/Button'
+import { Icon } from '../../../components/Icon/Icon'
 import { IconButton } from '../../../components/IconButton/IconButton'
 import { strings } from '../strings'
 
@@ -11,7 +12,7 @@ export interface ListActionsProps {
 }
 
 const ITEM =
-  'flex min-h-14 cursor-pointer items-center px-4 text-body font-bold outline-none data-[highlighted]:bg-butter-100'
+  'flex min-h-14 cursor-pointer items-center gap-3 px-3 text-menu outline-none not-last:border-b not-last:border-dashed not-last:border-ink-500 focus-visible:outline-3 focus-visible:-outline-offset-3 data-[highlighted]:rounded-s data-[highlighted]:bg-butter-100'
 
 /**
  * « ⋯ » on a phone and a tablet: a menu with « Modifier la liste » and « Supprimer la liste » (brick), as the
@@ -39,7 +40,7 @@ export function ListMenu({ onEdit, onDelete }: ListActionsProps) {
           sideOffset={8}
           aria-label={strings.actions.menu}
           onCloseAutoFocus={runChosen}
-          className="z-40 min-w-56 overflow-hidden rounded-m border-2 border-ink-900 bg-paper-50 text-ink-900 shadow-sheet"
+          className="z-40 w-70 rounded-l border-2 border-ink-900 bg-paper-50 p-1.5 text-ink-900 shadow-sheet"
         >
           <DropdownMenu.Item
             onSelect={() => {
@@ -49,6 +50,7 @@ export function ListMenu({ onEdit, onDelete }: ListActionsProps) {
             }}
             className={ITEM}
           >
+            <Icon name="edit" strokeWidth={2.4} />
             {strings.actions.edit}
           </DropdownMenu.Item>
           <DropdownMenu.Item
@@ -57,8 +59,9 @@ export function ListMenu({ onEdit, onDelete }: ListActionsProps) {
                 onDelete(triggerRef.current)
               }
             }}
-            className={`${ITEM} border-t-2 border-dotted border-ink-500 text-brick`}
+            className={`${ITEM} font-bold text-brick`}
           >
+            <Icon name="trash" strokeWidth={2.4} />
             {strings.actions.delete}
           </DropdownMenu.Item>
         </DropdownMenu.Content>
