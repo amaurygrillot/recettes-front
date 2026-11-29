@@ -1,47 +1,22 @@
-import { useIngredientNames } from '../../api/ingredients'
-import { activeFilterCount, isNarrowed, type SearchCriteria } from '../../app/searchCriteria'
+import { toRecipeFilters, type SearchScope } from '../../app/recipeSearch/recipeFilters'
+import { useSearchFilters } from '../../app/recipeSearch/useSearchFilters'
+import { isNarrowed } from '../../app/searchCriteria'
 import { useRecipeFeed } from '../../app/useRecipeFeed'
-import { useSearchCriteria } from '../../app/useSearchCriteria'
-import { activeFiltersOf } from './activeFilters'
-import type { FilterChoices } from './filterChoices'
-import { toRecipeFilters, type SearchScope } from './recipeFilters'
-import { useDropUnknownTags } from './useDropUnknownTags'
-import { useFilterOptions } from './useFilterOptions'
+
+/** The searches of this screen: everybody's recipes, or the member's own. */
+export type PageScope = Extract<SearchScope, { kind: 'all' | 'mine' }>
 
 /**
- * Everything the search page shows, from the address and the API: the criteria, the answer, what
- * the filters can be chosen among, and the chips of the filters in force. The layouts only place it.
+ * Everything the search page shows, from the address and the API: the criteria and their filters, and
+ * the answer. The layouts only place it.
  */
-export function useSearchPage(scope: SearchScope) {
-  const { criteria: requested, update } = useSearchCriteria()
-  const showAuthor = scope.kind === 'all'
-  // In « Mes recettes » the author is the member: a name in the address is ignored, as it is for the API.
-  const criteria: SearchCriteria = showAuthor ? requested : { ...requested, author: '' }
-
+export function useSearchPage(scope: PageScope) {
+  const filters = useSearchFilters({ showAuthor: scope.kind === 'all' })
   // Nothing to search for (every filter taken off a results page): the page invites to search, it lists nothing.
-  const searching = scope.kind === 'mine' || isNarrowed(criteria)
-  const feed = useRecipeFeed(toRecipeFilters(criteria, scope), { enabled: searching })
-  const options = useFilterOptions()
-  const ingredientNames = useIngredientNames(criteria.ingredientIds)
+  const searching = scope.kind === 'mine' || isNarrowed(filters.criteria)
+  const feed = useRecipeFeed(toRecipeFilters(filters.criteria, scope), { enabled: searching })
 
-  const changeFilters = (changes: Partial<FilterChoices>) => {
-    update(changes)
-  }
-  useDropUnknownTags(requested.tagIds, options, changeFilters)
-
-  return {
-    criteria,
-    searching,
-    feed,
-    options,
-    showAuthor,
-    hasFilters: activeFilterCount(criteria) > 0,
-    activeFilters: activeFiltersOf(criteria, options, ingredientNames, changeFilters, showAuthor),
-    changeFilters,
-    changeSort: (sort: SearchCriteria['sort']) => {
-      update({ sort })
-    },
-  }
+  return { ...filters, searching, feed }
 }
 
 export type SearchPage = ReturnType<typeof useSearchPage>

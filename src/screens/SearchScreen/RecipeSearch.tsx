@@ -6,20 +6,19 @@ import { DESKTOP_QUERY } from '../../lib/breakpoints'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { DesktopLayout } from './components/DesktopLayout/DesktopLayout'
 import { PhoneLayout } from './components/PhoneLayout/PhoneLayout'
-import type { SearchScope } from './recipeFilters'
-import { useSearchPage } from './useSearchPage'
+import { useSearchPage, type PageScope } from './useSearchPage'
 
 /**
  * « Mes recettes » is where recipes are written: its « + » shows its label at the top of the list,
  * and gives way to the empty state's own button when there is nothing yet. Elsewhere it is round.
  */
-function createButtonModeFor(scope: SearchScope, emptyAndUnfiltered: boolean): CreateButtonMode {
+function createButtonModeFor(scope: PageScope, emptyAndUnfiltered: boolean): CreateButtonMode {
   if (scope.kind === 'all') return 'round'
   return emptyAndUnfiltered ? 'hidden' : 'extends-at-top'
 }
 
 export interface RecipeSearchProps {
-  scope: SearchScope
+  scope: PageScope
 }
 
 /**

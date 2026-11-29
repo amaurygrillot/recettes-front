@@ -1,7 +1,7 @@
 import { RecipeSearch } from './RecipeSearch'
-import type { SearchScope } from './recipeFilters'
+import type { PageScope } from './useSearchPage'
 
-const EVERYBODY: SearchScope = { kind: 'all' }
+const EVERYBODY: PageScope = { kind: 'all' }
 
 /** `/rechercher`: search through everybody's recipes. */
 export function SearchScreen() {

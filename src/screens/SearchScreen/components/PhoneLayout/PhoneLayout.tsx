@@ -5,19 +5,20 @@ import { SearchEntryField } from '../../../../app/SearchEntryField'
 import { useSearchOverlay } from '../../../../app/useSearchOverlay'
 import { TABLET_QUERY } from '../../../../lib/breakpoints'
 import { useMediaQuery } from '../../../../lib/useMediaQuery'
-import { NO_FILTERS } from '../../filterChoices'
-import type { SearchScope } from '../../recipeFilters'
+import { NO_FILTERS } from '../../../../app/recipeSearch/filterChoices'
+import { ResultsBar } from '../../../../app/recipeSearch/ResultsBar/ResultsBar'
+import { SearchResults } from '../../../../app/recipeSearch/SearchResults/SearchResults'
+import { strings as searchStrings } from '../../../../app/recipeSearch/strings'
+import { ActiveFilters } from '../../../../components/ActiveFilters/ActiveFilters'
+import { FiltersButton } from '../../../../components/FiltersButton/FiltersButton'
 import { strings } from '../../strings'
-import type { SearchPage } from '../../useSearchPage'
-import { ActiveFilters } from '../ActiveFilters/ActiveFilters'
-import { FiltersButton } from '../FiltersButton/FiltersButton'
-import { ResultsBar } from '../ResultsBar/ResultsBar'
+import type { PageScope, SearchPage } from '../../useSearchPage'
+import { SearchEmpty } from '../SearchEmpty/SearchEmpty'
 import { SearchInvitation } from '../SearchInvitation/SearchInvitation'
-import { SearchResults } from '../SearchResults/SearchResults'
 
 export interface PhoneLayoutProps {
   page: SearchPage
-  scope: SearchScope
+  scope: PageScope
 }
 
 /**
@@ -61,7 +62,9 @@ export function PhoneLayout({ page, scope }: PhoneLayoutProps) {
         </div>
         <ActiveFilters
           filters={activeFilters}
-          lockedLabel={mine ? strings.active.mine : undefined}
+          locked={
+            mine ? { label: strings.locked.mine, lockedLabel: strings.locked.said } : undefined
+          }
           onClearAll={() => {
             page.changeFilters(NO_FILTERS)
           }}
@@ -70,8 +73,10 @@ export function PhoneLayout({ page, scope }: PhoneLayoutProps) {
           <ResultsBar
             feed={feed}
             sort={criteria.sort}
+            sorts={page.sorts}
             onSortChange={page.changeSort}
             sortAsList={false}
+            countOf={searchStrings.results.count}
           />
         )}
       </div>
@@ -79,12 +84,16 @@ export function PhoneLayout({ page, scope }: PhoneLayoutProps) {
         {searching ? (
           <SearchResults
             feed={feed}
-            criteria={criteria}
-            scope={scope}
-            hasFilters={hasFilters}
-            onClearFilters={() => {
-              page.changeFilters(NO_FILTERS)
-            }}
+            empty={
+              <SearchEmpty
+                criteria={criteria}
+                scope={scope}
+                hasFilters={hasFilters}
+                onClearFilters={() => {
+                  page.changeFilters(NO_FILTERS)
+                }}
+              />
+            }
             desktopColumns={4}
           />
         ) : (

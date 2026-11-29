@@ -3,19 +3,20 @@ import { useSearchOverlay } from '../../../../app/useSearchOverlay'
 import { strings as appStrings } from '../../../../app/strings'
 import { CarnetSegments } from '../../../../components/CarnetSegments/CarnetSegments'
 import { CreateLink } from '../../../../components/CreateLink/CreateLink'
-import { NO_FILTERS } from '../../filterChoices'
-import type { SearchScope } from '../../recipeFilters'
+import { FiltersColumn } from '../../../../app/recipeSearch/FiltersColumn/FiltersColumn'
+import { NO_FILTERS } from '../../../../app/recipeSearch/filterChoices'
+import { ResultsBar } from '../../../../app/recipeSearch/ResultsBar/ResultsBar'
+import { SearchResults } from '../../../../app/recipeSearch/SearchResults/SearchResults'
+import { strings as searchStrings } from '../../../../app/recipeSearch/strings'
+import { ActiveFilters } from '../../../../components/ActiveFilters/ActiveFilters'
 import { strings } from '../../strings'
-import type { SearchPage } from '../../useSearchPage'
-import { ActiveFilters } from '../ActiveFilters/ActiveFilters'
-import { FiltersColumn } from '../FiltersColumn/FiltersColumn'
-import { ResultsBar } from '../ResultsBar/ResultsBar'
+import type { PageScope, SearchPage } from '../../useSearchPage'
+import { SearchEmpty } from '../SearchEmpty/SearchEmpty'
 import { SearchInvitation } from '../SearchInvitation/SearchInvitation'
-import { SearchResults } from '../SearchResults/SearchResults'
 
 export interface DesktopLayoutProps {
   page: SearchPage
-  scope: SearchScope
+  scope: PageScope
   /** A member allowed to write recipes: « Mes recettes » offers « Nouvelle recette » in its header. */
   mayCreate: boolean
 }
@@ -60,7 +61,9 @@ export function DesktopLayout({ page, scope, mayCreate }: DesktopLayoutProps) {
         </div>
         <ActiveFilters
           filters={activeFilters}
-          lockedLabel={mine ? strings.active.mine : undefined}
+          locked={
+            mine ? { label: strings.locked.mine, lockedLabel: strings.locked.said } : undefined
+          }
           onClearAll={() => {
             page.changeFilters(NO_FILTERS)
           }}
@@ -70,17 +73,23 @@ export function DesktopLayout({ page, scope, mayCreate }: DesktopLayoutProps) {
             <ResultsBar
               feed={feed}
               sort={criteria.sort}
+              sorts={page.sorts}
               onSortChange={page.changeSort}
               sortAsList
+              countOf={searchStrings.results.count}
             />
             <SearchResults
               feed={feed}
-              criteria={criteria}
-              scope={scope}
-              hasFilters={hasFilters}
-              onClearFilters={() => {
-                page.changeFilters(NO_FILTERS)
-              }}
+              empty={
+                <SearchEmpty
+                  criteria={criteria}
+                  scope={scope}
+                  hasFilters={hasFilters}
+                  onClearFilters={() => {
+                    page.changeFilters(NO_FILTERS)
+                  }}
+                />
+              }
               desktopColumns={3}
             />
           </>

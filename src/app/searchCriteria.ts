@@ -1,7 +1,27 @@
-/** The order a search is shown in. The URL spells them in French; the API asks in `sortBy` and `direction`. */
-export type SortKey = 'recent' | 'modified' | 'title-asc' | 'title-desc'
+/**
+ * The order a search is shown in. The URL spells them in French; the API asks in `sortBy` and `direction`.
+ * The two « added » orders follow when a recipe was put in a list: they exist only on a list's page.
+ */
+export type SortKey =
+  'recent' | 'modified' | 'title-asc' | 'title-desc' | 'added-recent' | 'added-first'
 
-export const DEFAULT_SORT: SortKey = 'recent'
+/** The orders a page offers, in the order they are listed, and the one it starts with (left out of its address). */
+export interface SortOrders {
+  initial: SortKey
+  offered: readonly SortKey[]
+}
+
+/** The results page and « Mes recettes ». */
+export const LIBRARY_SORTS: SortOrders = {
+  initial: 'recent',
+  offered: ['recent', 'modified', 'title-asc', 'title-desc'],
+}
+
+/** The page of a list. */
+export const LIST_SORTS: SortOrders = {
+  initial: 'added-recent',
+  offered: ['added-recent', 'added-first', ...LIBRARY_SORTS.offered],
+}
 
 /** The most the API takes for a title search (`@Size(max = 200)`), and so the most the field takes. */
 export const MAX_QUERY_LENGTH = 200
@@ -31,14 +51,19 @@ export interface SearchCriteria {
   sort: SortKey
 }
 
-export const EMPTY_CRITERIA: SearchCriteria = {
-  query: '',
-  categoryId: undefined,
-  tagIds: [],
-  ingredientIds: [],
-  author: '',
-  sort: DEFAULT_SORT,
+/** A search for nothing, in the order the page starts with. */
+export function emptyCriteria(sorts: SortOrders = LIBRARY_SORTS): SearchCriteria {
+  return {
+    query: '',
+    categoryId: undefined,
+    tagIds: [],
+    ingredientIds: [],
+    author: '',
+    sort: sorts.initial,
+  }
 }
+
+export const EMPTY_CRITERIA: SearchCriteria = emptyCriteria()
 
 const PARAMETERS = {
   query: 'q',
@@ -54,6 +79,8 @@ const SORT_SPELLINGS: readonly { key: SortKey; parameter: string }[] = [
   { key: 'modified', parameter: 'modifiees' },
   { key: 'title-asc', parameter: 'titre-az' },
   { key: 'title-desc', parameter: 'titre-za' },
+  { key: 'added-recent', parameter: 'ajoutees-recemment' },
+  { key: 'added-first', parameter: 'ajoutees-en-premier' },
 ]
 
 const PARAMETER_BY_SORT = new Map(SORT_SPELLINGS.map(({ key, parameter }) => [key, parameter]))
@@ -71,20 +98,27 @@ function idsFrom(params: URLSearchParams, name: string, max: number): string[] {
   return [...new Set(ids)].slice(0, max)
 }
 
-/** The criteria a URL asks for. What it does not say, or says wrongly, is the default. */
-export function criteriaFromParams(params: URLSearchParams): SearchCriteria {
+/** The criteria a URL asks for. What it does not say, or says wrongly for this page, is the default. */
+export function criteriaFromParams(
+  params: URLSearchParams,
+  sorts: SortOrders = LIBRARY_SORTS,
+): SearchCriteria {
+  const asked = SORT_BY_PARAMETER.get(params.get(PARAMETERS.sort) ?? '')
   return {
     query: (params.get(PARAMETERS.query) ?? '').slice(0, MAX_QUERY_LENGTH),
     categoryId: nonEmpty(params.get(PARAMETERS.category)),
     tagIds: idsFrom(params, PARAMETERS.tag, MAX_TAG_FILTERS),
     ingredientIds: idsFrom(params, PARAMETERS.ingredient, MAX_INGREDIENT_FILTERS),
     author: params.get(PARAMETERS.author) ?? '',
-    sort: SORT_BY_PARAMETER.get(params.get(PARAMETERS.sort) ?? '') ?? DEFAULT_SORT,
+    sort: asked !== undefined && sorts.offered.includes(asked) ? asked : sorts.initial,
   }
 }
 
 /** The query string of some criteria: only what differs from the default, so a plain search has none. */
-export function criteriaToParams(criteria: SearchCriteria): URLSearchParams {
+export function criteriaToParams(
+  criteria: SearchCriteria,
+  sorts: SortOrders = LIBRARY_SORTS,
+): URLSearchParams {
   const params = new URLSearchParams()
   if (criteria.query !== '') params.set(PARAMETERS.query, criteria.query)
   if (criteria.categoryId !== undefined) params.set(PARAMETERS.category, criteria.categoryId)
@@ -92,7 +126,7 @@ export function criteriaToParams(criteria: SearchCriteria): URLSearchParams {
   for (const id of criteria.ingredientIds) params.append(PARAMETERS.ingredient, id)
   if (criteria.author !== '') params.set(PARAMETERS.author, criteria.author)
   const sortParameter = PARAMETER_BY_SORT.get(criteria.sort)
-  if (criteria.sort !== DEFAULT_SORT && sortParameter !== undefined) {
+  if (criteria.sort !== sorts.initial && sortParameter !== undefined) {
     params.set(PARAMETERS.sort, sortParameter)
   }
   return params

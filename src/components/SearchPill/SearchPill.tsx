@@ -6,6 +6,8 @@ import { IconButton } from '../IconButton/IconButton'
 export interface SearchPillProps {
   /** Names the field, and is its placeholder: « Chercher une catégorie ». */
   label: string
+  /** What the empty field shows, when it is not its name word for word (« Chercher dans Noël… »). */
+  placeholder?: string | undefined
   value: string
   onChange: (text: string) => void
   /** The name of the cross that appears once something is typed: « Effacer la recherche ». */
@@ -23,6 +25,7 @@ export interface SearchPillProps {
  */
 export function SearchPill({
   label,
+  placeholder = label,
   value,
   onChange,
   clearLabel,
@@ -48,7 +51,7 @@ export function SearchPill({
         type="search"
         maxLength={maxLength}
         value={value}
-        placeholder={label}
+        placeholder={placeholder}
         aria-invalid={invalid ? true : undefined}
         onChange={(event) => {
           onChange(event.target.value)

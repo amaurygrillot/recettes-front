@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { ApiFailure } from '../api/failure'
-import { useRecipeSearch, type RecipeSearchFilters } from '../api/recipes'
+import type { ListContentFilters } from '../api/listKeys'
+import { useListRecipes } from '../api/lists'
+import { useRecipeSearch, type RecipeSearchFilters, type useRecipePages } from '../api/recipes'
 import type { LoadMoreState } from '../components/LoadMore/LoadMore'
 import type { RecipeCardModel } from '../components/RecipeCard/RecipeCard'
 import { logger } from '../lib/logger'
@@ -41,6 +43,25 @@ export function useRecipeFeed(filters: RecipeSearchFilters, { enabled = true } =
     },
     enabled,
   )
+  return useFeedOf(query)
+}
+
+/** The same, for the recipes of one of the member's lists, the latest added first unless asked otherwise. */
+export function useListFeed(
+  listId: string,
+  filters: ListContentFilters,
+  { enabled = true } = {},
+): RecipeFeed {
+  const query = useListRecipes(
+    listId,
+    { sortBy: 'ADDED_AT', direction: 'DESC', ...filters, size: FEED_PAGE_SIZE },
+    enabled,
+  )
+  return useFeedOf(query)
+}
+
+/** The pages of an answer as a feed. */
+function useFeedOf(query: ReturnType<typeof useRecipePages>): RecipeFeed {
   const [lastBatch, setLastBatch] = useState<number | undefined>()
   const { data } = query
   const updating = query.isPlaceholderData

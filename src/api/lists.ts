@@ -37,11 +37,16 @@ export function useListsContaining(recipeId: string, enabled = true) {
   })
 }
 
-/** One list. Someone else's list and a list that does not exist are both a `404`. */
-export function useList(id: string) {
+/**
+ * One list. Someone else's list and a list that does not exist are both a `404`. Without an id (a page
+ * that is not a list's) nothing is asked.
+ */
+export function useList(id: string | undefined) {
   return useQuery({
-    queryKey: listKeys.detail(id),
-    queryFn: ({ signal }) => unwrap(api.GET('/lists/{id}', { params: { path: { id } }, signal })),
+    enabled: id !== undefined,
+    queryKey: listKeys.detail(id ?? ''),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/lists/{id}', { params: { path: { id: id ?? '' } }, signal })),
   })
 }
 
