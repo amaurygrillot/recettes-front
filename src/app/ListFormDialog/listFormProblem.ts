@@ -31,6 +31,13 @@ export interface ListFormProblemContext {
   editedId: string | undefined
 }
 
+function unexpected(mode: 'create' | 'edit'): ListFormProblem {
+  return {
+    banner: mode === 'create' ? problems.unexpected : problems.unexpectedEdit,
+    outcome: 'ask',
+  }
+}
+
 export function listFormProblem(
   failure: ApiFailure,
   { mode, name, lists, editedId }: ListFormProblemContext,
@@ -42,6 +49,8 @@ export function listFormProblem(
       if (failure.reason === 'too-many-recipe-lists') {
         return { banner: problems.limit, outcome: 'limit' }
       }
+      // A conflict the contract does not type is not guessed at.
+      if (failure.reason !== 'recipe-list-name-taken') return unexpected(mode)
       const wanted = comparableName(name)
       const existing = lists?.find(
         (list) => list.id !== editedId && comparableName(list.name) === wanted,
@@ -57,9 +66,6 @@ export function listFormProblem(
     case 'network':
       return { banner: problems.network, outcome: 'ask' }
     default:
-      return {
-        banner: mode === 'create' ? problems.unexpected : problems.unexpectedEdit,
-        outcome: 'ask',
-      }
+      return unexpected(mode)
   }
 }

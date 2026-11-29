@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { formatRecipeCount } from '../../lib/formatRecipeCount'
 import { Emoji } from '../Emoji/Emoji'
@@ -22,6 +23,11 @@ export interface ListTileProps {
  * the emoji and the pictures are decoration. Nothing else: a list is private, so no date, no owner, no heart.
  */
 export function ListTile({ to, name, emoji, recipeCount, photo, mosaic }: ListTileProps) {
+  // A photo that cannot be displayed is shown as a list without one, badge included.
+  const [undisplayable, setUndisplayable] = useState<string | undefined>(undefined)
+  const shown: TilePhoto =
+    photo.status === 'ready' && photo.url === undisplayable ? { status: 'failed' } : photo
+
   return (
     <Link
       to={to}
@@ -29,9 +35,9 @@ export function ListTile({ to, name, emoji, recipeCount, photo, mosaic }: ListTi
       className="group flex h-full flex-col overflow-hidden rounded-xl border-2 border-ink-900 bg-paper-50 shadow-card focus-visible:outline-offset-4 active:translate-y-0.5 active:bg-butter-100"
     >
       <div className="relative aspect-square border-b-2 border-ink-900">
-        <TileCover photo={photo} mosaic={mosaic} emoji={emoji} />
+        <TileCover photo={shown} mosaic={mosaic} emoji={emoji} onPhotoFailed={setUndisplayable} />
         <TileBadge
-          visible={photo.status === 'loading' || photo.status === 'ready' || mosaic.length > 0}
+          visible={shown.status === 'loading' || shown.status === 'ready' || mosaic.length > 0}
           emoji={emoji}
         />
       </div>

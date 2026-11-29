@@ -16,8 +16,11 @@ export interface NoticeAction {
 export interface Toasts {
   /** « Profil mis à jour »: gone after a few seconds, with an action when it can be taken back. */
   success: (message: string, action?: NoticeAction) => void
-  /** « Enregistrement impossible. »: stays until closed or retried. */
-  failure: (notice: FailureNotice) => void
+  /**
+   * « Enregistrement impossible. »: stays until closed or retried. Answers what takes it away, for a page
+   * whose « Réessayer » cannot work once it is left.
+   */
+  failure: (notice: FailureNotice) => () => void
 }
 
 export interface Notice {

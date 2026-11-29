@@ -110,6 +110,13 @@ export function useUpdateList() {
   })
 }
 
+/** Nothing of a deleted list is shown again: its answer, its recipes and its photos leave the cache. */
+function forgetList(queryClient: QueryClient, id: string): void {
+  queryClient.removeQueries({ queryKey: listKeys.detail(id) })
+  queryClient.removeQueries({ queryKey: listKeys.contentOf(id) })
+  queryClient.removeQueries({ queryKey: listCoverKeys.of(id) })
+}
+
 /** Deletes the list and its photo, never the recipes it held. */
 export function useDeleteList() {
   const queryClient = useQueryClient()
@@ -118,12 +125,12 @@ export function useDeleteList() {
       unwrapEmpty(api.DELETE('/lists/{id}', { params: { path: { id } } })),
     onSuccess: (_nothing, id) => {
       logger.info('A list was deleted')
-      queryClient.removeQueries({ queryKey: listKeys.detail(id) })
-      queryClient.removeQueries({ queryKey: listKeys.contentOf(id) })
-      queryClient.removeQueries({ queryKey: listCoverKeys.of(id) })
+      forgetList(queryClient, id)
       invalidateLists(queryClient)
     },
-    onError: (error) => {
+    onError: (error, id) => {
+      // Already gone: it leaves the cache like a list that was just deleted.
+      if (error.failure.kind === 'not-found') forgetList(queryClient, id)
       refreshAfterRefusal(queryClient, error)
     },
   })

@@ -61,6 +61,13 @@ describe('listFormProblem', () => {
     ).toMatchObject({ field: 'Tu as déjà une liste avec ce nom.' })
   })
 
+  it('does not guess at a conflict the contract does not type', () => {
+    expect(listFormProblem(conflict(undefined), create)).toEqual({
+      banner: 'Ta liste n’a pas pu être créée. Réessaie dans un instant.',
+      outcome: 'ask',
+    })
+  })
+
   it('says only that a name exists when no list is known to have it', () => {
     expect(listFormProblem(conflict('recipe-list-name-taken'), create)).toEqual({
       field: 'Tu as déjà une liste avec ce nom.',

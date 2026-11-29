@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useDeleteList, type RecipeList } from '../../api/lists'
 import { FOCUS_TITLE_STATE } from '../../app/focusTitle'
@@ -13,11 +13,19 @@ import { strings } from './strings'
  * leads to a list that is gone), with a toast that names it and no « Annuler »: the deletion is final. A list
  * already gone elsewhere says so and leaves the same way; any other failure closes the dialog and offers to try again.
  */
-export function useListDeletion(list: RecipeList | undefined) {
+export function useListDeletion(list: RecipeList) {
   const [asking, setAsking] = useState(false)
   const remove = useDeleteList()
   const navigate = useNavigate()
   const toasts = useToasts()
+  // The failure notice stays until dealt with, but its « Réessayer » belongs to this page: it goes with it.
+  const dismissFailure = useRef<() => void>(() => undefined)
+  useEffect(
+    () => () => {
+      dismissFailure.current()
+    },
+    [],
+  )
 
   function leave(message: string) {
     toasts.success(message)
@@ -25,7 +33,7 @@ export function useListDeletion(list: RecipeList | undefined) {
   }
 
   function confirm() {
-    if (list === undefined) return
+    dismissFailure.current()
     remove.mutate(list.id, {
       onSuccess: () => {
         leave(strings.deleted(list.name))
@@ -37,7 +45,12 @@ export function useListDeletion(list: RecipeList | undefined) {
         // A refused token is the session dialog's business.
         if (kind === 'unauthorized') return
         if (kind === 'not-found') leave(strings.gone)
-        else toasts.failure({ message: strings.deletionFailed, retry: confirm })
+        else {
+          dismissFailure.current = toasts.failure({
+            message: strings.deletionFailed,
+            retry: confirm,
+          })
+        }
       },
     })
   }

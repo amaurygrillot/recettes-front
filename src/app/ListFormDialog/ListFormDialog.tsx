@@ -77,7 +77,7 @@ export function ListFormDialog({
   const member = useMember()
   useSessionNotice('list-form')
 
-  // The session ended under the form: nothing typed is lost. (Once, however many renders follow.)
+  // The session ended under the form: nothing typed is lost.
   const { name, emoji } = form
   useEffect(() => {
     if (session.status !== 'expired' || member === undefined) return

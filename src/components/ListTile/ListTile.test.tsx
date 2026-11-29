@@ -84,6 +84,17 @@ describe('ListTile', () => {
     expect(photos(container)).toHaveLength(shown)
   })
 
+  it('drops the badge with a photo that cannot be displayed, when only the emoji is left', () => {
+    const { container } = renderTile({ photo: { status: 'ready', url: 'blob:own' } })
+    const photo = container.querySelector('img[src="blob:own"]')
+    if (photo === null) throw new Error('No picture')
+
+    fireEvent.error(photo)
+
+    expect(container.querySelectorAll('img[src="/twemoji/1f384.svg"]')).toHaveLength(1)
+    expect(photos(container)).toHaveLength(0)
+  })
+
   it('gives a new picture its chance after another one failed in the same place', () => {
     const tile = (url: string) => (
       <MemoryRouter>

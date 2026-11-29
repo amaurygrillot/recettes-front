@@ -33,12 +33,15 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
         }, SUCCESS_DURATION_MS)
       },
       failure: ({ message, detail, retry }) => {
-        add({
+        const id = add({
           tone: 'error',
           message,
           detail,
           action: retry === undefined ? undefined : { label: strings.retry, run: retry },
         })
+        return () => {
+          dismiss(id)
+        }
       },
     }
   }, [dismiss])

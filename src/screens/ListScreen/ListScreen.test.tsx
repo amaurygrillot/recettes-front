@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -116,6 +116,42 @@ describe('ListScreen: the header', () => {
       expect(screen.getByRole('button', { name: 'Retour à Mes listes' })).toBeVisible()
     })
     expect(document.querySelector('img[src^="blob:"]')).toBeNull()
+  })
+
+  it('gives the focus back to « Supprimer » when a deletion is cancelled from a desktop', async () => {
+    removeMatchMedia()
+    installMatchMedia(1280)
+    useListsBackend([NOEL])
+    const user = userEvent.setup()
+    renderList()
+    await user.click(await screen.findByRole('button', { name: 'Supprimer la liste' }))
+
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annuler' }),
+    )
+
+    expect(screen.getByRole('button', { name: 'Supprimer la liste' })).toHaveFocus()
+  })
+
+  it('shows the plain header when the photo cannot be displayed', async () => {
+    useListsBackend([aList({ ...NOEL, coverVersion: 'v1' })])
+    server.use(
+      http.get(
+        url('/lists/l-noel/cover'),
+        () => new HttpResponse('not a picture', { headers: { 'Content-Type': 'image/jpeg' } }),
+      ),
+    )
+    renderList()
+    await waitFor(() => {
+      expect(document.querySelector('img[src^="blob:"]')).toBeInTheDocument()
+    })
+    const banner = document.querySelector('img[src^="blob:"]')
+    if (banner === null) throw new Error('No banner')
+
+    fireEvent.error(banner)
+
+    expect(document.querySelector('img[src^="blob:"]')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toBeVisible()
   })
 
   it('has the actions as buttons beside the title from a desktop, and no menu', async () => {
@@ -429,6 +465,19 @@ describe('ListScreen: deleting the list', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Réessayer' }))
     expect(await screen.findByText('Page Mes listes, sur son titre')).toBeVisible()
+  })
+
+  it('takes its failure notice away with the page, whose « Réessayer » it was', async () => {
+    useListsBackend([NOEL])
+    server.use(http.delete(url('/lists/l-noel'), () => HttpResponse.error()))
+    const { user, dialog } = await openDeletion()
+    await user.click(within(dialog).getByRole('button', { name: 'Supprimer la liste' }))
+    expect(await screen.findByText(/^Suppression impossible/)).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Retour à Mes listes' }))
+
+    expect(await screen.findByText(/^Page Mes listes/)).toBeVisible()
+    expect(screen.queryByText(/^Suppression impossible/)).not.toBeInTheDocument()
   })
 
   it('leaves with a word of information when the list was already gone', async () => {

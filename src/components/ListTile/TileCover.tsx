@@ -4,7 +4,10 @@ import { Emoji } from '../Emoji/Emoji'
 import { Icon } from '../Icon/Icon'
 import { Skeleton } from '../Skeleton/Skeleton'
 
-/** The list's own photo: not there, on its way (a square placeholder, never the mosaic first), ready, or failed. */
+/**
+ * The list's own photo: not there, on its way (a square placeholder, never the mosaic first), ready, or
+ * failed. The states of the screen's hook, written again here since a component knows no API.
+ */
 export type TilePhoto =
   | { status: 'none' }
   | { status: 'loading' }
@@ -88,6 +91,8 @@ export interface TileCoverProps {
   photo: TilePhoto
   mosaic: readonly string[]
   emoji: string
+  /** The photo could not be displayed: the tile then shows what it shows without one. */
+  onPhotoFailed: (url: string) => void
 }
 
 /**
@@ -95,15 +100,14 @@ export interface TileCoverProps {
  * way, a placeholder; failing or absent, the mosaic of its recipes' photos; failing that, the emoji large on
  * Beurre 100. Never a gap and never a broken image. A photo that fails to display falls back like one that fails to load.
  */
-export function TileCover({ photo, mosaic, emoji }: TileCoverProps) {
-  const [failedPhoto, setFailedPhoto] = useState<string | undefined>(undefined)
+export function TileCover({ photo, mosaic, emoji, onPhotoFailed }: TileCoverProps) {
   if (photo.status === 'loading') return <Skeleton className="size-full" />
-  if (photo.status === 'ready' && failedPhoto !== photo.url) {
+  if (photo.status === 'ready') {
     return (
       <Picture
         url={photo.url}
         onFailed={() => {
-          setFailedPhoto(photo.url)
+          onPhotoFailed(photo.url)
         }}
       />
     )

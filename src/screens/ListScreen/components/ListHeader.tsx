@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react'
+import { useState, type ReactNode, type RefObject } from 'react'
 import { formatRecipeCount } from '../../../lib/formatRecipeCount'
 import { Emoji } from '../../../components/Emoji/Emoji'
 import { Skeleton } from '../../../components/Skeleton/Skeleton'
@@ -49,7 +49,9 @@ function Title({
  * way back, the emoji, the name and the count, and the menu. The photo is decoration: no link, no focus.
  */
 export function ListHeader({ banner, back, actions, ...title }: ListHeaderProps) {
-  if (banner.status === 'none') {
+  const [undisplayable, setUndisplayable] = useState<string | undefined>(undefined)
+  const broken = banner.status === 'ready' && banner.url === undisplayable
+  if (banner.status === 'none' || broken) {
     return (
       <header className="flex flex-col gap-3">
         <div className="flex items-start gap-3">
@@ -71,6 +73,9 @@ export function ListHeader({ banner, back, actions, ...title }: ListHeaderProps)
             alt=""
             aria-hidden="true"
             draggable={false}
+            onError={() => {
+              setUndisplayable(banner.url)
+            }}
             className="size-full object-cover"
           />
         ) : (

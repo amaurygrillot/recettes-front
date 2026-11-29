@@ -1,7 +1,6 @@
 export const strings = {
   title: 'Mes listes',
   newList: 'Nouvelle liste',
-  limit: 'Tu as atteint la limite de 50 listes. Supprime une liste pour en créer une nouvelle.',
   loading: 'Chargement de tes listes…',
   empty: {
     title: 'Aucune liste pour l’instant',

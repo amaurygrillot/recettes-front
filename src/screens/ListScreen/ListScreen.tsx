@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { useList, useListCover, type RecipeList } from '../../api/lists'
 import { failureIllustration } from '../../app/failureIllustration'
@@ -6,13 +6,11 @@ import { wantsTitleFocus } from '../../app/focusTitle'
 import { ListFormDialog } from '../../app/ListFormDialog/ListFormDialog'
 import { useListFormState } from '../../app/ListFormDialog/useListFormState'
 import { paths } from '../../app/paths'
-import { useGoBack } from '../../app/useGoBack'
 import { useToasts } from '../../app/useToasts'
 import { Button } from '../../components/Button/Button'
 import { DeleteListDialog } from '../../components/DeleteListDialog/DeleteListDialog'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { ErrorState } from '../../components/ErrorState/ErrorState'
-import { IconButton } from '../../components/IconButton/IconButton'
 import { LinkButton } from '../../components/LinkButton/LinkButton'
 import { LoadingRegion } from '../../components/LoadingRegion/LoadingRegion'
 import { Mascot } from '../../components/Mascot/Mascot'
@@ -20,6 +18,7 @@ import { Skeleton } from '../../components/Skeleton/Skeleton'
 import { DESKTOP_QUERY } from '../../lib/breakpoints'
 import { useFocusOnMount } from '../../lib/useFocusOnMount'
 import { useMediaQuery } from '../../lib/useMediaQuery'
+import { BackToLists } from './components/BackToLists'
 import { ListButtons, ListMenu } from './components/ListActions'
 import { ListHeader, type Banner } from './components/ListHeader'
 import { strings } from './strings'
@@ -49,27 +48,24 @@ interface OpenListProps {
 /** A list that has arrived: its header and, from the next part of the lists, its recipes. */
 function OpenList({ list, titleFocus }: OpenListProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
-  const goBack = useGoBack(paths.myLists)
   const navigate = useNavigate()
   const toasts = useToasts()
-  const openerRef = useRef<HTMLButtonElement>(null)
   const titleRef = useFocusOnMount<HTMLHeadingElement>()
   const { form, open, close } = useListFormState({ kind: 'edit', listId: list.id })
-  // The button that opened the form or the dialog, kept as it opens (a ref is not read while rendering):
-  // both give the focus back to it when they close.
-  const [opener, setOpener] = useState<HTMLElement | null>(null)
-  const edit = () => {
-    setOpener(openerRef.current)
-    open()
-  }
-  const askDeletion = () => {
-    setOpener(openerRef.current)
-    deletion.ask()
-  }
   const deletion = useListDeletion(list)
   const banner = bannerOf(useListCover(list, 'full'))
-
-  const actions = { onEdit: edit, onDelete: askDeletion, openerRef }
+  // The button that opened the form or the dialog: both give the focus back to it when they close.
+  const [opener, setOpener] = useState<HTMLElement | null>(null)
+  const actions = {
+    onEdit: (button: HTMLElement | null) => {
+      setOpener(button)
+      open()
+    },
+    onDelete: (button: HTMLElement | null) => {
+      setOpener(button)
+      deletion.ask()
+    },
+  }
   return (
     <>
       <ListHeader
@@ -78,21 +74,7 @@ function OpenList({ list, titleFocus }: OpenListProps) {
         recipeCount={list.recipeCount}
         banner={banner}
         titleRef={titleFocus ? titleRef : undefined}
-        back={
-          desktop ? (
-            <Button
-              variant="quiet"
-              size="medium"
-              icon="chevron-left"
-              aria-label={strings.back}
-              onClick={goBack}
-            >
-              {strings.backDesktop}
-            </Button>
-          ) : (
-            <IconButton label={strings.back} icon="chevron-left" variant="round" onClick={goBack} />
-          )
-        }
+        back={<BackToLists />}
         actions={desktop ? <ListButtons {...actions} /> : <ListMenu {...actions} />}
       />
       <DeleteListDialog
@@ -129,7 +111,6 @@ function OpenList({ list, titleFocus }: OpenListProps) {
 export function ListScreen() {
   const { id = '' } = useParams()
   const list = useList(id)
-  const goBack = useGoBack(paths.myLists)
   const titleFocus = wantsTitleFocus(useLocation().state)
   const retry = () => void list.refetch()
   const failure = list.error?.failure
@@ -139,14 +120,14 @@ export function ListScreen() {
   if (list.data !== undefined && failure?.kind !== 'not-found') {
     return (
       <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
-        <OpenList list={list.data} titleFocus={titleFocus} />
+        <OpenList key={list.data.id} list={list.data} titleFocus={titleFocus} />
       </main>
     )
   }
   if (failure === undefined) {
     return (
       <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
-        <IconButton label={strings.back} icon="chevron-left" variant="round" onClick={goBack} />
+        <BackToLists />
         <Loading />
       </main>
     )
@@ -155,7 +136,7 @@ export function ListScreen() {
   const network = failure.kind === 'network'
   return (
     <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
-      <IconButton label={strings.back} icon="chevron-left" variant="round" onClick={goBack} />
+      <BackToLists />
       {gone ? (
         <EmptyState
           headingLevel={1}

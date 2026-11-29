@@ -3,6 +3,7 @@ import { useLists, type RecipeList } from '../../api/lists'
 import { failureIllustration } from '../../app/failureIllustration'
 import { FOCUS_TITLE_STATE, wantsTitleFocus } from '../../app/focusTitle'
 import { ListFormDialog } from '../../app/ListFormDialog/ListFormDialog'
+import { strings as formStrings } from '../../app/ListFormDialog/strings'
 import { useListFormState } from '../../app/ListFormDialog/useListFormState'
 import { paths } from '../../app/paths'
 import { useSessionNotice } from '../../app/useSessionNotice'
@@ -83,7 +84,7 @@ export function ListsScreen() {
       </div>
       {full && (
         <p className="rounded-l border-2 border-ink-900 bg-butter-100 px-4 py-3.5 text-body text-ink-900">
-          {strings.limit}
+          {formStrings.problems.limit}
         </p>
       )}
       {lists.status === 'pending' && (
