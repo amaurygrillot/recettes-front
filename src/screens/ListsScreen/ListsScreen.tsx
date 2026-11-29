@@ -91,7 +91,7 @@ export function ListsScreen() {
           <TilePlaceholders />
         </LoadingRegion>
       )}
-      {lists.status === 'error' && (
+      {lists.isError && data === undefined && (
         <ErrorState
           size="compact"
           title={

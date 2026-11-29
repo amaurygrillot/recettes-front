@@ -91,6 +91,18 @@ describe('ListsScreen: the lists', () => {
     expect(await screen.findByText('Chargement de tes listes…')).toBeInTheDocument()
   })
 
+  it('keeps showing the tiles, without an error, when reading them again fails', async () => {
+    useListsBackend([NOEL])
+    const { client } = renderLists('/mes-listes')
+    await findTile('Noël, 12 recettes')
+    server.use(http.get(url('/lists'), () => HttpResponse.error()))
+
+    await act(() => client.refetchQueries({ queryKey: ['lists', 'mine'] }))
+
+    expect(screen.getByRole('link', { name: 'Noël, 12 recettes' })).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('invites to make a first list when there is none, and has no other « Nouvelle liste » button', async () => {
     useListsBackend([])
     renderLists('/mes-listes')

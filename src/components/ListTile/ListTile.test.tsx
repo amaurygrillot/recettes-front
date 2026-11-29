@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
@@ -82,6 +82,30 @@ describe('ListTile', () => {
     const { container } = renderTile({ photo: { status: 'failed' }, mosaic })
 
     expect(photos(container)).toHaveLength(shown)
+  })
+
+  it('gives a new picture its chance after another one failed in the same place', () => {
+    const tile = (url: string) => (
+      <MemoryRouter>
+        <ListTile
+          to="/mes-listes/l-1"
+          name="Noël"
+          emoji="🎄"
+          recipeCount={1}
+          photo={{ status: 'ready', url }}
+          mosaic={[]}
+        />
+      </MemoryRouter>
+    )
+    const { container, rerender } = render(tile('blob:old'))
+    const first = container.querySelector('img[src="blob:old"]')
+    if (first === null) throw new Error('No picture')
+    fireEvent.error(first)
+    expect(photos(container)).toHaveLength(0)
+
+    rerender(tile('blob:new'))
+
+    expect(container.querySelector('img[src="blob:new"]')).toBeInTheDocument()
   })
 
   it('has no accessibility violation', async () => {

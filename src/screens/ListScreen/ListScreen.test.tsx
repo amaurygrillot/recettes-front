@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -171,6 +171,24 @@ describe('ListScreen: its states', () => {
       await screen.findByRole('heading', { name: 'Impossible de charger la liste' }),
     ).toBeVisible()
     expect(screen.getByText(/Ta liste n’a pas disparu/)).toBeVisible()
+  })
+
+  it('keeps the list and the form open on it when reading it again fails', async () => {
+    useListsBackend([NOEL])
+    const user = userEvent.setup()
+    const { client } = renderList()
+    await screen.findByRole('heading', { level: 1, name: 'Noël' })
+    await user.click(screen.getByRole('button', { name: 'Actions sur la liste' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Modifier la liste' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Modifier la liste' })
+    server.use(http.get(url('/lists/l-noel'), () => HttpResponse.error()))
+
+    await act(() => client.refetchQueries({ queryKey: ['lists', 'detail', 'l-noel'] }))
+
+    expect(within(dialog).getByRole('textbox', { name: 'Nom de la liste' })).toHaveValue('Noël')
+    expect(
+      screen.queryByRole('heading', { name: 'Pas de connexion pour le moment', hidden: true }),
+    ).not.toBeInTheDocument()
   })
 
   it('announces the wait', async () => {

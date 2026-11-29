@@ -7,7 +7,6 @@ import { ListFormDialog } from '../../app/ListFormDialog/ListFormDialog'
 import { useListFormState } from '../../app/ListFormDialog/useListFormState'
 import { paths } from '../../app/paths'
 import { useGoBack } from '../../app/useGoBack'
-import { useSessionNotice } from '../../app/useSessionNotice'
 import { useToasts } from '../../app/useToasts'
 import { Button } from '../../components/Button/Button'
 import { DeleteListDialog } from '../../components/DeleteListDialog/DeleteListDialog'
@@ -69,7 +68,6 @@ function OpenList({ list, titleFocus }: OpenListProps) {
   }
   const deletion = useListDeletion(list)
   const banner = bannerOf(useListCover(list, 'full'))
-  useSessionNotice(form === undefined ? undefined : 'list-form')
 
   const actions = { onEdit: edit, onDelete: askDeletion, openerRef }
   return (
@@ -134,8 +132,18 @@ export function ListScreen() {
   const goBack = useGoBack(paths.myLists)
   const titleFocus = wantsTitleFocus(useLocation().state)
   const retry = () => void list.refetch()
+  const failure = list.error?.failure
 
-  if (list.status === 'pending') {
+  // A list already shown stays (with the form open on it) when reading it again fails; only a list that is
+  // gone takes it away.
+  if (list.data !== undefined && failure?.kind !== 'not-found') {
+    return (
+      <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
+        <OpenList list={list.data} titleFocus={titleFocus} />
+      </main>
+    )
+  }
+  if (failure === undefined) {
     return (
       <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
         <IconButton label={strings.back} icon="chevron-left" variant="round" onClick={goBack} />
@@ -143,44 +151,36 @@ export function ListScreen() {
       </main>
     )
   }
-  if (list.status === 'error') {
-    const { failure } = list.error
-    const gone = failure.kind === 'not-found'
-    const network = failure.kind === 'network'
-    return (
-      <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
-        <IconButton label={strings.back} icon="chevron-left" variant="round" onClick={goBack} />
-        {gone ? (
-          <EmptyState
-            headingLevel={1}
-            illustration={<Mascot mood="lost" size="xl" />}
-            title={strings.notFound.title}
-            description={strings.notFound.description}
-          >
-            <LinkButton to={paths.myLists} fullWidth>
-              {strings.notFound.action}
-            </LinkButton>
-          </EmptyState>
-        ) : (
-          <ErrorState
-            headingLevel={1}
-            title={network ? strings.failure.network.title : strings.failure.other.title}
-            description={
-              network ? strings.failure.network.description : strings.failure.other.description
-            }
-            illustration={failureIllustration(failure)}
-          >
-            <Button variant="secondary" icon="refresh" fullWidth onClick={retry}>
-              {strings.retry}
-            </Button>
-          </ErrorState>
-        )}
-      </main>
-    )
-  }
+  const gone = failure.kind === 'not-found'
+  const network = failure.kind === 'network'
   return (
     <main className="flex flex-col gap-4 pt-5 pb-8 tablet:pt-7">
-      <OpenList list={list.data} titleFocus={titleFocus} />
+      <IconButton label={strings.back} icon="chevron-left" variant="round" onClick={goBack} />
+      {gone ? (
+        <EmptyState
+          headingLevel={1}
+          illustration={<Mascot mood="lost" size="xl" />}
+          title={strings.notFound.title}
+          description={strings.notFound.description}
+        >
+          <LinkButton to={paths.myLists} fullWidth>
+            {strings.notFound.action}
+          </LinkButton>
+        </EmptyState>
+      ) : (
+        <ErrorState
+          headingLevel={1}
+          title={network ? strings.failure.network.title : strings.failure.other.title}
+          description={
+            network ? strings.failure.network.description : strings.failure.other.description
+          }
+          illustration={failureIllustration(failure)}
+        >
+          <Button variant="secondary" icon="refresh" fullWidth onClick={retry}>
+            {strings.retry}
+          </Button>
+        </ErrorState>
+      )}
     </main>
   )
 }

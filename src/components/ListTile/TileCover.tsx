@@ -21,8 +21,9 @@ function BrokenPicture() {
 }
 
 function Picture({ url, onFailed }: { url: string; onFailed?: () => void }) {
-  const [failed, setFailed] = useState(false)
-  if (failed) return <BrokenPicture />
+  // The failure is the address's: another picture in the same place starts afresh.
+  const [failedUrl, setFailedUrl] = useState<string | undefined>(undefined)
+  if (failedUrl === url) return <BrokenPicture />
   return (
     <img
       src={url}
@@ -31,7 +32,7 @@ function Picture({ url, onFailed }: { url: string; onFailed?: () => void }) {
       decoding="async"
       draggable={false}
       onError={() => {
-        setFailed(true)
+        setFailedUrl(url)
         onFailed?.()
       }}
       className="size-full object-cover"
@@ -95,14 +96,14 @@ export interface TileCoverProps {
  * Beurre 100. Never a gap and never a broken image. A photo that fails to display falls back like one that fails to load.
  */
 export function TileCover({ photo, mosaic, emoji }: TileCoverProps) {
-  const [displayFailed, setDisplayFailed] = useState(false)
+  const [failedPhoto, setFailedPhoto] = useState<string | undefined>(undefined)
   if (photo.status === 'loading') return <Skeleton className="size-full" />
-  if (photo.status === 'ready' && !displayFailed) {
+  if (photo.status === 'ready' && failedPhoto !== photo.url) {
     return (
       <Picture
         url={photo.url}
         onFailed={() => {
-          setDisplayFailed(true)
+          setFailedPhoto(photo.url)
         }}
       />
     )
