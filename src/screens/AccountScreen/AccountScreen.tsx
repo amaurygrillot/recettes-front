@@ -91,6 +91,7 @@ function AccountPage({ member }: { member: Member }) {
           <EmailCard known={known} wide={desktop} />
           <PasswordCard wide={desktop} />
           <LinkRow to={paths.myRecipes} icon="book" label={strings.myRecipes} />
+          <LinkRow to={paths.myLists} icon="list-bullet" label={strings.myLists} />
           {!tabletOrMore && (
             <Button variant="secondary" icon="log-out" fullWidth onClick={askToLogOut}>
               {strings.logout.button}

@@ -53,7 +53,8 @@ function Page() {
 }
 
 function Tile({ list }: { list: ReturnType<typeof aList> }) {
-  const photo = useListCover(list, 'thumbnail')
+  const cover = useListCover(list, 'thumbnail')
+  const photo = cover.status === 'ready' ? cover.url : undefined
   rendered.push(`${list.name}|${photo ?? 'no photo'}`)
   return (
     <li>

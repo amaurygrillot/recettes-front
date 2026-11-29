@@ -39,9 +39,11 @@ export function StepsSection() {
     const removed: StepValue = getValues(`steps.${index}`)
     remove(index)
     toasts.success(steps.removed, {
-      label: steps.undo,
-      run: () => {
-        insert(Math.min(index, getValues('steps').length), removed)
+      action: {
+        label: steps.undo,
+        run: () => {
+          insert(Math.min(index, getValues('steps').length), removed)
+        },
       },
     })
   }

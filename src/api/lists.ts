@@ -64,6 +64,17 @@ function cacheSavedList(queryClient: QueryClient, list: RecipeList): void {
   invalidateLists(queryClient)
 }
 
+/**
+ * A conflict (a name taken, 50 lists reached) or a list that is gone means « Mes listes » shows something
+ * that is no longer true: it is read again. The page of a list is left as it is, so that a form open on it
+ * can say what happened.
+ */
+function refreshAfterRefusal(queryClient: QueryClient, error: ApiRequestError): void {
+  const { kind } = error.failure
+  if (kind !== 'conflict' && kind !== 'not-found') return
+  void queryClient.invalidateQueries({ queryKey: listKeys.mine })
+}
+
 export function useCreateList() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -71,6 +82,9 @@ export function useCreateList() {
     onSuccess: (list) => {
       logger.info('A list was created')
       cacheSavedList(queryClient, list)
+    },
+    onError: (error) => {
+      refreshAfterRefusal(queryClient, error)
     },
   })
 }
@@ -90,7 +104,17 @@ export function useUpdateList() {
       logger.info('A list was changed')
       cacheSavedList(queryClient, list)
     },
+    onError: (error) => {
+      refreshAfterRefusal(queryClient, error)
+    },
   })
+}
+
+/** Nothing of a deleted list is shown again: its answer, its recipes and its photos leave the cache. */
+function forgetList(queryClient: QueryClient, id: string): void {
+  queryClient.removeQueries({ queryKey: listKeys.detail(id) })
+  queryClient.removeQueries({ queryKey: listKeys.contentOf(id) })
+  queryClient.removeQueries({ queryKey: listCoverKeys.of(id) })
 }
 
 /** Deletes the list and its photo, never the recipes it held. */
@@ -101,10 +125,13 @@ export function useDeleteList() {
       unwrapEmpty(api.DELETE('/lists/{id}', { params: { path: { id } } })),
     onSuccess: (_nothing, id) => {
       logger.info('A list was deleted')
-      queryClient.removeQueries({ queryKey: listKeys.detail(id) })
-      queryClient.removeQueries({ queryKey: listKeys.contentOf(id) })
-      queryClient.removeQueries({ queryKey: listCoverKeys.of(id) })
+      forgetList(queryClient, id)
       invalidateLists(queryClient)
+    },
+    onError: (error, id) => {
+      // Already gone: it leaves the cache like a list that was just deleted.
+      if (error.failure.kind === 'not-found') forgetList(queryClient, id)
+      refreshAfterRefusal(queryClient, error)
     },
   })
 }
@@ -231,9 +258,17 @@ async function photoMissing(
   return null
 }
 
+/** The photo of a list: not there at all, on its way, ready to show, or impossible to show. */
+export type ListCover =
+  | { status: 'none' }
+  | { status: 'loading' }
+  | { status: 'ready'; url: string }
+  | { status: 'failed' }
+
 /**
- * The photo of a list, ready for an `<img src>`, or nothing (the list has none, it is not there yet,
- * it is missing, or the session is over: a private photo is never shown without a member). It is
+ * The photo of a list, ready for an `<img src>`. `none`: the list has none, or the session is over (a
+ * private photo is never shown without a member); `loading`: it is on its way; `failed`: it could not be
+ * fetched or is missing on the server (a tile then shows what it would show without a photo). It is
  * fetched with the token (an `<img>` cannot carry it) and shown from an object URL that is revoked
  * as soon as nothing shows it. Revalidation is left to the browser's own cache: no conditional
  * header is ever set here.
@@ -241,11 +276,11 @@ async function photoMissing(
 export function useListCover(
   list: Pick<RecipeList, 'id' | 'coverVersion'>,
   variant: CoverVariant,
-): string | undefined {
+): ListCover {
   const queryClient = useQueryClient()
   const isMember = useSession().status === 'member'
   const version = list.coverVersion
-  const { data } = useQuery({
+  const { data, status } = useQuery({
     enabled: isMember && version !== null,
     queryKey: listCoverKeys.one(list.id, version ?? '', variant),
     // A version never changes behind its id, so what was fetched stays right.
@@ -268,5 +303,8 @@ export function useListCover(
       }
     },
   })
-  return useObjectUrl(isMember ? data : undefined)
+  const url = useObjectUrl(isMember ? data : undefined)
+  if (!isMember || version === null) return { status: 'none' }
+  if (status === 'error' || (status === 'success' && data === null)) return { status: 'failed' }
+  return url === undefined ? { status: 'loading' } : { status: 'ready', url }
 }

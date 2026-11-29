@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EMOJIBASE_URL } from '../../lib/emoji/emojiData'
-import { serveEmojibase, stubPickerLayout } from './emojibase.testkit'
+import { searchEmojis, serveEmojibase, stubPickerLayout } from './emojibase.testkit'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
 import { server } from '../../test/server'
 import { EmojiPicker } from './EmojiPicker'
@@ -47,7 +47,7 @@ describe('EmojiPicker', () => {
   it('names every emoji in French, and chooses the one that is touched', async () => {
     const { onSelect, user } = await renderPicker()
 
-    await user.type(screen.getByRole('searchbox'), 'sapin')
+    await searchEmojis(user, 'sapin')
     await user.click(await screen.findByRole('gridcell', { name: 'Sapin de Noël' }))
 
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('🎄')
@@ -56,7 +56,7 @@ describe('EmojiPicker', () => {
   it('finds an emoji by a word of its name, announces how many it found, and lists only those', async () => {
     const { user } = await renderPicker()
 
-    await user.type(screen.getByRole('searchbox'), 'sapin')
+    await searchEmojis(user, 'sapin')
 
     expect(await screen.findByRole('gridcell', { name: 'Sapin de Noël' })).toBeVisible()
     await waitFor(() => {
@@ -70,7 +70,7 @@ describe('EmojiPicker', () => {
   it('finds « gâteau » without the accent, as the keyboard of a phone often types it', async () => {
     const { user } = await renderPicker()
 
-    await user.type(screen.getByRole('searchbox'), 'gateau')
+    await searchEmojis(user, 'gateau')
 
     expect(await screen.findByRole('gridcell', { name: 'Gâteau d’anniversaire' })).toBeVisible()
   })
@@ -78,7 +78,7 @@ describe('EmojiPicker', () => {
   it('marks the emoji already chosen in the list, and shows how many a search found as a line', async () => {
     const { user } = await renderPicker('🎄')
 
-    await user.type(screen.getByRole('searchbox'), 'sapin')
+    await searchEmojis(user, 'sapin')
 
     expect(await screen.findByRole('gridcell', { name: 'Sapin de Noël' })).toHaveAttribute(
       'aria-selected',
@@ -106,7 +106,7 @@ describe('EmojiPicker', () => {
       'true',
     )
 
-    await user.type(screen.getByRole('searchbox'), 'sapin')
+    await searchEmojis(user, 'sapin')
     await user.click(screen.getByRole('button', { name: 'Effacer la recherche' }))
 
     expect(await screen.findByRole('button', { name: 'Aller à Visages' })).toHaveAttribute(
@@ -180,7 +180,7 @@ describe('EmojiPicker', () => {
         await screen.findByRole('button', { name: 'Ton de peau : moyen, changer' }),
       ).toBeVisible()
       expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
-      await user.type(screen.getByRole('searchbox'), 'pouce vers le haut')
+      await searchEmojis(user, 'pouce vers le haut')
       const thumb = await screen.findByRole('gridcell', { name: 'Pouce vers le haut' })
       expect(within(thumb).getByRole('presentation')).toHaveAttribute(
         'src',
@@ -220,6 +220,48 @@ describe('EmojiPicker', () => {
         expect(scrollTo.mock.calls.at(-1)?.[0]).toMatchObject({ behavior: 'instant' })
       })
       expect(scrollTo.mock.calls.at(-1)?.[0]?.top).toBeGreaterThan(0)
+    })
+  })
+
+  describe('the opening on the emoji already chosen', () => {
+    /** A few frames, in which the picker may ask for its place again. */
+    const someFrames = () => new Promise((resolve) => setTimeout(resolve, 150))
+
+    afterEach(() => {
+      scrollTo.mockReset()
+    })
+
+    it('asks again as long as the list is too short to be scrolled there', async () => {
+      await renderPicker('🍕')
+
+      await waitFor(() => {
+        expect(scrollTo.mock.calls.length).toBeGreaterThan(2)
+      })
+    })
+
+    it('stops asking once the list is there', async () => {
+      scrollTo.mockImplementation(function (this: Element, options: ScrollToOptions) {
+        Object.defineProperty(this, 'scrollTop', { configurable: true, value: options.top })
+      })
+      await renderPicker('🍕')
+      await someFrames()
+      const asked = scrollTo.mock.calls.length
+
+      await someFrames()
+
+      expect(scrollTo.mock.calls).toHaveLength(asked)
+    })
+
+    it('gives up its place as soon as a category is asked for', async () => {
+      const { user } = await renderPicker('🍕')
+
+      await user.click(screen.getByRole('button', { name: 'Aller à Voyages' }))
+      const asked = scrollTo.mock.calls.length
+      const voyages = scrollTo.mock.calls.at(-1)?.[0]
+      await someFrames()
+
+      expect(scrollTo.mock.calls).toHaveLength(asked)
+      expect(scrollTo.mock.calls.at(-1)?.[0]).toEqual(voyages)
     })
   })
 

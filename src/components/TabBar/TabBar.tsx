@@ -1,9 +1,10 @@
 import type { Ref } from 'react'
-import { NavLink } from 'react-router'
+import { Link } from 'react-router'
 import { classNames } from '../../lib/classNames'
 import { CreateLink } from '../CreateLink/CreateLink'
 import { Icon } from '../Icon/Icon'
 import type { IconName } from '../Icon/iconShapes'
+import { useNavigationActive } from './useNavigationActive'
 
 interface NavigationEntry {
   label: string
@@ -15,6 +16,8 @@ export interface NavigationLink extends NavigationEntry {
   to: string
   /** Active only on exactly this path (the home page), not on the pages beneath it. */
   end?: boolean | undefined
+  /** Other paths (and the pages beneath them) that keep the tab lit: the carnet's second segment, a list. */
+  alsoActiveOn?: readonly string[] | undefined
   /** The member's name: the top bar shows their avatar in place of the icon. The tab bar keeps the icon. */
   avatarName?: string | undefined
 }
@@ -27,6 +30,19 @@ export interface NavigationAction extends NavigationEntry {
 }
 
 export type NavigationItem = NavigationLink | NavigationAction
+
+function TabLink({ item }: { item: NavigationLink }) {
+  const active = useNavigationActive(item)
+  return (
+    <Link
+      to={item.to}
+      aria-current={active ? 'page' : undefined}
+      className={classNames(TAB, active ? TAB_ACTIVE : TAB_IDLE)}
+    >
+      <TabFace item={item} active={active} />
+    </Link>
+  )
+}
 
 /** The one action that creates something; it is never a tab. */
 export interface CreateAction {
@@ -97,14 +113,7 @@ export function TabBar({
       >
         {items.map((item) =>
           'to' in item ? (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end ?? false}
-              className={({ isActive }) => classNames(TAB, isActive ? TAB_ACTIVE : TAB_IDLE)}
-            >
-              {({ isActive }) => <TabFace item={item} active={isActive} />}
-            </NavLink>
+            <TabLink key={item.to} item={item} />
           ) : (
             <button
               key={item.label}

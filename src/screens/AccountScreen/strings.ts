@@ -51,6 +51,7 @@ export const strings = {
     changed: 'Mot de passe modifié',
   },
   myRecipes: 'Mes recettes',
+  myLists: 'Mes listes',
   logout: {
     button: 'Se déconnecter',
     title: 'Te déconnecter ?',

@@ -1,6 +1,8 @@
 import type { RouteObject } from 'react-router'
 import { AccountScreen } from '../screens/AccountScreen/AccountScreen'
 import { HomeScreen } from '../screens/HomeScreen/HomeScreen'
+import { ListScreen } from '../screens/ListScreen/ListScreen'
+import { ListsScreen } from '../screens/ListsScreen/ListsScreen'
 import { RecipeScreen } from '../screens/RecipeScreen/RecipeScreen'
 import { MyRecipesScreen } from '../screens/SearchScreen/MyRecipesScreen'
 import { SearchScreen } from '../screens/SearchScreen/SearchScreen'
@@ -35,6 +37,8 @@ const pagesWithNavigation: RouteObject[] = [
     loader: requireMember,
     children: [
       { path: paths.myRecipes, element: <MyRecipesScreen /> },
+      { path: paths.myLists, element: <ListsScreen /> },
+      { path: ROUTE_PATTERNS.list, element: <ListScreen /> },
       { path: paths.account, element: <AccountScreen /> },
     ],
   },

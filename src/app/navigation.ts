@@ -10,6 +10,8 @@ const MY_RECIPES: NavigationLink = {
   to: paths.myRecipes,
   label: navigation.myRecipes,
   icon: 'book',
+  // The tab opens the carnet's first segment and stays lit on the second and on an open list.
+  alsoActiveOn: [paths.myLists],
 }
 const ACCOUNT: NavigationLink = { to: paths.account, label: navigation.account, icon: 'user' }
 const LOGIN: NavigationLink = { to: paths.login, label: navigation.login, icon: 'log-in' }

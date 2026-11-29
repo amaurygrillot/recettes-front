@@ -1,3 +1,5 @@
+import { screen } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { forgetEmojibase } from '../../lib/emoji/emojibase'
 import { EMOJIBASE_URL } from '../../lib/emoji/emojiData'
@@ -25,6 +27,16 @@ export function serveEmojibase(): void {
       jsonFile(files['/node_modules/emojibase-data/fr/messages.json']),
     ),
   )
+}
+
+/**
+ * Types a word in the picker's search and waits until the list shows what it found. The picker redraws its rows
+ * a moment after the typing (and replaces cells as it goes), so a cell found before that can be gone by the
+ * time it is used: the count it announces once the typing pauses comes after the list has settled.
+ */
+export async function searchEmojis(user: UserEvent, word: string): Promise<void> {
+  await user.type(await screen.findByRole('searchbox', { name: 'Chercher un émoji' }), word)
+  await screen.findByText(new RegExp(`pour « ${word} »$`), {}, { timeout: 3000 })
 }
 
 type Measure = (element: HTMLElement) => number | undefined

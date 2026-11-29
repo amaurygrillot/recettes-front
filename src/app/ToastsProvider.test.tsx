@@ -34,7 +34,7 @@ function Remover({ undo }: { undo: () => void }) {
     <button
       type="button"
       onClick={() => {
-        toasts.success('Ingrédient retiré.', { label: 'Annuler', run: undo })
+        toasts.success('Ingrédient retiré.', { action: { label: 'Annuler', run: undo } })
       }}
     >
       retirer

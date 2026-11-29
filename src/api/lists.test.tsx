@@ -259,6 +259,48 @@ describe('useCreateList', () => {
   })
 })
 
+describe('after a refusal that shows « Mes listes » is out of date', () => {
+  it.each([
+    ['a taken name', () => typedConflict('recipe-list-name-taken')],
+    ['50 lists', () => typedConflict('too-many-recipe-lists')],
+  ])('reads the lists again after %s', async (_name, answer) => {
+    server.use(http.post(url('/lists'), answer))
+    const { client, wrapper } = createQueryWrapper()
+    client.setQueryData(listKeys.mine, [])
+    const { result } = renderHook(() => useCreateList(), { wrapper })
+
+    await rejectionOf(result.current.mutateAsync({ name: 'Noël', emoji: '🎄' }))
+
+    expect(client.getQueryState(listKeys.mine)?.isInvalidated).toBe(true)
+  })
+
+  it('reads them again after a change of a list that is gone, and leaves the page of that list alone', async () => {
+    server.use(http.put(url('/lists/l-1'), () => problemResponse(404)))
+    const { client, wrapper } = createQueryWrapper()
+    client.setQueryData(listKeys.mine, [])
+    client.setQueryData(listKeys.detail('l-1'), aList())
+    const { result } = renderHook(() => useUpdateList(), { wrapper })
+
+    await rejectionOf(
+      result.current.mutateAsync({ id: 'l-1', changes: { name: 'x', emoji: '🎄' } }),
+    )
+
+    expect(client.getQueryState(listKeys.mine)?.isInvalidated).toBe(true)
+    expect(client.getQueryState(listKeys.detail('l-1'))?.isInvalidated).toBe(false)
+  })
+
+  it('does not read them again after a lost connection', async () => {
+    server.use(http.post(url('/lists'), () => HttpResponse.error()))
+    const { client, wrapper } = createQueryWrapper()
+    client.setQueryData(listKeys.mine, [])
+    const { result } = renderHook(() => useCreateList(), { wrapper })
+
+    await rejectionOf(result.current.mutateAsync({ name: 'Noël', emoji: '🎄' }))
+
+    expect(client.getQueryState(listKeys.mine)?.isInvalidated).toBe(false)
+  })
+})
+
 describe('useUpdateList', () => {
   it('renames the list and keeps the answer as the freshest copy', async () => {
     server.use(http.put(url('/lists/l-1'), () => HttpResponse.json(aList({ name: 'Noël 2026' }))))

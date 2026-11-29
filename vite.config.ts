@@ -53,6 +53,8 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'react', test: /node_modules\/(?:react|react-dom|scheduler)\// },
+            // Only the emoji picker needs it, and it is fetched when someone chooses an emoji.
+            { name: 'emoji-picker', test: /node_modules\/frimousse\// },
             { name: 'vendor', test: /node_modules/ },
           ],
         },

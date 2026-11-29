@@ -25,6 +25,12 @@ export const strings = {
   sessionExpired: {
     title: 'Ta session a expiré.',
     description: 'Reconnecte-toi pour continuer : tu reviendras ici, là où tu en étais.',
+    // What a screen keeps, when it says so (`useSessionNotice`).
+    notices: {
+      'list-form':
+        'Ta liste est gardée. Reconnecte-toi pour continuer : tu reviendras ici, avec le nom et l’émoji tels quels.',
+      lists: 'Reconnecte-toi pour continuer : tu reviendras sur Mes listes.',
+    },
     reconnect: 'Se reconnecter',
   },
 

@@ -6,6 +6,7 @@ export const ROUTE_PATTERNS = {
   recipe: '/recettes/:id',
   cooking: '/recettes/:id/pas-a-pas',
   editRecipe: '/recettes/:id/modifier',
+  list: '/mes-listes/:id',
 } as const
 
 /** Every URL of the app, built in one place so that a link cannot drift from its route. */
@@ -13,10 +14,12 @@ export const paths = {
   home: '/',
   search: '/rechercher',
   myRecipes: '/mes-recettes',
+  myLists: '/mes-listes',
   newRecipe: '/recettes/nouvelle',
   recipe: (id: string) => generatePath(ROUTE_PATTERNS.recipe, { id }),
   cooking: (id: string) => generatePath(ROUTE_PATTERNS.cooking, { id }),
   editRecipe: (id: string) => generatePath(ROUTE_PATTERNS.editRecipe, { id }),
+  list: (id: string) => generatePath(ROUTE_PATTERNS.list, { id }),
   login: '/connexion',
   register: '/inscription',
   forgotPassword: '/mot-de-passe-oublie',

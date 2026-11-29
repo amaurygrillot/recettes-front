@@ -587,6 +587,32 @@ describe('MyRecipesScreen', () => {
     expect(screen.getByRole('button', { name: 'Filtres' })).toBeInTheDocument()
   })
 
+  it('has the two segments of the carnet under the title, « Mes recettes » being the current one', async () => {
+    serveBackend()
+    signInAs({ userId: 'u-42' })
+    renderSearch('/mes-recettes')
+    await screen.findByRole('link', { name: 'Recette 1' })
+
+    const carnet = screen.getByRole('navigation', { name: 'Carnet' })
+
+    expect(within(carnet).getByRole('link', { name: 'Mes recettes' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(within(carnet).getByRole('link', { name: 'Mes listes' })).toHaveAttribute(
+      'href',
+      '/mes-listes',
+    )
+  })
+
+  it('has no segments on the search of everybody’s recipes', async () => {
+    serveBackend()
+    renderSearch('/rechercher?q=tarte')
+    await screen.findByRole('link', { name: 'Recette 1' })
+
+    expect(screen.queryByRole('navigation', { name: 'Carnet' })).not.toBeInTheDocument()
+  })
+
   it('lists them with no criterion at all: « Mes recettes » is the criterion', async () => {
     const backend = serveBackend()
     signInAs({ userId: 'u-42' })
