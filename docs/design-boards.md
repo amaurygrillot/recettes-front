@@ -488,7 +488,7 @@ recettes »), 24 and 25 (the overlay is a centred panel on a tablet and a panel 
   (a button that looks like the field; `app/SearchEntryField` binds it to the address): a printable key typed on it opens the search with that key
   written **after the word already there**. The category tiles of the home page and the « Mes recettes » tab go straight to results, with their
   filter (a tab is still a link). « Mes recettes » opens the overlay **without the author field**: the author is the member, locked.
-- **Layouts**: a phone and a tablet get the bottom sheet (`BottomSheet tall`: 44 px under the top of a phone, a 600 px panel centred from 600 px;
+- **Layouts**: a phone and a tablet get the bottom sheet (`BottomSheet look="tall"`: 44 px under the top of a phone, a 600 px panel centred from 600 px;
   title « Rechercher », a close cross, the field, the section pills (only when the filters are there), the blocks, « Réinitialiser » and
   « Rechercher » fixed at the bottom); a desktop gets `TopPanel`, an 800 px panel that hangs 100 px from the top of the page (the veil starts
   under the bar, so the bar stays sharp), with the field and the close cross on the first row (its title is only for assistive technology), in
