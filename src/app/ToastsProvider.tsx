@@ -26,8 +26,8 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
       return id
     }
     return {
-      success: (message, action) => {
-        const id = add({ tone: 'success', message, action })
+      success: (message, { action, brief } = {}) => {
+        const id = add({ tone: 'success', message, action, brief })
         setTimeout(() => {
           dismiss(id)
         }, SUCCESS_DURATION_MS)
@@ -60,6 +60,7 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
               tone={notice.tone}
               message={notice.message}
               detail={notice.detail}
+              brief={notice.brief}
               action={
                 notice.action === undefined
                   ? undefined

@@ -362,6 +362,23 @@ describe('ListScreen: changing the list', () => {
     expect(await screen.findByText('Reconnecté. Ta liste est gardée.')).toBeVisible()
   })
 
+  it('puts the focus on the list’s name when the reopened form is closed: no button opened it', async () => {
+    useListsBackend([NOEL])
+    window.localStorage.setItem(
+      memberKey(MEMBER.userId, 'list-form'),
+      JSON.stringify({ kind: 'edit', listId: 'l-noel', name: 'Noël (2026)', emoji: '🎄' }),
+    )
+    const user = userEvent.setup()
+    renderList()
+    const form = await screen.findByRole('dialog', { name: 'Modifier la liste' })
+
+    await user.click(within(form).getByRole('button', { name: 'Annuler' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toHaveFocus()
+    })
+  })
+
   it('does not reopen the form that was left for another list', async () => {
     useListsBackend([NOEL])
     window.localStorage.setItem(

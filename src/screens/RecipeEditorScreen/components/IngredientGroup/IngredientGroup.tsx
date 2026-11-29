@@ -63,9 +63,11 @@ export function IngredientGroup({
     const removed: LineValue = getValues(`groups.${index}.lines.${lineIndex}`)
     remove(lineIndex)
     toasts.success(ingredients.removed, {
-      label: ingredients.undo,
-      run: () => {
-        insert(Math.min(lineIndex, getValues(`groups.${index}.lines`).length), removed)
+      action: {
+        label: ingredients.undo,
+        run: () => {
+          insert(Math.min(lineIndex, getValues(`groups.${index}.lines`).length), removed)
+        },
       },
     })
   }

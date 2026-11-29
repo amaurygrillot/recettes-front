@@ -197,8 +197,8 @@
   --radius-s: 0.5rem;
   --radius-m: 0.75rem;
   --radius-l: 1rem;
-  /* The segments of the carnet (L1). */
-  --radius-segmented: 1.125rem;
+  /* 18 px: the carnet's segments (L1) and the floating emoji panel (L15). */
+  --radius-soft: 1.125rem;
   --radius-frame: 1.25rem;
   --radius-xl: 1.5rem;
   /* Corners of a sheet that rises over the page. */
@@ -264,7 +264,7 @@
 @utility aspect-banner {
   aspect-ratio: 2 / 1;
 
-  @media (width < 22.5rem) {
+  @media (width < theme(--breakpoint-phone)) {
     aspect-ratio: 3 / 1;
   }
 
@@ -277,9 +277,9 @@
   }
 }
 
-/* The sheet of a list's form (L9, L15): 40 px of the page left above it on a phone, 85 % of a tablet's
-   height and 880 px at most from a tablet. */
-@utility h-list-sheet {
+/* The sheet of a form (L9, L15): 40 px of the page left above it on a phone, 85 % of a tablet's height
+   and 880 px at most from a tablet. */
+@utility h-form-sheet {
   height: calc(100dvh - 2.5rem);
 
   @media (width >= theme(--breakpoint-tablet)) {
@@ -287,18 +287,16 @@
   }
 }
 
-/* The same sheet while it shows the emoji picker on a phone leaves 56 px (L11). */
+/* The same sheet on a phone while it shows another content in place of its own, as the emoji picker,
+   leaves 56 px (L11). */
 @utility h-picker-sheet {
   height: calc(100dvh - 3.5rem);
-
-  @media (width >= theme(--breakpoint-tablet)) {
-    height: min(85dvh, 55rem);
-  }
 }
 
-/* The emoji picker as a floating panel: 384 px, or half of a short screen so that it can be seen whole. */
+/* The emoji picker as a floating panel: 384 px, less on a short screen so that it can be seen whole, and
+   never under 320 px, which its search, its pills and two rows of emojis need. */
 @utility h-emoji-panel {
-  height: min(24rem, 50dvh);
+  height: clamp(20rem, 50dvh, 24rem);
 }
 
 /* Thin outline of tags (1.5 px), between Tailwind's 1 px and 2 px. */

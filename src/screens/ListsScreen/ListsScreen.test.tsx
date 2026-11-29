@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
 import { memberKey } from '../../lib/memberStorage'
@@ -191,6 +191,35 @@ describe('ListsScreen: making a list', () => {
     expect(within(dialog).getByRole('button', { name: /^Émoji/ })).toBeVisible()
     expect(within(dialog).getByRole('button', { name: 'Créer la liste' })).toBeVisible()
     expect(within(dialog).getByRole('button', { name: 'Annuler' })).toBeVisible()
+  })
+
+  it.each([
+    ['a phone', 390, ['Annuler', 'Créer la liste']],
+    ['the narrowest phones, one above the other', 320, ['Créer la liste', 'Annuler']],
+  ])('orders the buttons as they are seen on %s', async (_screen, width, expected) => {
+    installMatchMedia(width)
+    useListsBackend([NOEL])
+    const { dialog } = await openForm()
+
+    const names = within(dialog)
+      .getAllByRole('button', { name: /^(Annuler|Créer la liste)$/ })
+      .map((button) => button.textContent)
+
+    expect(names).toEqual(expected)
+  })
+
+  it('brings the floating emoji panel into view when it opens, from a tablet', async () => {
+    installMatchMedia(768)
+    const restoreLayout = stubPickerLayout()
+    const reveal = vi.spyOn(Element.prototype, 'scrollIntoView')
+    useListsBackend([NOEL])
+    const { user, dialog } = await openForm()
+
+    await user.click(within(dialog).getByRole('button', { name: /^Émoji/ }))
+
+    expect(reveal).toHaveBeenCalledWith({ block: 'nearest' })
+    reveal.mockRestore()
+    restoreLayout()
   })
 
   it('creates the list with its default emoji and opens it, on its title', async () => {
@@ -385,6 +414,33 @@ describe('ListsScreen: making a list', () => {
       if (bar === undefined) throw new Error('No « Fermer » button')
       await user.click(bar)
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('puts the focus on the title when « Fermer » leaves no button to go back to', async () => {
+      useListsBackend([NOEL])
+      const { user, dialog } = await openForm()
+      const fifty = Array.from({ length: 50 }, (_unused, rank) =>
+        aList({ id: `l-${rank.toString()}`, name: `Liste ${rank.toString()}` }),
+      )
+      server.use(
+        http.post(url('/lists'), () => problemConflict('too-many-recipe-lists')),
+        http.get(url('/lists'), () => HttpResponse.json(fifty)),
+      )
+      await user.type(within(dialog).getByRole('textbox', { name: 'Nom de la liste' }), 'De trop')
+      await user.click(within(dialog).getByRole('button', { name: 'Créer la liste' }))
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('button', { name: 'Nouvelle liste', hidden: true }),
+        ).not.toBeInTheDocument()
+      })
+
+      const bar = within(dialog).getAllByRole('button', { name: 'Fermer' }).at(-1)
+      if (bar === undefined) throw new Error('No « Fermer » button')
+      await user.click(bar)
+
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { level: 1, name: 'Mes listes' })).toHaveFocus()
+      })
     })
 
     it.each([

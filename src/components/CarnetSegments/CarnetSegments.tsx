@@ -31,7 +31,7 @@ export function CarnetSegments({ current, recipesPath, listsPath }: CarnetSegmen
   return (
     <nav
       aria-label={strings.navigation}
-      className="flex overflow-hidden rounded-segmented border-2 border-ink-900 bg-paper-50 tablet:w-fit"
+      className="flex overflow-hidden rounded-soft border-2 border-ink-900 bg-paper-50 tablet:w-fit"
     >
       {segments.map((segment, position) => (
         <Link

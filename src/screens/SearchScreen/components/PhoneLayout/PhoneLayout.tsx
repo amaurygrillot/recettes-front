@@ -37,9 +37,7 @@ export function PhoneLayout({ page, scope }: PhoneLayoutProps) {
         {mine ? (
           // The segments are under the title on a phone and beside it from a tablet.
           <div className="flex flex-col gap-2.5 tablet:flex-row tablet:flex-wrap tablet:items-center">
-            <h1 className="font-title text-page-title text-ink-900 tablet:text-carnet-title">
-              {strings.titles.mine}
-            </h1>
+            <h1 className="font-title text-page-title text-ink-900">{strings.titles.mine}</h1>
             <CarnetSegments
               current="recipes"
               recipesPath={paths.myRecipes}

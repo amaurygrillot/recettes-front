@@ -12,16 +12,18 @@ export interface ToastProps {
   detail?: string | undefined
   /** An action in yellow, typically « Réessayer ». */
   action?: { label: string; onAction: () => void } | undefined
+  /** A success that names something of any length (a list): two lines at most, « … » after them. */
+  brief?: boolean | undefined
   onClose: () => void
 }
 
 /**
  * A notification on ink: a ticked green dot for what worked (announced politely, it goes away by
- * itself; two lines at most), and for what failed an alert with a brick dot, its whole message, its
+ * itself), and for what failed an alert with a brick dot, its whole message, its
  * action on a line of its own and a cross (announced at once, it stays until it is dealt with: nothing
  * typed is ever lost behind it).
  */
-export function Toast({ tone, message, detail, action, onClose }: ToastProps) {
+export function Toast({ tone, message, detail, action, brief = false, onClose }: ToastProps) {
   const failed = tone === 'error'
   const actionButton = action && (
     <button
@@ -55,7 +57,8 @@ export function Toast({ tone, message, detail, action, onClose }: ToastProps) {
           <p
             className={classNames(
               'text-body font-bold break-words',
-              failed ? 'leading-6' : 'line-clamp-2',
+              failed && 'leading-6',
+              brief && 'line-clamp-2',
             )}
           >
             {message}

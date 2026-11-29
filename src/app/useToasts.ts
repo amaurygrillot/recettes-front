@@ -13,9 +13,16 @@ export interface NoticeAction {
   run: () => void
 }
 
+export interface SuccessOptions {
+  /** For what can be taken back. */
+  action?: NoticeAction | undefined
+  /** The message names something of any length: it is shown on two lines at most. */
+  brief?: boolean | undefined
+}
+
 export interface Toasts {
   /** « Profil mis à jour »: gone after a few seconds, with an action when it can be taken back. */
-  success: (message: string, action?: NoticeAction) => void
+  success: (message: string, options?: SuccessOptions) => void
   /**
    * « Enregistrement impossible. »: stays until closed or retried. Answers what takes it away, for a page
    * whose « Réessayer » cannot work once it is left.
@@ -29,6 +36,7 @@ export interface Notice {
   message: string
   detail?: string | undefined
   action?: NoticeAction | undefined
+  brief?: boolean | undefined
 }
 
 export const ToastsContext = createContext<Toasts | null>(null)

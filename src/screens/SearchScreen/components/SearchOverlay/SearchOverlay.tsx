@@ -131,7 +131,7 @@ export function SearchOverlay({
       title={strings.overlay.title}
       initialFocusRef={initialFocusRef}
       returnFocusTo={opener}
-      tall
+      look="tall"
       toolbar={
         <>
           <div className="px-5 pt-1">{field}</div>

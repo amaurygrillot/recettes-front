@@ -12,7 +12,7 @@ export interface ListActionsProps {
 }
 
 const ITEM =
-  'flex min-h-14 cursor-pointer items-center gap-3 px-3 text-menu outline-none not-last:border-b not-last:border-dashed not-last:border-ink-500 focus-visible:outline-3 focus-visible:-outline-offset-3 data-[highlighted]:rounded-s data-[highlighted]:bg-butter-100'
+  'flex min-h-14 cursor-pointer items-center gap-3 px-3 text-menu not-last:border-b not-last:border-dashed not-last:border-ink-500 focus-visible:-outline-offset-3 data-[highlighted]:rounded-s data-[highlighted]:bg-butter-100'
 
 /**
  * « ⋯ » on a phone and a tablet: a menu with « Modifier la liste » and « Supprimer la liste » (brick), as the

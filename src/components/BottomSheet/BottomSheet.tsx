@@ -12,15 +12,14 @@ export interface BottomSheetProps {
   title: string
   /** A field of the sheet that takes the focus when it opens, in place of the title (the keyboard comes up). */
   initialFocusRef?: RefObject<HTMLElement | null> | undefined
-  /** Almost the whole height of a phone and 600 px wide on a tablet (the search), instead of 85 % and 680 px. */
-  tall?: boolean
+  /**
+   * `default`: 85 % of the screen at most and 680 px wide on a tablet. `tall`: almost the whole height of a
+   * phone and 600 px wide on a tablet (the search). `form` (L9, L11, L15): nearly the whole height of a phone,
+   * a 520 px box of a fixed height from a tablet, bordered buttons and a heavier title.
+   */
+  look?: 'default' | 'tall' | 'form'
   /** What gets the focus back when the sheet closes, when it is not the element focused as it opened. */
   returnFocusTo?: HTMLElement | null | undefined
-  /**
-   * The sheets of the lists (L9, L11, L15): nearly the whole height of a phone, a 520 px box of a fixed height
-   * from a tablet, bordered buttons and a heavier title.
-   */
-  list?: boolean
   /** What gets the focus back when nothing opened the sheet (it reopened by itself). */
   fallbackFocusRef?: RefObject<HTMLElement | null> | undefined
   /** A way back to the left of the title (« Retour au formulaire »): the sheet then shows another content in place of its own. */
@@ -34,7 +33,7 @@ export interface BottomSheetProps {
   onContentScroll?: (event: UIEvent<HTMLDivElement>) => void
 }
 
-interface SheetLook {
+interface SheetStyles {
   /** The sheet itself: its size, and from a tablet the box it becomes. */
   frame: string
   header: string
@@ -44,20 +43,12 @@ interface SheetLook {
   actions: string
 }
 
-function sheetLook({
-  tall,
-  list,
-  back,
-}: {
-  tall: boolean
-  list: boolean
-  back: boolean
-}): SheetLook {
-  if (list) {
+function sheetStyles(look: 'default' | 'tall' | 'form', back: boolean): SheetStyles {
+  if (look === 'form') {
     return {
       frame: classNames(
-        'border-x-0 tablet:max-w-form tablet:rounded-xl tablet:border-x-2',
-        back ? 'h-picker-sheet' : 'h-list-sheet',
+        'h-form-sheet border-x-0 tablet:max-w-form tablet:rounded-xl tablet:border-x-2',
+        back && 'max-tablet:h-picker-sheet',
       ),
       header: classNames(
         'gap-2.5 pr-3 pb-2 tablet:pt-4.5 tablet:pr-4 tablet:pl-6',
@@ -75,7 +66,7 @@ function sheetLook({
   return {
     frame: classNames(
       'tablet:rounded-sheet',
-      tall
+      look === 'tall'
         ? 'max-h-sheet-tall tablet:max-h-sheet tablet:max-w-dialog'
         : 'max-h-sheet tablet:max-w-reading',
     ),
@@ -98,8 +89,7 @@ export function BottomSheet({
   title,
   initialFocusRef,
   returnFocusTo,
-  tall = false,
-  list = false,
+  look = 'default',
   fallbackFocusRef,
   back,
   toolbar,
@@ -112,7 +102,7 @@ export function BottomSheet({
     returnFocusTo,
     fallbackFocusRef,
   )
-  const look = sheetLook({ tall, list, back: back !== undefined })
+  const styles = sheetStyles(look, back !== undefined)
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -123,7 +113,7 @@ export function BottomSheet({
           {...contentProps}
           className={classNames(
             'fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-sheet border-2 border-b-0 border-ink-900 bg-paper-50 shadow-sheet tablet:inset-auto tablet:top-1/2 tablet:left-1/2 tablet:w-[calc(100%-4rem)] tablet:-translate-x-1/2 tablet:-translate-y-1/2 tablet:border-b-2',
-            look.frame,
+            styles.frame,
           )}
         >
           <Dialog.Close
@@ -132,12 +122,12 @@ export function BottomSheet({
           >
             <span aria-hidden="true" className="h-1.5 w-12 rounded-pill bg-ink-500" />
           </Dialog.Close>
-          <div className={classNames('flex items-center justify-between', look.header)}>
+          <div className={classNames('flex items-center justify-between', styles.header)}>
             {back && (
               <IconButton
                 label={back.label}
                 icon="chevron-left"
-                variant={look.closing}
+                variant={styles.closing}
                 onClick={back.onBack}
               />
             )}
@@ -146,19 +136,19 @@ export function BottomSheet({
               tabIndex={-1}
               className={classNames(
                 'min-w-0 flex-1 font-title text-ink-900 outline-none',
-                look.title,
+                styles.title,
               )}
             >
               {title}
             </Dialog.Title>
             <Dialog.Close asChild>
-              <IconButton label={strings.close} icon="close" variant={look.closing} />
+              <IconButton label={strings.close} icon="close" variant={styles.closing} />
             </Dialog.Close>
           </div>
           {toolbar}
           <div
             onScroll={onContentScroll}
-            className={classNames('relative min-h-0 flex-1 overflow-y-auto px-5 pb-4', look.body)}
+            className={classNames('relative min-h-0 flex-1 overflow-y-auto px-5 pb-4', styles.body)}
           >
             {children}
           </div>
@@ -166,7 +156,7 @@ export function BottomSheet({
             <div
               className={classNames(
                 'flex gap-3 border-t-2 border-ink-900 bg-paper-50 px-5 pt-3 pb-safe',
-                look.actions,
+                styles.actions,
               )}
             >
               {actions}

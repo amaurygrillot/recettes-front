@@ -223,6 +223,48 @@ describe('EmojiPicker', () => {
     })
   })
 
+  describe('the opening on the emoji already chosen', () => {
+    /** A few frames, in which the picker may ask for its place again. */
+    const someFrames = () => new Promise((resolve) => setTimeout(resolve, 150))
+
+    afterEach(() => {
+      scrollTo.mockReset()
+    })
+
+    it('asks again as long as the list is too short to be scrolled there', async () => {
+      await renderPicker('🍕')
+
+      await waitFor(() => {
+        expect(scrollTo.mock.calls.length).toBeGreaterThan(2)
+      })
+    })
+
+    it('stops asking once the list is there', async () => {
+      scrollTo.mockImplementation(function (this: Element, options: ScrollToOptions) {
+        Object.defineProperty(this, 'scrollTop', { configurable: true, value: options.top })
+      })
+      await renderPicker('🍕')
+      await someFrames()
+      const asked = scrollTo.mock.calls.length
+
+      await someFrames()
+
+      expect(scrollTo.mock.calls).toHaveLength(asked)
+    })
+
+    it('gives up its place as soon as a category is asked for', async () => {
+      const { user } = await renderPicker('🍕')
+
+      await user.click(screen.getByRole('button', { name: 'Aller à Voyages' }))
+      const asked = scrollTo.mock.calls.length
+      const voyages = scrollTo.mock.calls.at(-1)?.[0]
+      await someFrames()
+
+      expect(scrollTo.mock.calls).toHaveLength(asked)
+      expect(scrollTo.mock.calls.at(-1)?.[0]).toEqual(voyages)
+    })
+  })
+
   it('says so, and tries again, when the emojis cannot be loaded', async () => {
     server.use(
       http.get(`${EMOJIBASE_URL}/fr/data.json`, () => new HttpResponse(null, { status: 500 })),

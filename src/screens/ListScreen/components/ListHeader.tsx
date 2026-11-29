@@ -11,7 +11,8 @@ export type Banner = { status: 'none' } | { status: 'loading' } | { status: 'rea
 
 /**
  * Past this many characters, a name does not fit between the way back and « ⋯ » on a phone: it takes a row
- * of its own under them, in a smaller size, so that the longest one stays within five lines (L4).
+ * of its own under them, in a smaller size, so that the longest one stays within five lines (L4). Under
+ * 360 px there is no room between them for any name, which takes that row whatever its length.
  */
 const LONG_NAME = 60
 
@@ -79,7 +80,7 @@ function PlainHeader({ back, actions, ...title }: Omit<ListHeaderProps, 'banner'
       {back(false)}
       <div
         className={classNames(
-          'min-w-0 flex-1',
+          'min-w-0 flex-1 max-phone:order-last max-phone:basis-full',
           long && 'max-tablet:order-last max-tablet:basis-full',
         )}
       >

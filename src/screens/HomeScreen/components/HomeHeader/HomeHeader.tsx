@@ -3,7 +3,7 @@ import { paths } from '../../../../app/paths'
 import { SearchEntryField } from '../../../../app/SearchEntryField'
 import { strings as appStrings } from '../../../../app/strings'
 import { Logo } from '../../../../components/Logo/Logo'
-import { NAMED_LOGO_QUERY } from '../../../../lib/breakpoints'
+import { PHONE_QUERY } from '../../../../lib/breakpoints'
 import { useMediaQuery } from '../../../../lib/useMediaQuery'
 
 /**
@@ -11,7 +11,7 @@ import { useMediaQuery } from '../../../../lib/useMediaQuery'
  * the page (on a desktop it is in the bar).
  */
 export function HomeHeader() {
-  const named = useMediaQuery(NAMED_LOGO_QUERY)
+  const named = useMediaQuery(PHONE_QUERY)
 
   return (
     <div className="flex flex-col gap-3 tablet:gap-3.5">

@@ -28,7 +28,7 @@ export function useListDeletion(list: RecipeList) {
   )
 
   function leave(message: string) {
-    toasts.success(message)
+    toasts.success(message, { brief: true })
     void navigate(paths.myLists, { replace: true, state: FOCUS_TITLE_STATE })
   }
 

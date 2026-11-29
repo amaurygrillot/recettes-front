@@ -130,7 +130,7 @@ export function ListFormDialog({
   return (
     <BottomSheet
       open
-      list
+      look="form"
       onOpenChange={(open) => {
         // A request on its way cannot be abandoned: a double press must not create two lists.
         if (!open && !form.busy) onClose()
@@ -164,7 +164,7 @@ export function ListFormDialog({
       }
     >
       {picking ? (
-        <div className="flex h-full flex-col pt-1">
+        <div className="flex h-full min-h-80 flex-col pt-1">
           <Suspense fallback={<PickerLoading />}>
             <EmojiPicker selected={emoji} onSelect={choose} />
           </Suspense>
@@ -188,7 +188,7 @@ export function ListFormDialog({
             // It floats over what follows the button, as a panel of its own.
             <div
               ref={revealPanel}
-              className="absolute inset-x-0 top-full z-10 mt-2 flex h-emoji-panel flex-col overflow-hidden rounded-segmented border-2 border-ink-900 bg-paper-50 px-3 pt-3.5 pb-2.5 shadow-menu"
+              className="absolute inset-x-0 top-full z-10 mt-2 flex h-emoji-panel flex-col overflow-hidden rounded-soft border-2 border-ink-900 bg-paper-50 px-3 pt-3.5 pb-2.5 shadow-menu"
             >
               <Suspense fallback={<PickerLoading />}>
                 <EmojiPicker selected={emoji} onSelect={choose} />

@@ -1,5 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
+import { PHONE_QUERY } from '../../lib/breakpoints'
 import { useEmojiName } from '../../lib/emoji/emojibase'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { Button } from '../Button/Button'
 import { Emoji } from '../Emoji/Emoji'
 import { ErrorBanner } from '../ErrorBanner/ErrorBanner'
@@ -123,8 +125,9 @@ export interface ListFormActionsProps {
 }
 
 /**
- * The fixed bar of the sheet: 64 px buttons, « Annuler » then the main one, which is wider (1 : 1.4). On the
- * narrowest phones they are one above the other, the main one first.
+ * The fixed bar of the sheet: 64 px buttons, « Annuler » then the main one, which is wider. On the narrowest
+ * phones they are one above the other, the main one first; elsewhere, one that does not fit beside the other
+ * (« Enregistrement… » on a phone) takes a second line. Always in the order they are seen.
  */
 export function ListFormActions({
   formId,
@@ -134,6 +137,7 @@ export function ListFormActions({
   onCancel,
   onSeeLists,
 }: ListFormActionsProps) {
+  const sideBySide = useMediaQuery(PHONE_QUERY)
   if (outcome === 'limit') {
     return (
       <Button variant="secondary" fullWidth onClick={onCancel}>
@@ -148,18 +152,23 @@ export function ListFormActions({
       </Button>
     )
   }
+  const cancel = (
+    <div key="cancel" className="flex flex-col phone:grow-5">
+      <Button variant="secondary" fullWidth disabled={busy} onClick={onCancel}>
+        {strings.actions.cancel}
+      </Button>
+    </div>
+  )
+  const main = (
+    <div key="main" className="flex flex-col phone:grow-7">
+      <Button type="submit" form={formId} fullWidth busy={busy}>
+        {submitLabel(mode, busy)}
+      </Button>
+    </div>
+  )
   return (
-    <div className="flex w-full flex-col-reverse gap-2.5 phone:flex-row phone:gap-3">
-      <div className="flex flex-col phone:flex-5">
-        <Button variant="secondary" fullWidth disabled={busy} onClick={onCancel}>
-          {strings.actions.cancel}
-        </Button>
-      </div>
-      <div className="flex flex-col phone:flex-7">
-        <Button type="submit" form={formId} fullWidth busy={busy}>
-          {submitLabel(mode, busy)}
-        </Button>
-      </div>
+    <div className="flex w-full flex-col gap-2.5 phone:flex-row phone:flex-wrap phone:gap-3">
+      {sideBySide ? [cancel, main] : [main, cancel]}
     </div>
   )
 }
