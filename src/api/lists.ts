@@ -60,6 +60,11 @@ export function useList(id: string | undefined) {
   return useQuery({ ...listQuery(id ?? ''), enabled: id !== undefined })
 }
 
+/** « Mes listes » shows a list that is gone, or a count that is no longer true: it is read again. */
+export function rereadLists(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: listKeys.mine })
+}
+
 /**
  * Reads the list again to tell whether it is the list that is gone: a `404` on one of its recipes may be
  * about the recipe.
@@ -184,6 +189,10 @@ export function useAddRecipeToList() {
       logger.info('A recipe was added to a list')
       invalidateLists(queryClient)
     },
+    // A full list, or one that is gone: « Mes listes » shows something that is no longer true.
+    onError: (error) => {
+      refreshAfterRefusal(queryClient, error)
+    },
   })
 }
 
@@ -191,7 +200,12 @@ export function useAddRecipeToList() {
  * What is cached of the list loses the recipe at once: its card leaves the page and the count goes down as
  * soon as the server has said so, without waiting for everything to be read again.
  */
-function takeOutOfCache(queryClient: QueryClient, { listId, recipeId }: ListEntry): void {
+function takeOutOfCache(
+  queryClient: QueryClient,
+  { listId, recipeId }: ListEntry,
+  /** When the list's count had last been read as the removal was sent. */
+  countedAt: number | undefined,
+): void {
   queryClient.setQueriesData<InfiniteData<RecipePage>>(
     { queryKey: listKeys.contentOf(listId) },
     (data) => {
@@ -207,6 +221,8 @@ function takeOutOfCache(queryClient: QueryClient, { listId, recipeId }: ListEntr
       }
     },
   )
+  // A count read again since then may already be without the recipe: it is not lowered a second time.
+  if (queryClient.getQueryState(listKeys.detail(listId))?.dataUpdatedAt !== countedAt) return
   queryClient.setQueryData<RecipeList>(listKeys.detail(listId), (list) =>
     list === undefined ? list : { ...list, recipeCount: Math.max(0, list.recipeCount - 1) },
   )
@@ -222,10 +238,22 @@ export function useRemoveRecipeFromList() {
           params: { path: { id: listId, recipeId } },
         }),
       ),
-    onSuccess: (_nothing, entry) => {
+    onMutate: ({ listId }) => ({
+      countedAt: queryClient.getQueryState(listKeys.detail(listId))?.dataUpdatedAt,
+    }),
+    onSuccess: (_nothing, entry, context) => {
       logger.info('A recipe was removed from a list')
-      takeOutOfCache(queryClient, entry)
+      takeOutOfCache(queryClient, entry, context.countedAt)
       invalidateLists(queryClient)
+    },
+    onError: (error, { listId }) => {
+      refreshAfterRefusal(queryClient, error)
+      // Gone: its page is read again the next time it is opened.
+      if (error.failure.kind !== 'not-found') return
+      void queryClient.invalidateQueries({
+        queryKey: listKeys.detail(listId),
+        refetchType: 'none',
+      })
     },
   })
 }
@@ -293,12 +321,7 @@ async function photoMissing(
   version: string,
 ): Promise<null> {
   try {
-    const list = await queryClient.query({
-      queryKey: listKeys.detail(listId),
-      queryFn: ({ signal }) =>
-        unwrap(api.GET('/lists/{id}', { params: { path: { id: listId } }, signal })),
-      staleTime: 0,
-    })
+    const list = await queryClient.query({ ...listQuery(listId), staleTime: 0 })
     void queryClient.invalidateQueries({ queryKey: listKeys.mine })
     if (list.coverVersion === version) {
       logger.warn('The photo of a list answers 404 for its current version: shown without it')

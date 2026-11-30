@@ -77,6 +77,12 @@ export const strings = {
       `Cette recette n’existe plus : elle ne peut pas revenir dans ${list}.`,
     full: (list: string) =>
       `${list} est pleine : 200 recettes au plus. Retire-en une, puis remets celle-ci.`,
-    resumed: 'Reconnecté. La recette n’a pas été retirée.',
+    resumed: {
+      removal: 'Reconnecté. La recette n’a pas été retirée.',
+      // The same, for « Annuler » (a sentence L24 does not give).
+      return: 'Reconnecté. La recette n’a pas été remise.',
+    },
+    // Said to those who do not see the card come back (a sentence L24 does not give).
+    returned: (recipe: string, list: string) => `${recipe} remise dans ${list}.`,
   },
 }

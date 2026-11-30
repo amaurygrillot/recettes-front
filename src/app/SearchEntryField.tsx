@@ -1,10 +1,10 @@
 import { useLocation } from 'react-router'
-import { useList } from '../api/lists'
 import { SearchLauncher } from '../components/SearchLauncher/SearchLauncher'
 import { isSearchPage, listIdOf } from './paths'
 import { searchFieldWords } from './searchFieldWords'
 import { strings } from './strings'
 import { useSearchCriteria } from './useSearchCriteria'
+import { useSearchedList } from './useSearchedList'
 import { useSearchOverlay } from './useSearchOverlay'
 
 interface FieldProps {
@@ -37,10 +37,10 @@ function Field({ listName, holdsSearch }: FieldProps) {
   )
 }
 
-/** The field of a list's page: it searches that list, and says so once the list's name is known. */
-function ListField({ listId }: { listId: string }) {
-  const list = useList(listId)
-  return <Field listName={list.data?.name} holdsSearch />
+/** The field of a list's page: it searches that list once it is known to be there with recipes in it. */
+function ListField({ pathname }: { pathname: string }) {
+  const list = useSearchedList(pathname)
+  return <Field listName={list?.name} holdsSearch={list !== undefined} />
 }
 
 /**
@@ -50,7 +50,6 @@ function ListField({ listId }: { listId: string }) {
  */
 export function SearchEntryField() {
   const { pathname } = useLocation()
-  const listId = listIdOf(pathname)
-  if (listId !== undefined) return <ListField listId={listId} />
+  if (listIdOf(pathname) !== undefined) return <ListField pathname={pathname} />
   return <Field holdsSearch={isSearchPage(pathname)} />
 }

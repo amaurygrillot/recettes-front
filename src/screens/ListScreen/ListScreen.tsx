@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { useList, useListCover, type RecipeList } from '../../api/lists'
+import { rereadLists, useList, useListCover, type RecipeList } from '../../api/lists'
 import { failureIllustration } from '../../app/failureIllustration'
 import { wantsTitleFocus } from '../../app/focusTitle'
 import { ListFormDialog } from '../../app/ListFormDialog/ListFormDialog'
@@ -81,6 +82,8 @@ function OpenList({ list, titleFocus, reread }: OpenListProps) {
     onRemoved: (remaining) => {
       if (remaining === 0) manage.end()
     },
+    onPuttingBack: manage.holdFocus,
+    onReturned: manage.expectReturn,
   })
   // While the list is managed the « + » would cover the « Retirer » buttons and the notification.
   useCreateButtonMode(manage.managing ? 'hidden' : 'round')
@@ -186,10 +189,17 @@ export function ListScreen() {
   const titleFocus = wantsTitleFocus(useLocation().state)
   const retry = () => void list.refetch()
   const failure = list.error?.failure
+  const queryClient = useQueryClient()
+  const gone = failure?.kind === 'not-found'
+
+  // « Mes listes » may still show it.
+  useEffect(() => {
+    if (gone) rereadLists(queryClient)
+  }, [gone, queryClient])
 
   // A list already shown stays (with the form open on it) when reading it again fails; only a list that is
   // gone takes it away.
-  if (list.data !== undefined && failure?.kind !== 'not-found') {
+  if (list.data !== undefined && !gone) {
     return (
       <main className={PAGE}>
         <OpenList
@@ -208,7 +218,6 @@ export function ListScreen() {
       </main>
     )
   }
-  const gone = failure.kind === 'not-found'
   const network = failure.kind === 'network'
   return (
     <main className={PAGE}>

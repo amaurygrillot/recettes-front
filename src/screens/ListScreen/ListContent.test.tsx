@@ -229,6 +229,29 @@ describe('ListScreen: the recipes of a list', () => {
       ).toBeVisible()
     })
 
+    it('says what the server refused in a search it will refuse again', async () => {
+      useListsBackend([NOEL])
+      server.use(http.get('*/recipes', () => problemResponse(400, 'Author name is too long')))
+      renderList('/mes-listes/l-noel?auteur=x')
+
+      expect(await screen.findByText(/Certaines informations ne sont pas valides/)).toBeVisible()
+      expect(screen.queryByText(/Un souci de notre côté/)).not.toBeInTheDocument()
+    })
+
+    it('says the list is gone when « Voir plus » finds it gone', async () => {
+      const backend = useListsBackend([aList({ ...NOEL, recipeCount: 25 })])
+      const user = userEvent.setup()
+      renderList()
+      await findCard('Recette 1')
+      backend.lists = []
+
+      await user.click(screen.getByRole('button', { name: 'Voir plus de recettes' }))
+
+      expect(
+        await screen.findByRole('heading', { name: 'Cette liste n’existe plus' }),
+      ).toBeVisible()
+    })
+
     it('asks to log in again when the token is refused', async () => {
       useListsBackend([NOEL])
       server.use(http.get('*/recipes', () => problemResponse(401)))

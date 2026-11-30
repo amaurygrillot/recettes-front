@@ -29,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   removeMatchMedia()
   window.localStorage.clear()
+  window.sessionStorage.clear()
 })
 
 /** The page of the list with « Gérer la liste » chosen in its menu. */
@@ -157,6 +158,58 @@ describe('ListScreen: « Gérer la liste »', () => {
     expect(await findCard('Recette 2')).toBeVisible()
     expect(backend.added).toEqual(['l-noel/r-2'])
     expect(screen.queryByRole('link', { name: 'Recette 1' })).not.toBeInTheDocument()
+    expect(screen.getByText('Recette 2 remise dans Noël.')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Retirer Recette 2' })).toHaveFocus()
+    })
+  })
+
+  it('follows the card that leaves, whatever order the answers come in', async () => {
+    useListsBackend([NOEL])
+    const waiting: (() => void)[] = []
+    server.use(
+      http.delete(ENTRY, async () => {
+        await new Promise<void>((resolve) => waiting.push(resolve))
+      }),
+    )
+    const { user } = await manage()
+    await user.click(await removeButton('Recette 2'))
+    await user.click(await removeButton('Recette 1'))
+    await waitFor(() => {
+      expect(waiting).toHaveLength(2)
+    })
+
+    waiting[0]?.()
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Recette 2' })).not.toBeInTheDocument()
+    })
+    // The person is on the other card's button: the focus stays.
+    expect(screen.getByRole('button', { name: 'Retrait en cours : Recette 1' })).toHaveFocus()
+    waiting[1]?.()
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Retirer Recette 3' })).toHaveFocus()
+    })
+  })
+
+  it('loses no recipe to « Voir plus » pressed while the list is read again after a removal', async () => {
+    useListsBackend([aList({ ...NOEL, recipeCount: 25 })])
+    const { user } = await manage()
+    await removeButton('Recette 1')
+    server.use(
+      http.get('*/recipes', async () => {
+        await delay(150)
+      }),
+    )
+
+    await user.click(await removeButton('Recette 1'))
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Recette 1' })).not.toBeInTheDocument()
+    })
+    await user.click(screen.getByRole('button', { name: 'Voir plus de recettes' }))
+
+    expect(await screen.findByRole('link', { name: 'Recette 25' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Recette 21' })).toBeVisible()
   })
 
   it('says a search was emptied, stays on, and puts the focus on « Terminé »', async () => {
@@ -186,8 +239,9 @@ describe('ListScreen: « Gérer la liste »', () => {
     })
     await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(await findCard('Recette 1')).toBeVisible()
-    // The mode does not come back by itself.
+    // The mode does not come back by itself, and the focus is not lost with the notification.
     expect(screen.queryByRole('button', { name: 'Terminé' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toHaveFocus()
   })
 
   describe('when a removal is refused', () => {
@@ -255,7 +309,7 @@ describe('ListScreen: « Gérer la liste »', () => {
 
       expect(await screen.findByText('Ta session a expiré.')).toBeVisible()
       expect(screen.queryByRole('alert', { name: /Impossible/ })).not.toBeInTheDocument()
-      expect(window.localStorage.getItem(memberKey(MEMBER.userId, 'list-removal'))).toBe('l-noel')
+      expect(window.sessionStorage.getItem(memberKey(MEMBER.userId, 'list-removal'))).not.toBeNull()
       unmount()
       server.resetHandlers()
       useListsBackend([NOEL])
@@ -266,7 +320,7 @@ describe('ListScreen: « Gérer la liste »', () => {
       expect(await findCard('Recette 1')).toBeVisible()
       expect(screen.queryByRole('button', { name: 'Terminé' })).not.toBeInTheDocument()
       expect(backend.removed).toEqual([])
-      expect(window.localStorage.getItem(memberKey(MEMBER.userId, 'list-removal'))).toBeNull()
+      expect(window.sessionStorage.getItem(memberKey(MEMBER.userId, 'list-removal'))).toBeNull()
     })
   })
 
@@ -340,13 +394,18 @@ describe('ListScreen: « Gérer la liste »', () => {
       expect(screen.getByText('Cette liste n’existe plus.')).toBeVisible()
     })
 
-    it('asks to log in again when the token is refused', async () => {
-      const { undo } = await removeThenUndo()
+    it('asks to log in again when the token is refused, and says so when the member is back', async () => {
+      const { undo, unmount } = await removeThenUndo()
       server.use(http.put(ENTRY, () => problemResponse(401)))
 
       await undo()
 
       expect(await screen.findByText('Ta session a expiré.')).toBeVisible()
+      unmount()
+      useListsBackend([NOEL])
+      signInAsMember()
+      renderList()
+      expect(await screen.findByText('Reconnecté. La recette n’a pas été remise.')).toBeVisible()
     })
   })
 })

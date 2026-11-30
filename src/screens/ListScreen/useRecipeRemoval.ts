@@ -9,12 +9,13 @@ import {
   useRemoveRecipeFromList,
   type RecipeList,
 } from '../../api/lists'
+import { getSession } from '../../api/session'
 import { FOCUS_TITLE_STATE } from '../../app/focusTitle'
 import { paths } from '../../app/paths'
 import { useMember } from '../../app/useMember'
 import { useToasts, type FailureNotice } from '../../app/useToasts'
 import { logger } from '../../lib/logger'
-import { keepRefusedRemoval, takeRefusedRemoval } from './removalNotice'
+import { keepRefusedChange, takeRefusedChange } from './removalNotice'
 import { strings } from './strings'
 
 const { manage } = strings
@@ -30,6 +31,10 @@ export interface RemovalSteps {
   onFailed: (recipeId: string) => void
   /** The recipe has left the list; `remaining` recipes are in it. */
   onRemoved: (remaining: number) => void
+  /** « Annuler » was touched: the notification that held the focus is gone. */
+  onPuttingBack: () => void
+  /** The recipe is in the list again. */
+  onReturned: (recipeId: string) => void
 }
 
 /** The failure of a request of this page, or the error itself when it is not one. */
@@ -69,15 +74,24 @@ export function useRecipeRemoval(list: RecipeList, follow: RemovalSteps) {
     }
   }, [])
 
-  // Back after a session that ended on a removal.
+  // Back after a session that ended on a removal, or on its « Annuler ».
   useEffect(() => {
-    if (userId !== undefined && takeRefusedRemoval(userId, list.id)) {
-      toasts.success(manage.resumed)
-    }
+    if (userId === undefined) return
+    const refused = takeRefusedChange(userId, list.id)
+    if (refused !== undefined) toasts.success(manage.resumed[refused])
   }, [userId, list.id, toasts])
 
+  /** Whether the member who asked is still the one signed in: nothing of theirs is said to another. */
+  function stillTheirs() {
+    const session = getSession()
+    return session.status === 'member' && session.userId === userId
+  }
+
   function say(failure: FailureNotice) {
-    dismissals.current.push(toasts.failure(failure))
+    if (!stillTheirs()) return
+    // « Réessayer » belongs to this page: once it is left, only what happened is said.
+    if (onPage.current) dismissals.current.push(toasts.failure(failure))
+    else toasts.failure({ message: failure.message })
   }
 
   function leaveGoneList() {
@@ -95,11 +109,17 @@ export function useRecipeRemoval(list: RecipeList, follow: RemovalSteps) {
 
   async function putBack(recipe: RemovedRecipe): Promise<void> {
     logger.info('Putting a removed recipe back in its list')
+    follow.onPuttingBack()
     try {
       await addition.mutateAsync({ listId: list.id, recipeId: recipe.id })
+      setAnnouncement(manage.returned(recipe.title, list.name))
+      follow.onReturned(recipe.id)
     } catch (error) {
       const failure = failureOf(error)
-      if (failure.kind === 'unauthorized') return
+      if (failure.kind === 'unauthorized') {
+        if (userId !== undefined) keepRefusedChange(userId, list.id, 'return')
+        return
+      }
       logger.warn('A removed recipe could not be put back', { kind: failure.kind })
       if (failure.kind === 'not-found') {
         // The list or the recipe: reading the list again tells which.
@@ -125,18 +145,19 @@ export function useRecipeRemoval(list: RecipeList, follow: RemovalSteps) {
         queryClient.getQueryData<RecipeList>(listKeys.detail(list.id))?.recipeCount ??
         Math.max(0, list.recipeCount - 1)
       setAnnouncement(manage.removed(recipe.title, list.name, remaining))
+      follow.onRemoved(remaining)
+      if (!stillTheirs()) return
       toasts.success(manage.toast(list.name), {
         action: { label: manage.undo, run: () => void putBack(recipe) },
         brief: true,
         replaces: 'list-removal',
       })
-      follow.onRemoved(remaining)
     } catch (error) {
       follow.onFailed(recipe.id)
       const failure = failureOf(error)
       if (failure.kind === 'unauthorized') {
         // The session dialog takes over: this is not sent again.
-        if (userId !== undefined) keepRefusedRemoval(userId, list.id)
+        if (userId !== undefined) keepRefusedChange(userId, list.id, 'removal')
         return
       }
       logger.warn('A recipe could not be removed from a list', { kind: failure.kind })

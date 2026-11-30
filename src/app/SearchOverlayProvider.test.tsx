@@ -45,6 +45,40 @@ async function openOverlayOn(url: string) {
 describe('the search over the page', () => {
   afterEach(removeMatchMedia)
 
+  it.each([
+    ['a list without recipes', 'l-vide'],
+    ['a list that is gone', 'l-autre'],
+  ])('searches the library from the bar on the page of %s', async (_name, id) => {
+    installMatchMedia(1280)
+    useListsBackend([aList({ id: 'l-vide', name: 'Vide', recipeCount: 0 })])
+    signInAsMember()
+    const user = userEvent.setup()
+    const { router } = renderRoutes(routes, `/mes-listes/${id}`)
+    await screen.findByRole('heading', { name: /Cette liste/ })
+
+    await user.click(screen.getByRole('button', { name: 'Chercher une recette' }))
+    await user.type(textField(), 'tarte{Enter}')
+
+    expect(location(router)).toBe('/rechercher?q=tarte')
+  })
+
+  it('searches the list from the bar of a desktop, and says so', async () => {
+    installMatchMedia(1280)
+    useListsBackend([aList({ id: 'l-noel', name: 'Noël', recipeCount: 1 })])
+    signInAsMember()
+    const user = userEvent.setup()
+    const { router } = renderRoutes(routes, '/mes-listes/l-noel')
+    await screen.findByRole('link', { name: 'Recette 1' })
+
+    await user.click(screen.getByRole('button', { name: 'Chercher dans Noël' }))
+    await user.type(
+      await screen.findByRole('searchbox', { name: 'Chercher dans Noël' }),
+      'tarte{Enter}',
+    )
+
+    expect(location(router)).toBe('/mes-listes/l-noel?q=tarte')
+  })
+
   it('searches the whole library from the « Rechercher » tab of a list’s page, not the list', async () => {
     installMatchMedia(390)
     useListsBackend([aList({ id: 'l-noel', name: 'Noël', recipeCount: 1 })])

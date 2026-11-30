@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { NavigationType, useLocation, useNavigate, useNavigationType } from 'react-router'
-import { useList } from '../api/lists'
 import { logger } from '../lib/logger'
-import { isSearchPage, listIdOf, listSearchPath, paths, resultsPath } from './paths'
+import { isSearchPage, listSearchPath, paths, resultsPath } from './paths'
 import { SearchOverlay, type OverlayScope } from './recipeSearch/SearchOverlay/SearchOverlay'
 import { EMPTY_CRITERIA, type SearchCriteria } from './searchCriteria'
 import {
@@ -11,6 +10,7 @@ import {
   type SearchOverlayRequest,
 } from './useSearchOverlay'
 import { useSearchCriteria } from './useSearchCriteria'
+import { useSearchedList } from './useSearchedList'
 
 interface AskedSearch extends SearchOverlayRequest {
   locationKey: string
@@ -41,15 +41,15 @@ export function SearchOverlayProvider({ children }: { children: ReactNode }) {
     setRequest(tidied ? { ...request, locationKey } : undefined)
   }
 
-  const listId = request?.library === true ? undefined : listIdOf(pathname)
-  const list = useList(listId)
+  const searched = useSearchedList(pathname)
+  const list = request?.library === true ? undefined : searched
   const mine = pathname === paths.myRecipes
   const onSearchPage = isSearchPage(pathname)
   let scope: OverlayScope = mine ? { kind: 'mine' } : { kind: 'all' }
-  if (listId !== undefined) scope = { kind: 'list', name: list.data?.name }
+  if (list !== undefined) scope = { kind: 'list', name: list.name }
   // In « Mes recettes » a name in the address is ignored, as it is for the API.
   let initial: SearchCriteria = EMPTY_CRITERIA
-  if (listId !== undefined) initial = addressed
+  if (list !== undefined) initial = addressed
   else if (onSearchPage) initial = { ...addressed, author: mine ? '' : addressed.author }
 
   const open: OpenSearch = (asked = {}) => {
@@ -61,10 +61,10 @@ export function SearchOverlayProvider({ children }: { children: ReactNode }) {
   }
 
   function search(criteria: SearchCriteria): void {
-    if (listId === undefined) {
+    if (list === undefined) {
       void navigate(resultsPath(criteria, { mine }), { replace: onSearchPage })
     } else {
-      void navigate(listSearchPath(listId, criteria), { replace: true })
+      void navigate(listSearchPath(list.id, criteria), { replace: true })
     }
     setRequest(undefined)
   }

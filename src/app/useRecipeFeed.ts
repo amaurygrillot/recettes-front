@@ -25,6 +25,8 @@ export type RecipeFeed =
       lastBatch: number | undefined
       /** The criteria changed and the list shown is still the previous answer. */
       updating: boolean
+      /** Why the next page did not come, when it did not. */
+      moreFailure?: ApiFailure | undefined
     }
 
 /** The cards a feed shows: none when nothing was found, unknown while it loads or after it failed. */
@@ -98,6 +100,8 @@ function useFeedOf(query: ReturnType<typeof useRecipePages>): RecipeFeed {
   async function loadMore() {
     logger.debug('Loading more recipes', { loaded: recipes.length })
     setLastBatch(undefined)
+    // Pages already shown may be on their way again (a recipe left a list): the next one is counted after them.
+    if (query.isFetching) await query.refetch({ cancelRefetch: false })
     const result = await query.fetchNextPage()
     if (result.isSuccess) setLastBatch(result.data.pages.at(-1)?.content?.length)
   }
@@ -120,5 +124,13 @@ function useFeedOf(query: ReturnType<typeof useRecipePages>): RecipeFeed {
     more = { status: 'available', load: () => void loadMore() }
   }
 
-  return { status: 'ready', recipes, total, more, lastBatch, updating }
+  return {
+    status: 'ready',
+    recipes,
+    total,
+    more,
+    lastBatch,
+    updating,
+    moreFailure: loadMoreFailure,
+  }
 }

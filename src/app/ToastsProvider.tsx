@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useSession } from '../api/session'
 import { Toast } from '../components/Toast/Toast'
 import { strings } from './strings'
 import { TimedNotice } from './TimedNotice'
@@ -11,6 +12,14 @@ import { ToastsContext, type Notice, type Toasts } from './useToasts'
 export function ToastsProvider({ children }: { children: ReactNode }) {
   const [notices, setNotices] = useState<readonly Notice[]>([])
   const lastId = useRef(0)
+  const session = useSession()
+  const member = session.status === 'member' ? session.userId : undefined
+  // What was said to a member goes with them: a notification can name one of their lists.
+  const [saidTo, setSaidTo] = useState(member)
+  if (saidTo !== member) {
+    setSaidTo(member)
+    if (saidTo !== undefined) setNotices([])
+  }
 
   const dismiss = useCallback((id: number) => {
     setNotices((current) => current.filter((notice) => notice.id !== id))

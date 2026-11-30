@@ -20,7 +20,9 @@ export function useListSearch(list: RecipeList, onGone: () => unknown) {
     toRecipeFilters(filters.criteria, { kind: 'list', listId: list.id }),
     { enabled: !empty },
   )
-  const gone = feed.status === 'failed' && feed.failure.kind === 'not-found'
+  const failure = feed.status === 'failed' ? feed.failure : undefined
+  const nextFailure = feed.status === 'ready' ? feed.moreFailure : undefined
+  const gone = (failure ?? nextFailure)?.kind === 'not-found'
 
   useEffect(() => {
     if (!gone) return

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ApiFailure } from '../../../api/failure'
 import type { RecipeList } from '../../../api/lists'
+import { feedFailureText } from '../../../app/failureMessage'
 import { FiltersColumn } from '../../../app/recipeSearch/FiltersColumn/FiltersColumn'
 import { NO_FILTERS } from '../../../app/recipeSearch/filterChoices'
 import { ResultsBar } from '../../../app/recipeSearch/ResultsBar/ResultsBar'
@@ -18,8 +19,12 @@ import type { ListSearch } from '../useListSearch'
 import { EmptyList } from './EmptyList'
 import { NoResult } from './NoResult'
 
-const failureText = ({ kind }: ApiFailure) =>
-  kind === 'network' ? strings.failure.network : strings.failure.other
+/** The list's own words for a lost connection and a broken server; what was refused says why. */
+function failureText(failure: ApiFailure) {
+  if (failure.kind === 'network') return strings.failure.network
+  if (failure.kind === 'server-error') return strings.failure.other
+  return feedFailureText(failure)
+}
 
 export interface ListContentProps {
   list: RecipeList

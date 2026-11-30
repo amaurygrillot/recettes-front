@@ -1,6 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sessionStore } from '../api/sessionStore'
+import { fakeToken } from '../test/fakeToken'
 import { ToastsProvider } from './ToastsProvider'
 import { useToasts } from './useToasts'
 
@@ -224,6 +226,37 @@ describe('ToastsProvider', () => {
     later(4100)
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [
+      'signs out',
+      () => {
+        sessionStore.signOut()
+      },
+    ],
+    ['gives way to another', () => sessionStore.signIn(fakeToken({ userId: 'u-2' }))],
+  ])('takes every notification away when the member %s', async (_name, change) => {
+    sessionStore.signIn(fakeToken({ userId: 'u-1' }))
+    const user = renderTrigger()
+    await user.click(screen.getByRole('button', { name: 'échouer' }))
+
+    act(() => {
+      change()
+    })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps what it shows to a visitor who signs in', async () => {
+    const user = renderTrigger()
+    await user.click(screen.getByRole('button', { name: 'échouer' }))
+
+    act(() => {
+      sessionStore.signIn(fakeToken({ userId: 'u-1' }))
+    })
+
+    expect(screen.getByRole('alert')).toBeVisible()
   })
 
   it('has its own named region, always on the page', () => {

@@ -1,22 +1,30 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
-interface Removal {
-  removed: string
-  /** The card that takes its place: the next one, or the previous one when it was the last. */
-  next: string | undefined
+type Cards = readonly { id: string }[]
+
+/** The card that takes the place of one that left: the next that is still there, else the one before. */
+function neighbourOf(gone: string, before: readonly string[], now: Cards): string | undefined {
+  const at = before.indexOf(gone)
+  const stays = (id: string) => now.some((card) => card.id === id)
+  return before.slice(at + 1).find(stays) ?? before.slice(0, at).reverse().find(stays)
 }
+
+/** Whether nothing holds the focus any more: what had it has left the page. */
+const focusIsLost = () =>
+  document.activeElement === null || document.activeElement === document.body
 
 /**
  * « Gérer la liste »: whether the list is being managed, and where the focus goes meanwhile. It is on
- * « Terminé » as the mode starts; once a removed card has left the page, on the « Retirer » of the card
- * that follows it (the one before, « Terminé » when none is left); back on what started the mode when it
- * is left, or on the list's name when it ends because the list is empty.
+ * « Terminé » as the mode starts. Once a removed card has left the page, if the focus left with it, it goes
+ * to the « Retirer » of the card that follows (the one before, « Terminé » when none is left). With
+ * « Annuler » it waits on « Terminé » (the list's name outside the mode) and joins the card that comes back.
+ * It returns to what started the mode when it is left, or to the list's name when the list is empty.
  */
 export function useManageMode(
   titleRef: RefObject<HTMLElement | null>,
   hasRecipes: boolean,
   /** The cards on the page; nothing while they are not known. */
-  shown: readonly { id: string }[] | undefined,
+  shown: Cards | undefined,
 ) {
   const [asked, setAsked] = useState(false)
   const managing = asked && hasRecipes
@@ -24,14 +32,22 @@ export function useManageMode(
   /** The control that starts the mode: « ⋯ », or « Gérer la liste » on a desktop. */
   const startRef = useRef<HTMLButtonElement>(null)
   const buttons = useRef(new Map<string, HTMLButtonElement>())
-  const awaited = useRef<Removal | undefined>(undefined)
+  const leaving = useRef(new Set<string>())
+  const coming = useRef<string | undefined>(undefined)
+  const before = useRef<readonly string[]>([])
   const returning = useRef<RefObject<HTMLElement | null> | undefined>(undefined)
+
+  const focusCard = useCallback((target: HTMLButtonElement | null | undefined) => {
+    target?.focus()
+    // Focusing alone can leave it under the notification, or under what sticks at the top.
+    target?.scrollIntoView({ block: 'nearest' })
+  }, [])
 
   useEffect(() => {
     if (managing) doneRef.current?.focus()
   }, [managing])
 
-  // After the page has been drawn without the mode, or without the removed card.
+  // After the page has been drawn without the mode.
   useEffect(() => {
     if (managing || returning.current === undefined) return
     returning.current.current?.focus()
@@ -39,16 +55,25 @@ export function useManageMode(
   })
 
   useEffect(() => {
-    const removal = awaited.current
-    if (removal === undefined || shown === undefined) return
-    if (shown.some(({ id }) => id === removal.removed)) return
-    awaited.current = undefined
-    const next = removal.next === undefined ? undefined : buttons.current.get(removal.next)
-    const target = next ?? doneRef.current
-    target?.focus()
-    // Focusing alone leaves it under the notification that has just appeared.
-    target?.scrollIntoView({ block: 'nearest' })
-  }, [shown])
+    if (shown === undefined) return
+    const previous = before.current
+    before.current = shown.map(({ id }) => id)
+    const here = (id: string) => shown.some((card) => card.id === id)
+
+    const arrived = coming.current
+    if (arrived !== undefined && here(arrived)) {
+      coming.current = undefined
+      focusCard(buttons.current.get(arrived))
+      return
+    }
+    const gone = [...leaving.current].filter((id) => previous.includes(id) && !here(id))
+    if (gone.length === 0) return
+    gone.forEach((id) => leaving.current.delete(id))
+    const last = gone.at(-1)
+    if (last === undefined || !focusIsLost()) return
+    const next = neighbourOf(last, previous, shown)
+    focusCard((next === undefined ? undefined : buttons.current.get(next)) ?? doneRef.current)
+  }, [shown, focusCard])
 
   /** The « Retirer » button of a card. */
   const register = useCallback(
@@ -79,15 +104,23 @@ export function useManageMode(
       returning.current = titleRef
       setAsked(false)
     },
+    /** A card is being removed. */
+    expectRemoval: (recipeId: string) => {
+      leaving.current.add(recipeId)
+    },
     /** The card stays after all: nothing follows it. */
     forgetRemoval: (recipeId: string) => {
-      if (awaited.current?.removed === recipeId) awaited.current = undefined
+      leaving.current.delete(recipeId)
     },
-    /** A card is being removed from those shown: remembers which one follows it. */
-    expectRemoval: (recipeId: string) => {
-      const at = shown?.findIndex(({ id }) => id === recipeId) ?? -1
-      if (shown === undefined || at < 0) return
-      awaited.current = { removed: recipeId, next: (shown[at + 1] ?? shown[at - 1])?.id }
+    // These two are called from a notification, which may outlive the render that made it: whether the
+    // list is being managed is read from the page (« Terminé » is on it).
+    /** « Annuler » took the focus away with its notification: it waits where the page can be read from. */
+    holdFocus: () => {
+      ;(doneRef.current ?? titleRef.current)?.focus()
+    },
+    /** A card is coming back: the focus joins it, if the list is being managed. */
+    expectReturn: (recipeId: string) => {
+      if (doneRef.current !== null) coming.current = recipeId
     },
   }
 }
