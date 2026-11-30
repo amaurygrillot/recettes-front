@@ -107,6 +107,8 @@ describe('ListScreen: the recipes of a list', () => {
       await user.click(screen.getByRole('button', { name: 'Tout effacer' }))
 
       expect(await findCard('Recette 1')).toBeVisible()
+      // The card that held the button is gone: the focus is on the list’s name.
+      expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toHaveFocus()
       expect(router.state.location.search).toBe('?tri=titre-az')
       expect(backend.recipeQueries.at(-1)?.get('title')).toBeNull()
     })

@@ -132,6 +132,7 @@ function OpenList({ list, titleFocus, reread }: OpenListProps) {
         <ListContent
           list={list}
           search={search}
+          onClearing={manage.holdFocus}
           below={
             manage.managing
               ? (recipe) => (

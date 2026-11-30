@@ -31,6 +31,8 @@ export interface ListContentProps {
   search: ListSearch
   /** What goes under each card while the list is managed. */
   below?: ((recipe: RecipeCardModel) => ReactNode) | undefined
+  /** « Tout effacer » is about to take its own button off the page: the focus has to go elsewhere. */
+  onClearing: () => void
 }
 
 /**
@@ -38,12 +40,17 @@ export interface ListContentProps {
  * field, « Filtres », the chips and the results line stay at the top while the cards go by; a tablet has its
  * field in the header; a desktop has the filters in a column beside the cards.
  */
-export function ListContent({ list, search, below }: ListContentProps) {
+export function ListContent({ list, search, below, onClearing }: ListContentProps) {
   const layout = useLayoutKind()
   const openSearch = useSearchOverlay()
   const { criteria, feed } = search
   const clearFilters = () => {
+    onClearing()
     search.changeFilters(NO_FILTERS)
+  }
+  const clearSearch = () => {
+    onClearing()
+    search.clearSearch()
   }
   const filtersButton = (
     <FiltersButton
@@ -81,7 +88,7 @@ export function ListContent({ list, search, below }: ListContentProps) {
       empty={
         // Nothing found without a criterion: the list has no recipe after all.
         search.narrowed ? (
-          <NoResult words={criteria.query.trim()} list={list.name} onClear={search.clearSearch} />
+          <NoResult words={criteria.query.trim()} list={list.name} onClear={clearSearch} />
         ) : (
           <EmptyList />
         )

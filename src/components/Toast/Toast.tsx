@@ -21,10 +21,12 @@ export interface ToastProps {
  * A notification on ink: a ticked green dot for what worked (announced politely, it goes away by
  * itself), and for what failed an alert with a brick dot, its whole message, its
  * action on a line of its own and a cross (announced at once, it stays until it is dealt with: nothing
- * typed is ever lost behind it).
+ * typed is ever lost behind it). A success that can be taken back has its action as its only button (L7),
+ * and gives up its dot under 360 px: the message needs the room.
  */
 export function Toast({ tone, message, detail, action, brief = false, onClose }: ToastProps) {
   const failed = tone === 'error'
+  const undoable = !failed && action !== undefined
   const actionButton = action && (
     <button
       type="button"
@@ -47,7 +49,8 @@ export function Toast({ tone, message, detail, action, brief = false, onClose }:
         <span
           aria-hidden="true"
           className={classNames(
-            'grid shrink-0 place-items-center rounded-full',
+            'shrink-0 place-items-center rounded-full',
+            undoable ? 'hidden phone:grid' : 'grid',
             'size-9',
             failed ? 'bg-brick-bg text-brick' : 'bg-herb-bg text-herb',
           )}
@@ -67,14 +70,16 @@ export function Toast({ tone, message, detail, action, brief = false, onClose }:
           {detail && <p className="text-detail text-paper-300">{detail}</p>}
         </div>
         {!failed && actionButton}
-        <button
-          type="button"
-          aria-label={strings.close}
-          onClick={onClose}
-          className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-m text-paper-50 focus-visible:outline-butter-300 enabled:hover:bg-ink-800"
-        >
-          <Icon name="close" size={22} strokeWidth={2.4} />
-        </button>
+        {!undoable && (
+          <button
+            type="button"
+            aria-label={strings.close}
+            onClick={onClose}
+            className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-m text-paper-50 focus-visible:outline-butter-300 enabled:hover:bg-ink-800"
+          >
+            <Icon name="close" size={22} strokeWidth={2.4} />
+          </button>
+        )}
       </div>
       {failed && actionButton && <div className="flex justify-end">{actionButton}</div>}
     </div>

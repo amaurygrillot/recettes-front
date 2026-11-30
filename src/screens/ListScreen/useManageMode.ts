@@ -112,9 +112,9 @@ export function useManageMode(
     forgetRemoval: (recipeId: string) => {
       leaving.current.delete(recipeId)
     },
-    // These two are called from a notification, which may outlive the render that made it: whether the
-    // list is being managed is read from the page (« Terminé » is on it).
-    /** « Annuler » took the focus away with its notification: it waits where the page can be read from. */
+    // This one and the next are also called from a notification, which may outlive the render that made it:
+    // whether the list is being managed is read from the page (« Terminé » is on it).
+    /** What had the focus is leaving the page (« Annuler », « Tout effacer »): it waits on a place to read from. */
     holdFocus: () => {
       ;(doneRef.current ?? titleRef.current)?.focus()
     },

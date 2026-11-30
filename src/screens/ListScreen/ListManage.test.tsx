@@ -271,6 +271,9 @@ describe('ListScreen: « Gérer la liste »', () => {
       await waitFor(() => {
         expect(backend.removed).toEqual(['l-noel/r-1'])
       })
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Retirer Recette 2' })).toHaveFocus()
+      })
     })
 
     it('leaves the focus alone when the card of a removal that failed goes for another reason', async () => {
