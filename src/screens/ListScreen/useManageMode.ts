@@ -75,6 +75,10 @@ export function useManageMode(
     focusCard((next === undefined ? undefined : buttons.current.get(next)) ?? doneRef.current)
   }, [shown, focusCard])
 
+  const holdFocus = () => {
+    ;(doneRef.current ?? titleRef.current)?.focus()
+  }
+
   /** The « Retirer » button of a card. */
   const register = useCallback(
     (recipeId: string) => (button: HTMLButtonElement | null) => {
@@ -108,16 +112,22 @@ export function useManageMode(
     expectRemoval: (recipeId: string) => {
       leaving.current.add(recipeId)
     },
-    /** The card stays after all: nothing follows it. */
+    /** The card stays after all: nothing follows it. Its button keeps clear of the notification to come. */
     forgetRemoval: (recipeId: string) => {
       leaving.current.delete(recipeId)
+      const button = buttons.current.get(recipeId)
+      if (button !== undefined && button === document.activeElement) focusCard(button)
     },
-    // This one and the next are also called from a notification, which may outlive the render that made it:
-    // whether the list is being managed is read from the page (« Terminé » is on it).
+    // These are also called from a notification, which may outlive the render that made it: whether the
+    // list is being managed is read from the page (« Terminé » and the « Retirer » buttons are on it).
+    /** « Réessayer » takes its notification, and the focus, away: it goes to the card tried again. */
+    focusRetried: (recipeId: string) => {
+      const button = buttons.current.get(recipeId)
+      if (button === undefined) holdFocus()
+      else focusCard(button)
+    },
     /** What had the focus is leaving the page (« Annuler », « Tout effacer »): it waits on a place to read from. */
-    holdFocus: () => {
-      ;(doneRef.current ?? titleRef.current)?.focus()
-    },
+    holdFocus,
     /** A card is coming back: the focus joins it, if the list is being managed. */
     expectReturn: (recipeId: string) => {
       if (doneRef.current !== null) coming.current = recipeId

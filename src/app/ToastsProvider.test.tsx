@@ -30,6 +30,20 @@ function Trigger({ retry }: { retry?: () => void }) {
   )
 }
 
+function Teller() {
+  const toasts = useToasts()
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        toasts.info('Cette liste n’existe plus.')
+      }}
+    >
+      prévenir
+    </button>
+  )
+}
+
 function Remover({ undo }: { undo: () => void }) {
   const toasts = useToasts()
   return (
@@ -120,6 +134,21 @@ describe('ToastsProvider', () => {
     act(() => {
       vi.advanceTimersByTime(200)
     })
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('says what is only worth knowing, and takes it away by itself too', async () => {
+    render(
+      <ToastsProvider>
+        <Teller />
+      </ToastsProvider>,
+    )
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+
+    await user.click(screen.getByRole('button', { name: 'prévenir' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Cette liste n’existe plus.')
+    later(4100)
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })

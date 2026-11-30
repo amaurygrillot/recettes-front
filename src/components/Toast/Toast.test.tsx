@@ -28,6 +28,13 @@ describe('Toast', () => {
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeVisible()
   })
 
+  it('announces what is only worth knowing politely, with a way to close it', () => {
+    render(<Toast tone="info" message="Cette liste n’existe plus." onClose={vi.fn()} />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Cette liste n’existe plus.')
+    expect(screen.getByRole('button', { name: 'Fermer la notification' })).toBeVisible()
+  })
+
   it('announces a failure at once, as an alert, with its cause', () => {
     render(
       <Toast

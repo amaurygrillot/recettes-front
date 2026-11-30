@@ -27,8 +27,7 @@ export function useListDeletion(list: RecipeList) {
     [],
   )
 
-  function leave(message: string) {
-    toasts.success(message, { brief: true })
+  function leave() {
     void navigate(paths.myLists, { replace: true, state: FOCUS_TITLE_STATE })
   }
 
@@ -36,7 +35,8 @@ export function useListDeletion(list: RecipeList) {
     dismissFailure.current()
     remove.mutate(list.id, {
       onSuccess: () => {
-        leave(strings.deleted(list.name))
+        toasts.success(strings.deleted(list.name), { brief: true })
+        leave()
       },
       onError: (error) => {
         const { kind } = error.failure
@@ -44,8 +44,10 @@ export function useListDeletion(list: RecipeList) {
         setAsking(false)
         // A refused token is the session dialog's business.
         if (kind === 'unauthorized') return
-        if (kind === 'not-found') leave(strings.gone)
-        else {
+        if (kind === 'not-found') {
+          toasts.info(strings.gone)
+          leave()
+        } else {
           dismissFailure.current = toasts.failure({
             message: strings.deletionFailed,
             retry: confirm,

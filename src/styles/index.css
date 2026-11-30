@@ -177,6 +177,9 @@
   --text-picker-title: 1.5rem;
   --text-picker-title--line-height: 2.125rem;
   --text-picker-title--font-weight: 800;
+  /* What to do while a list is managed (L7): 17/24. */
+  --text-notice: 1.0625rem;
+  --text-notice--line-height: 1.5rem;
   /* An entry of a list's menu (L19). */
   --text-menu: 1.1875rem;
   --text-menu--line-height: 1.5rem;
@@ -197,6 +200,8 @@
   --radius-s: 0.5rem;
   --radius-m: 0.75rem;
   --radius-l: 1rem;
+  /* 14 px: the notice of a managed list (L7). */
+  --radius-notice: 0.875rem;
   /* 18 px: the carnet's segments (L1) and the floating emoji panel (L15). */
   --radius-soft: 1.125rem;
   --radius-frame: 1.25rem;

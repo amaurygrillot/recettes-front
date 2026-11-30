@@ -6,6 +6,7 @@ import { FeedGrid } from '../../../components/FeedGrid/FeedGrid'
 import { LoadingRegion } from '../../../components/LoadingRegion/LoadingRegion'
 import { LoadMore } from '../../../components/LoadMore/LoadMore'
 import { RecipeCard, type RecipeCardModel } from '../../../components/RecipeCard/RecipeCard'
+import type { MascotSize } from '../../../components/Mascot/Mascot'
 import { RecipeCardSkeletons } from '../../../components/RecipeCard/RecipeCardSkeletons'
 import { failureIllustration } from '../../failureIllustration'
 import { feedFailureText } from '../../failureMessage'
@@ -20,6 +21,8 @@ export interface SearchResultsProps {
   failureText?: ((failure: ApiFailure) => { title: string; description: string }) | undefined
   /** The frame of the failure: the lists draw it dashed. */
   failureOutline?: 'solid' | 'dashed' | undefined
+  /** The size of the mascot of a lost connection: the lists draw her smaller. */
+  failureMascot?: MascotSize | undefined
   /** What goes under a card, outside its link (« Retirer » while a list is managed). */
   below?: ((recipe: RecipeCardModel) => ReactNode) | undefined
   /** 3 beside the filters' column of a desktop, 4 otherwise. */
@@ -32,6 +35,7 @@ export function SearchResults({
   empty,
   failureText = feedFailureText,
   failureOutline,
+  failureMascot,
   below,
   desktopColumns,
 }: SearchResultsProps) {
@@ -51,7 +55,7 @@ export function SearchResults({
           description={description}
           size="compact"
           outline={failureOutline}
-          illustration={failureIllustration(feed.failure)}
+          illustration={failureIllustration(feed.failure, failureMascot)}
         >
           <Button icon="refresh" fullWidth onClick={feed.retry}>
             {strings.results.retry}

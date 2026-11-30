@@ -18,7 +18,7 @@ export function NoResult({ words, list, onClear }: NoResultProps) {
   return (
     <EmptyState
       size="compact"
-      illustration={<Mascot mood="lost" size="xl" />}
+      illustration={<Mascot mood="lost" size="large" />}
       title={words === '' ? noResult.titleFilters : noResult.title(words)}
       description={noResult.description(list)}
     >

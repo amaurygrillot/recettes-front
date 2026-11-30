@@ -9,7 +9,7 @@ export function EmptyList() {
   return (
     <EmptyState
       size="compact"
-      illustration={<Mascot mood="happy" size="xl" />}
+      illustration={<Mascot mood="happy" size="large" />}
       title={strings.empty.title}
       description={strings.empty.description}
     >

@@ -29,6 +29,8 @@ export interface RemovedRecipe {
 export interface RemovalSteps {
   onSending: (recipeId: string) => void
   onFailed: (recipeId: string) => void
+  /** « Réessayer » was touched: the notification that held the focus is going. */
+  onRetrying: (recipeId: string) => void
   /** The recipe has left the list; `remaining` recipes are in it. */
   onRemoved: (remaining: number) => void
   /** « Annuler » was touched: the notification that held the focus is gone. */
@@ -95,7 +97,7 @@ export function useRecipeRemoval(list: RecipeList, follow: RemovalSteps) {
   }
 
   function leaveGoneList() {
-    toasts.success(strings.gone)
+    toasts.info(strings.gone)
     if (onPage.current) {
       void navigate(paths.myLists, { replace: true, state: FOCUS_TITLE_STATE })
     }
@@ -162,7 +164,15 @@ export function useRecipeRemoval(list: RecipeList, follow: RemovalSteps) {
       }
       logger.warn('A recipe could not be removed from a list', { kind: failure.kind })
       if (failure.kind === 'not-found') leaveGoneList()
-      else say({ message: manage.removeFailed, retry: () => void remove(recipe) })
+      else {
+        say({
+          message: manage.removeFailed,
+          retry: () => {
+            follow.onRetrying(recipe.id)
+            void remove(recipe)
+          },
+        })
+      }
     } finally {
       track(recipe.id, false)
     }

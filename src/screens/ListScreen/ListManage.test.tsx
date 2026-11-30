@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
 import {
   MEMBER,
@@ -274,6 +274,45 @@ describe('ListScreen: « Gérer la liste »', () => {
       await waitFor(() => {
         expect(screen.getByRole('button', { name: 'Retirer Recette 2' })).toHaveFocus()
       })
+    })
+
+    it('keeps the focused button, and brings it clear of the notification', async () => {
+      useListsBackend([NOEL])
+      server.use(http.delete(ENTRY, () => HttpResponse.error()))
+      const { user } = await manage()
+      const button = await removeButton('Recette 1')
+      const scroll = vi.spyOn(button, 'scrollIntoView')
+
+      await user.click(button)
+      await screen.findByRole('alert')
+
+      expect(button).toHaveFocus()
+      expect(scroll).toHaveBeenCalledWith({ block: 'nearest' })
+    })
+
+    it('gives the focus to the card that is tried again', async () => {
+      useListsBackend([NOEL])
+      let first = true
+      server.use(
+        http.delete(ENTRY, async () => {
+          if (first) {
+            first = false
+            return HttpResponse.error()
+          }
+          await delay(200)
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      const { user } = await manage()
+      await user.click(await removeButton('Recette 1'))
+      const alert = await screen.findByRole('alert')
+
+      await user.click(within(alert).getByRole('button', { name: 'Réessayer' }))
+
+      expect(
+        await screen.findByRole('button', { name: 'Retrait en cours : Recette 1' }),
+      ).toHaveFocus()
+      await toast()
     })
 
     it('leaves the focus alone when the card of a removal that failed goes for another reason', async () => {

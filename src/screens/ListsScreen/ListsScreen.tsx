@@ -118,7 +118,7 @@ export function ListsScreen() {
                 ? strings.failure.network.description
                 : strings.failure.other.description
             }
-            illustration={failureIllustration(lists.error.failure)}
+            illustration={failureIllustration(lists.error.failure, 'large')}
           >
             <Button icon="refresh" fullWidth onClick={() => void lists.refetch()}>
               {strings.failure.retry}
@@ -128,7 +128,7 @@ export function ListsScreen() {
         {empty && (
           <EmptyState
             size="compact"
-            illustration={<Mascot mood="happy" size="xl" />}
+            illustration={<Mascot mood="happy" size="large" />}
             title={strings.empty.title}
             description={strings.empty.description}
           >

@@ -12,6 +12,12 @@ describe('failureIllustration', () => {
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 
+  it('draws her as small as the page asks', () => {
+    const { container } = render(<>{failureIllustration({ kind: 'network' }, 'large')}</>)
+
+    expect(container.querySelector('svg')).toHaveAttribute('width', '160')
+  })
+
   it.each<ApiFailure>([
     { kind: 'not-found', ...problem },
     { kind: 'server-error', ...problem },

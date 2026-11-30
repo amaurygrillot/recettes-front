@@ -54,7 +54,7 @@ export const strings = {
     action: 'Parcourir les recettes',
   },
   noResult: {
-    title: (words: string) => `Aucune recette pour « ${words} »`,
+    title: (words: string) => `Aucune recette pour «\u00a0${words}\u00a0»`,
     // When only filters narrow the list (a title the boards do not give).
     titleFilters: 'Aucune recette ne correspond',
     description: (list: string) =>
@@ -63,7 +63,7 @@ export const strings = {
   },
   manage: {
     done: 'Terminé',
-    banner: 'Gérer la liste : touche « Retirer » sous une recette.',
+    banner: 'Gérer la liste : touche «\u00a0Retirer\u00a0» sous une recette.',
     remove: 'Retirer',
     removeName: (recipe: string) => `Retirer ${recipe}`,
     removing: 'Retrait…',

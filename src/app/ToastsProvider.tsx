@@ -41,6 +41,9 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
       success: (message, { action, brief, replaces } = {}) => {
         add({ tone: 'success', message, action, brief, replaces })
       },
+      info: (message) => {
+        add({ tone: 'info', message })
+      },
       failure: ({ message, detail, retry }) => {
         const id = add({
           tone: 'error',
@@ -90,7 +93,7 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
       >
         {notices.map((notice) => (
           <div key={notice.id} className="pointer-events-auto">
-            {notice.tone === 'success' ? (
+            {notice.tone !== 'error' ? (
               <TimedNotice
                 holdable={notice.action !== undefined}
                 onExpire={() => {
