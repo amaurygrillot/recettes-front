@@ -476,8 +476,8 @@ A search button no longer goes to a « Rechercher » page: it opens the search e
 blocks of 21 into the overlay (the sort stays on the results page), changes 22 and 23 (no entry state, no « Pendant la saisie », no « toutes les
 recettes »), 24 and 25 (the overlay is a centred panel on a tablet and a panel under the bar on a desktop) and the bars of boards 6, 18, 19 and 24.
 
-- **One overlay, owned by the app** (`app/SearchOverlayProvider`, in `RootLayout`; the container is `screens/SearchScreen/components/SearchOverlay`,
-  which `app` may import). Every entry point asks it to open through `useSearchOverlay()` (outside the app, in a screen under test, that opener does
+- **One overlay, owned by the app** (`app/SearchOverlayProvider`, in `RootLayout`; the container is `app/recipeSearch/SearchOverlay`,
+  beside the rest of the shared search). Every entry point asks it to open through `useSearchOverlay()` (outside the app, in a screen under test, that opener does
   nothing, like `useCreateButtonMode`), with what to focus (the text field, or, from « Filtres », the filters) and a first character to carry. The
   scope comes from the page: on `/mes-recettes` the search is the member's own. It works on a **draft** (`searchDraft.ts`: the text and the
   filter choices) and writes it into the address only when validated, **with the same URL model as before** (`q`, `categorie`, `tag`,
@@ -541,7 +541,7 @@ single `tagId` was replaced, not kept beside it) and keeps the recipes that carr
   never a mystery): « Aucun tag choisi : toutes les recettes sont retenues. », then « Recettes avec tous ces tags. ».
 - **On the results page** every chosen tag is a removable chip of its own (« Retirer le filtre Fruits »); the names come with the loaded tag list.
 - **A tag that no longer exists** (a link made before it was deleted) is **taken out of the address** once the tags are loaded
-  (`useDropUnknownTags`, in `useSearchPage`, with a log line), so no filter can narrow the list without a chip to show it. While the tags load, or if
+  (`useDropUnknownTags`, in `useSearchFilters`, with a log line), so no filter can narrow the list without a chip to show it. While the tags load, or if
   they could not be loaded, the address is left as it is. (The category and the ingredient that no longer exist still filter without a chip.)
   **The search overlay copes with it**: its draft starts from the address, so the same hook takes the unknown tag out of the draft, and
   `SearchOverlayProvider` keeps the overlay open when the page only **replaces** its own entry (same path, `REPLACE`): nothing moved, so the
@@ -663,6 +663,7 @@ Boards: L5 (the open list and its menu), L6 (search and sort), L7 (« Gérer la 
 - **The results line** says « 3 recettes sur 12 » (« 1 recette sur 12 », « Aucune recette sur 12 »), announced; without criteria it holds only the sort. **A search that finds nothing** is « Aucune recette pour « {mots} » » (« Aucune recette ne correspond » when only filters are set, a title L24 does not give) with « Tout effacer ». **A list without recipes** is « Cette liste est vide » with « Parcourir les recettes » and no field, chip or sort; « Gérer la liste » is not offered for it.
 - **« Gérer la liste »** (menu, or a button on a desktop): « Terminé » takes the place of the actions and the focus, a banner says what to do, the photo steps aside, the « + » is hidden, and each card has « Retirer » under it (the card stays one link). A removal shows « Retrait… » until the server confirms; the card then leaves, the focus goes to the next card's button (the previous one, « Terminé » if none) and the sentence of L24 is announced. The last removal ends the mode and puts the focus on the list's name. Leaving the mode gives the focus back to what entered it.
 - **« Retirée de {nom}. [Annuler] »**: one at a time (a second removal replaces it), four seconds, held while it has the focus or the pointer. « Annuler » adds the recipe again (it is then the most recently added). Its failures are those of L8: no network (« Réessayer »), the recipe deleted meanwhile, the list full, the list gone (back to « Mes listes » with « Cette liste n'existe plus. »). A removal refused by a lost session is **not replayed**: back on the page, « Reconnecté. La recette n'a pas été retirée. ».
+- **Shared**: a success toast now has the 36 px green badge of L7 everywhere. A card under « Gérer la liste » carries no « Ajouter à une liste » (part 4).
 
 ## Narrow phones (320 px): nothing wider than the screen
 

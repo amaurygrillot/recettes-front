@@ -2,52 +2,23 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { Outlet, useLocation } from 'react-router'
 import { API_BASE_URL } from '../../api/apiConfig'
-import { wantsTitleFocus } from '../../app/focusTitle'
 import {
   MEMBER,
   problemConflict,
   signInAsMember,
   useListsBackend,
 } from '../../app/listsBackend.testkit'
-import { RootLayout } from '../../app/RootLayout'
 import { memberKey } from '../../lib/memberStorage'
 import { aList } from '../../test/fakeLists'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import { problemResponse } from '../../test/problem'
-import { renderRoutes } from '../../test/renderRoutes'
 import { server } from '../../test/server'
-import { ListScreen } from './ListScreen'
+import { renderList } from './list.testkit'
 
 const url = (path: string) => `${API_BASE_URL}${path}`
 const NOEL = aList({ id: 'l-noel', name: 'Noël', emoji: '🎄', recipeCount: 12 })
 const MAMIE = aList({ id: 'l-mamie', name: 'Recettes de mamie', emoji: '👵', recipeCount: 1 })
-
-function MesListes() {
-  return <p>Page Mes listes{wantsTitleFocus(useLocation().state) ? ', sur son titre' : ''}</p>
-}
-
-function renderList(path = '/mes-listes/l-noel') {
-  return renderRoutes(
-    [
-      {
-        element: <RootLayout />,
-        children: [
-          {
-            element: <Outlet />,
-            children: [
-              { path: '/mes-listes/:id', element: <ListScreen /> },
-              { path: '/mes-listes', element: <MesListes /> },
-              { path: '/', element: <p>Page d’accueil</p> },
-            ],
-          },
-        ],
-      },
-    ],
-    path,
-  )
-}
 
 beforeEach(() => {
   installMatchMedia(390)

@@ -7,6 +7,8 @@ import { ListFormDialog } from '../../app/ListFormDialog/ListFormDialog'
 import { useListFormState } from '../../app/ListFormDialog/useListFormState'
 import { paths } from '../../app/paths'
 import { useToasts } from '../../app/useToasts'
+import { useCreateButtonMode } from '../../app/createButtonMode'
+import { shownRecipes } from '../../app/useRecipeFeed'
 import { Button } from '../../components/Button/Button'
 import { DeleteListDialog } from '../../components/DeleteListDialog/DeleteListDialog'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
@@ -20,9 +22,16 @@ import { useFocusOnMount } from '../../lib/useFocusOnMount'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { BackToLists } from './components/BackToLists'
 import { ListButtons, ListMenu } from './components/ListActions'
+import { EmptyList } from './components/EmptyList'
+import { ListContent } from './components/ListContent'
 import { ListHeader, type Banner } from './components/ListHeader'
+import { ManageBanner } from './components/ManageBanner'
+import { RemoveButton } from './components/RemoveButton'
 import { strings } from './strings'
 import { useListDeletion } from './useListDeletion'
+import { useListSearch } from './useListSearch'
+import { useManageMode } from './useManageMode'
+import { useRecipeRemoval } from './useRecipeRemoval'
 
 function bannerOf(cover: ReturnType<typeof useListCover>): Banner {
   if (cover.status === 'ready') return cover
@@ -51,20 +60,31 @@ function Loading() {
 interface OpenListProps {
   list: RecipeList
   titleFocus: boolean
+  /** Reads the list again; the same from one render to the next. */
+  reread: () => unknown
 }
 
-/** A list that has arrived: its header and, from the next part of the lists, its recipes. */
-function OpenList({ list, titleFocus }: OpenListProps) {
+/** A list that has arrived: its header and its recipes, which can be searched, sorted and taken out. */
+function OpenList({ list, titleFocus, reread }: OpenListProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const navigate = useNavigate()
   const toasts = useToasts()
   const titleRef = useFocusOnMount<HTMLHeadingElement>(titleFocus)
   const { form, open, close } = useListFormState({ kind: 'edit', listId: list.id })
   const deletion = useListDeletion(list)
-  const banner = bannerOf(useListCover(list, 'full'))
+  const cover = bannerOf(useListCover(list, 'full'))
+  const search = useListSearch(list, reread)
+  const manage = useManageMode(titleRef, !search.empty, shownRecipes(search.feed))
+  const removal = useRecipeRemoval(list, (remaining) => {
+    if (remaining === 0) manage.end()
+  })
+  // While the list is managed the « + » would cover the « Retirer » buttons and the notification.
+  useCreateButtonMode(manage.managing ? 'hidden' : 'round')
   // The button that opened the form or the dialog: both give the focus back to it when they close.
   const [opener, setOpener] = useState<HTMLElement | null>(null)
   const actions = {
+    startRef: manage.startRef,
+    onManage: list.recipeCount > 0 ? manage.start : undefined,
     onEdit: (button: HTMLElement | null) => {
       setOpener(button)
       open()
@@ -74,17 +94,56 @@ function OpenList({ list, titleFocus }: OpenListProps) {
       deletion.ask()
     },
   }
+  function headerActions() {
+    if (manage.managing) {
+      return (
+        <Button ref={manage.doneRef} size="medium" onClick={manage.leave}>
+          {strings.manage.done}
+        </Button>
+      )
+    }
+    return desktop ? <ListButtons {...actions} /> : <ListMenu {...actions} />
+  }
+
   return (
     <>
       <ListHeader
         name={list.name}
         emoji={list.emoji}
         recipeCount={list.recipeCount}
-        banner={banner}
+        // The photo steps aside while the list is managed: « Terminé » has to stay in sight.
+        banner={manage.managing ? { status: 'none' } : cover}
         titleRef={titleRef}
         back={(onPhoto) => <BackToLists onPhoto={onPhoto} />}
-        actions={desktop ? <ListButtons {...actions} /> : <ListMenu {...actions} />}
+        actions={headerActions()}
       />
+      {manage.managing && <ManageBanner />}
+      {search.empty ? (
+        <EmptyList />
+      ) : (
+        <ListContent
+          list={list}
+          search={search}
+          below={
+            manage.managing
+              ? (recipe) => (
+                  <RemoveButton
+                    recipe={recipe.title}
+                    busy={removal.removing.has(recipe.id)}
+                    buttonRef={manage.register(recipe.id)}
+                    onRemove={() => {
+                      manage.expectRemoval(recipe.id)
+                      removal.remove(recipe)
+                    }}
+                  />
+                )
+              : undefined
+          }
+        />
+      )}
+      <p role="status" className="sr-only">
+        {removal.announcement}
+      </p>
       <DeleteListDialog
         open={deletion.asking}
         listName={list.name}
@@ -114,8 +173,8 @@ function OpenList({ list, titleFocus }: OpenListProps) {
 
 /**
  * `/mes-listes/:id`: one list. It is a page of its own and not a tab (the « Mes recettes » tab stays lit).
- * Its header, with the photo as a banner when it has one, and its menu; a list that does not exist (or is
- * someone else's: the back end answers the same) says so. The recipes of the list come with the next part.
+ * Its header, with the photo as a banner when it has one, its menu and its recipes; a list that does not exist
+ * (or is someone else's: the back end answers the same) says so.
  */
 export function ListScreen() {
   const { id = '' } = useParams()
@@ -129,7 +188,12 @@ export function ListScreen() {
   if (list.data !== undefined && failure?.kind !== 'not-found') {
     return (
       <main className={PAGE}>
-        <OpenList key={list.data.id} list={list.data} titleFocus={titleFocus} />
+        <OpenList
+          key={list.data.id}
+          list={list.data}
+          titleFocus={titleFocus}
+          reread={list.refetch}
+        />
       </main>
     )
   }

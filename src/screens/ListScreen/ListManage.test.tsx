@@ -1,0 +1,336 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { delay, http, HttpResponse } from 'msw'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { API_BASE_URL } from '../../api/apiConfig'
+import {
+  MEMBER,
+  problemConflict,
+  signInAsMember,
+  useListsBackend,
+} from '../../app/listsBackend.testkit'
+import { memberKey } from '../../lib/memberStorage'
+import { aList } from '../../test/fakeLists'
+import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
+import { problemResponse } from '../../test/problem'
+import { server } from '../../test/server'
+import { findCard, renderList } from './list.testkit'
+
+const url = (path: string) => `${API_BASE_URL}${path}`
+const NOEL = aList({ id: 'l-noel', name: 'Noël', emoji: '🎄', recipeCount: 3 })
+const ENTRY = url('/lists/l-noel/recipes/:recipeId')
+const BANNER = 'Gérer la liste : touche « Retirer » sous une recette.'
+
+beforeEach(() => {
+  installMatchMedia(390)
+  signInAsMember()
+})
+
+afterEach(() => {
+  removeMatchMedia()
+  window.localStorage.clear()
+})
+
+/** The page of the list with « Gérer la liste » chosen in its menu. */
+async function manage(path?: string) {
+  const user = userEvent.setup()
+  const view = renderList(path)
+  await user.click(await screen.findByRole('button', { name: 'Actions sur la liste' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Gérer la liste' }))
+  await screen.findByRole('button', { name: 'Terminé' })
+  return { user, ...view }
+}
+
+const removeButton = (recipe: string) => screen.findByRole('button', { name: `Retirer ${recipe}` })
+const toast = () => screen.findByText('Retirée de Noël.')
+
+describe('ListScreen: « Gérer la liste »', () => {
+  it('puts « Terminé » in place of the menu, with the focus, says what to do, and offers « Retirer » under each card', async () => {
+    useListsBackend([NOEL])
+    await manage()
+
+    expect(screen.getByRole('button', { name: 'Terminé' })).toHaveFocus()
+    expect(screen.getByText(BANNER)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Actions sur la liste' })).not.toBeInTheDocument()
+    expect(await removeButton('Recette 1')).toHaveTextContent('Retirer')
+    expect(screen.getAllByRole('button', { name: /^Retirer Recette/ })).toHaveLength(3)
+    // The card is still one link.
+    expect(screen.getByRole('link', { name: 'Recette 1' })).toBeVisible()
+  })
+
+  it('shows no photo while it lasts, and gives the focus back to « ⋯ » when it is left', async () => {
+    useListsBackend([aList({ ...NOEL, coverVersion: 'v1' })])
+    server.use(
+      http.get(
+        url('/lists/l-noel/cover'),
+        () => new HttpResponse('photo', { headers: { 'Content-Type': 'image/jpeg' } }),
+      ),
+    )
+    const { user } = await manage()
+    expect(document.querySelector('.aspect-banner')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Terminé' }))
+
+    expect(screen.getByRole('button', { name: 'Actions sur la liste' })).toHaveFocus()
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(document.querySelector('.aspect-banner')).not.toBeNull()
+    })
+  })
+
+  it('is started by its own button from a desktop, which gets the focus back', async () => {
+    installMatchMedia(1280)
+    useListsBackend([NOEL])
+    const user = userEvent.setup()
+    renderList()
+
+    await user.click(await screen.findByRole('button', { name: 'Gérer la liste' }))
+    expect(screen.getByRole('button', { name: 'Terminé' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Terminé' }))
+
+    expect(screen.getByRole('button', { name: 'Gérer la liste' })).toHaveFocus()
+  })
+
+  it('takes a recipe out once the server has said so, says it, and moves on to the next card', async () => {
+    const backend = useListsBackend([NOEL])
+    const { user } = await manage()
+
+    await user.click(await removeButton('Recette 1'))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Recette 1' })).not.toBeInTheDocument()
+    })
+    expect(backend.removed).toEqual(['l-noel/r-1'])
+    expect(await screen.findByText('2 recettes')).toBeVisible()
+    expect(screen.getByText('Recette 1 retirée de Noël. Il reste 2 recettes.')).toBeInTheDocument()
+    expect(await toast()).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeVisible()
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Retirer Recette 2' })).toHaveFocus()
+    })
+  })
+
+  it('keeps the card, its button busy, until the answer arrives, and sends it once', async () => {
+    useListsBackend([NOEL])
+    let requests = 0
+    server.use(
+      http.delete(ENTRY, async () => {
+        requests += 1
+        await delay(200)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const { user } = await manage()
+
+    await user.click(await removeButton('Recette 1'))
+    const busy = await screen.findByRole('button', { name: 'Retrait en cours : Recette 1' })
+    expect(busy).toHaveTextContent('Retrait…')
+    await user.click(busy)
+
+    expect(screen.getByRole('link', { name: 'Recette 1' })).toBeVisible()
+    await toast()
+    expect(requests).toBe(1)
+  })
+
+  it('moves back to the card before the last one removed', async () => {
+    useListsBackend([NOEL])
+    const { user } = await manage()
+
+    await user.click(await removeButton('Recette 3'))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Retirer Recette 2' })).toHaveFocus()
+    })
+  })
+
+  it('shows one notification, the latest, and « Annuler » puts that recipe back', async () => {
+    const backend = useListsBackend([NOEL])
+    const { user } = await manage()
+    await user.click(await removeButton('Recette 1'))
+    await toast()
+    await user.click(await removeButton('Recette 2'))
+    await screen.findByText('Recette 2 retirée de Noël. Il reste 1 recette.')
+    expect(screen.getAllByText('Retirée de Noël.')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+
+    expect(await findCard('Recette 2')).toBeVisible()
+    expect(backend.added).toEqual(['l-noel/r-2'])
+    expect(screen.queryByRole('link', { name: 'Recette 1' })).not.toBeInTheDocument()
+  })
+
+  it('says a search was emptied, stays on, and puts the focus on « Terminé »', async () => {
+    useListsBackend([NOEL])
+    const { user } = await manage('/mes-listes/l-noel?q=Recette+3')
+
+    await user.click(await removeButton('Recette 3'))
+
+    expect(await screen.findByText('Aucune recette pour « Recette 3 »')).toBeVisible()
+    expect(screen.getByText('Aucune recette sur 2')).toBeVisible()
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Terminé' })).toHaveFocus()
+    })
+  })
+
+  it('ends with the last recipe: the empty list, its name focused, and « Annuler » still there', async () => {
+    useListsBackend([aList({ ...NOEL, recipeCount: 1 })])
+    const { user } = await manage()
+
+    await user.click(await removeButton('Recette 1'))
+
+    expect(await screen.findByText('Cette liste est vide')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Terminé' })).not.toBeInTheDocument()
+    expect(screen.getByText('Recette 1 retirée de Noël. La liste est vide.')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toHaveFocus()
+    })
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(await findCard('Recette 1')).toBeVisible()
+    // The mode does not come back by itself.
+    expect(screen.queryByRole('button', { name: 'Terminé' })).not.toBeInTheDocument()
+  })
+
+  describe('when a removal is refused', () => {
+    it.each([
+      ['a lost connection', () => HttpResponse.error()],
+      ['a server error', () => problemResponse(500)],
+    ])('keeps the card after %s, says so, and tries again', async (_name, answer) => {
+      const backend = useListsBackend([NOEL])
+      let first = true
+      server.use(
+        http.delete(ENTRY, () => {
+          if (!first) return
+          first = false
+          return answer()
+        }),
+      )
+      const { user } = await manage()
+
+      await user.click(await removeButton('Recette 1'))
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent(
+        'Impossible de retirer la recette. Vérifie ta connexion, puis réessaie.',
+      )
+      expect(await removeButton('Recette 1')).toBeVisible()
+      await user.click(within(alert).getByRole('button', { name: 'Réessayer' }))
+      await waitFor(() => {
+        expect(backend.removed).toEqual(['l-noel/r-1'])
+      })
+    })
+
+    it('goes back to « Mes listes » when the list is gone', async () => {
+      const backend = useListsBackend([NOEL])
+      const { user } = await manage()
+      backend.lists = []
+
+      await user.click(await removeButton('Recette 1'))
+
+      expect(await screen.findByText('Page Mes listes, sur son titre')).toBeVisible()
+      expect(screen.getByText('Cette liste n’existe plus.')).toBeVisible()
+    })
+
+    it('asks to log in again, does not send it again, and says so when the member is back', async () => {
+      const backend = useListsBackend([NOEL])
+      server.use(http.delete(ENTRY, () => problemResponse(401)))
+      const { user, unmount } = await manage()
+
+      await user.click(await removeButton('Recette 1'))
+
+      expect(await screen.findByText('Ta session a expiré.')).toBeVisible()
+      expect(screen.queryByRole('alert', { name: /Impossible/ })).not.toBeInTheDocument()
+      expect(window.localStorage.getItem(memberKey(MEMBER.userId, 'list-removal'))).toBe('l-noel')
+      unmount()
+      server.resetHandlers()
+      useListsBackend([NOEL])
+      signInAsMember()
+      renderList()
+
+      expect(await screen.findByText('Reconnecté. La recette n’a pas été retirée.')).toBeVisible()
+      expect(await findCard('Recette 1')).toBeVisible()
+      expect(screen.queryByRole('button', { name: 'Terminé' })).not.toBeInTheDocument()
+      expect(backend.removed).toEqual([])
+      expect(window.localStorage.getItem(memberKey(MEMBER.userId, 'list-removal'))).toBeNull()
+    })
+  })
+
+  describe('when « Annuler » is refused', () => {
+    /** A first recipe removed while the list is managed; what is left to do is « Annuler ». */
+    async function removeThenUndo() {
+      const view = await manage()
+      await view.user.click(await removeButton('Recette 1'))
+      await toast()
+      const undo = () => view.user.click(screen.getByRole('button', { name: 'Annuler' }))
+      return { undo, ...view }
+    }
+
+    let backend: ReturnType<typeof useListsBackend>
+
+    beforeEach(() => {
+      backend = useListsBackend([NOEL])
+    })
+
+    it('says there is no connection, and tries again', async () => {
+      const { undo, user } = await removeThenUndo()
+      let first = true
+      server.use(
+        http.put(ENTRY, () => {
+          if (!first) return
+          first = false
+          return HttpResponse.error()
+        }),
+      )
+
+      await undo()
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent(
+        'Impossible de remettre la recette. Vérifie ta connexion, puis réessaie.',
+      )
+      await user.click(within(alert).getByRole('button', { name: 'Réessayer' }))
+      expect(await findCard('Recette 1')).toBeVisible()
+      expect(backend.added).toEqual(['l-noel/r-1'])
+    })
+
+    it.each([
+      [
+        'the recipe was deleted meanwhile',
+        () => problemResponse(404),
+        'Cette recette n’existe plus : elle ne peut pas revenir dans Noël.',
+      ],
+      [
+        'the list has become full',
+        () => problemConflict('recipe-list-full'),
+        'Noël est pleine : 200 recettes au plus. Retire-en une, puis remets celle-ci.',
+      ],
+    ])('says why when %s, with nothing to try again', async (_name, answer, sentence) => {
+      const { undo } = await removeThenUndo()
+      server.use(http.put(ENTRY, answer))
+
+      await undo()
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent(sentence)
+      expect(within(alert).queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument()
+    })
+
+    it('goes back to « Mes listes » when the list is gone', async () => {
+      const { undo } = await removeThenUndo()
+      backend.lists = []
+
+      await undo()
+
+      expect(await screen.findByText('Page Mes listes, sur son titre')).toBeVisible()
+      expect(screen.getByText('Cette liste n’existe plus.')).toBeVisible()
+    })
+
+    it('asks to log in again when the token is refused', async () => {
+      const { undo } = await removeThenUndo()
+      server.use(http.put(ENTRY, () => problemResponse(401)))
+
+      await undo()
+
+      expect(await screen.findByText('Ta session a expiré.')).toBeVisible()
+    })
+  })
+})

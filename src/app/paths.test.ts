@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { categoryResultsPath, loginPath, paths, resultsPath, returnPathFrom } from './paths'
-import { EMPTY_CRITERIA } from './searchCriteria'
+import {
+  categoryResultsPath,
+  listIdOf,
+  listSearchPath,
+  loginPath,
+  paths,
+  resultsPath,
+  returnPathFrom,
+  sortsAt,
+} from './paths'
+import { emptyCriteria, EMPTY_CRITERIA, LIBRARY_SORTS, LIST_SORTS } from './searchCriteria'
 
 describe('paths', () => {
   it('builds the URLs that take an id', () => {
@@ -95,5 +104,28 @@ describe('returnPathFrom', () => {
     const search = new URLSearchParams(raw === undefined ? {} : { retour: raw })
 
     expect(returnPathFrom(search)).toBe('/')
+  })
+})
+
+describe('a list’s page', () => {
+  it('holds what is searched in its address, in its own default order', () => {
+    expect(listSearchPath('l-1', emptyCriteria(LIST_SORTS))).toBe('/mes-listes/l-1')
+    expect(
+      listSearchPath('l-1', { ...emptyCriteria(LIST_SORTS), query: 'tarte', sort: 'recent' }),
+    ).toBe('/mes-listes/l-1?q=tarte&tri=recentes')
+  })
+
+  it.each([
+    ['/mes-listes/l-1', 'l-1'],
+    ['/mes-listes', undefined],
+    ['/mes-recettes', undefined],
+    ['/mes-listes/l-1/autre', undefined],
+  ])('is recognised from « %s »', (pathname, id) => {
+    expect(listIdOf(pathname)).toBe(id)
+  })
+
+  it('offers the orders of a list, the other pages those of the library', () => {
+    expect(sortsAt('/mes-listes/l-1')).toBe(LIST_SORTS)
+    expect(sortsAt('/rechercher')).toBe(LIBRARY_SORTS)
   })
 })

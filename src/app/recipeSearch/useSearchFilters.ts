@@ -2,7 +2,7 @@ import { useIngredientNames } from '../../api/ingredients'
 import { activeFilterCount, type SearchCriteria } from '../searchCriteria'
 import { useSearchCriteria } from '../useSearchCriteria'
 import { activeFiltersOf } from './activeFilters'
-import type { FilterChoices } from './filterChoices'
+import { NO_FILTERS, type FilterChoices } from './filterChoices'
 import { useDropUnknownTags } from './useDropUnknownTags'
 import { useFilterOptions } from './useFilterOptions'
 
@@ -30,6 +30,10 @@ export function useSearchFilters({ showAuthor }: { showAuthor: boolean }) {
     hasFilters: activeFilterCount(criteria) > 0,
     activeFilters: activeFiltersOf(criteria, options, ingredientNames, changeFilters, showAuthor),
     changeFilters,
+    /** Takes away the word searched and every filter: only the order stays. */
+    clearSearch: () => {
+      update({ query: '', ...NO_FILTERS })
+    },
     changeSort: (sort: SearchCriteria['sort']) => {
       update({ sort })
     },

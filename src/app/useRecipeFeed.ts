@@ -27,6 +27,14 @@ export type RecipeFeed =
       updating: boolean
     }
 
+/** The cards a feed shows: none when nothing was found, unknown while it loads or after it failed. */
+export function shownRecipes(feed: RecipeFeed): readonly RecipeCardModel[] | undefined {
+  if (feed.status === 'ready') return feed.recipes
+  return feed.status === 'empty' ? NONE : undefined
+}
+
+const NONE: readonly RecipeCardModel[] = []
+
 /**
  * A list of recipes, a page of 20 at a time, newest first unless the filters say otherwise (home,
  * search, « Mes recettes »). When the filters change the previous answer stays on screen,

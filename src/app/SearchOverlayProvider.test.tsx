@@ -10,6 +10,8 @@ import { serveBackend } from '../test/fakeRecipeBackend'
 import { installMatchMedia, removeMatchMedia } from '../test/matchMedia'
 import { renderRoutes } from '../test/renderRoutes'
 import { server } from '../test/server'
+import { aList } from '../test/fakeLists'
+import { signInAsMember, useListsBackend } from './listsBackend.testkit'
 import { routes } from './router'
 
 const overlay = () => screen.findByRole('dialog', { name: 'Rechercher' })
@@ -42,6 +44,26 @@ async function openOverlayOn(url: string) {
 
 describe('the search over the page', () => {
   afterEach(removeMatchMedia)
+
+  it('searches the whole library from the « Rechercher » tab of a list’s page, not the list', async () => {
+    installMatchMedia(390)
+    useListsBackend([aList({ id: 'l-noel', name: 'Noël', recipeCount: 1 })])
+    signInAsMember()
+    const user = userEvent.setup()
+    const { router } = renderRoutes(routes, '/mes-listes/l-noel?q=Recette')
+    await screen.findByRole('link', { name: 'Recette 1' })
+
+    const tabs = screen.getByRole('navigation', {
+      name: 'Navigation principale',
+    })
+    await user.click(within(tabs).getByRole('button', { name: 'Rechercher' }))
+    const sheet = await overlay()
+
+    expect(within(sheet).queryByText('Liste verrouillée :', { exact: false })).toBeNull()
+    expect(textField()).toHaveValue('')
+    await user.type(textField(), 'tarte{Enter}')
+    expect(location(router)).toBe('/rechercher?q=tarte')
+  })
 
   describe('from the home page, on a phone', () => {
     it('opens empty, with the keyboard ready, and leads to the results of what is validated', async () => {

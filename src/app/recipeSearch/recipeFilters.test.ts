@@ -90,3 +90,25 @@ describe('toRecipeFilters', () => {
     expect(toRecipeFilters(EMPTY_CRITERIA, ALL)).not.toHaveProperty('authorId')
   })
 })
+
+describe('toRecipeFilters in a list', () => {
+  const LIST: SearchScope = { kind: 'list', listId: 'l-1' }
+
+  it.each([
+    ['added-recent', 'DESC'],
+    ['added-first', 'ASC'],
+  ] as const)('orders « %s » by when the recipe was added, %s', (sort, direction) => {
+    expect(toRecipeFilters({ ...EMPTY_CRITERIA, sort }, LIST)).toMatchObject({
+      sortBy: 'ADDED_AT',
+      direction,
+    })
+  })
+
+  it('keeps the author, and says nothing of the list: the content hook adds it', () => {
+    const filters = toRecipeFilters({ ...EMPTY_CRITERIA, author: 'Hugo' }, LIST)
+
+    expect(filters).toMatchObject({ authorName: 'Hugo' })
+    expect(filters).not.toHaveProperty('listId')
+    expect(filters).not.toHaveProperty('authorId')
+  })
+})
