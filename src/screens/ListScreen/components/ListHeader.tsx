@@ -15,6 +15,8 @@ export type Banner = { status: 'none' } | { status: 'loading' } | { status: 'rea
  * 360 px there is no room between them for any name, which takes that row whatever its length.
  */
 const LONG_NAME = 60
+/** The same between the way back and a button with its word (« Terminé »), which leaves much less room. */
+const LONG_NAME_BESIDE_A_BUTTON = 10
 
 export interface ListHeaderProps {
   name: string
@@ -28,6 +30,8 @@ export interface ListHeaderProps {
   back: (onPhoto: boolean) => ReactNode
   /** « ⋯ » at the right on a phone and a tablet. Beside the title on a desktop: the buttons. */
   actions: ReactNode
+  /** The action is a button with its word, not the round « ⋯ ». */
+  wideActions?: boolean | undefined
   /** For a page that starts on its title, or gives it the focus back. */
   titleRef?: RefObject<HTMLHeadingElement | null> | undefined
 }
@@ -46,7 +50,7 @@ function Title({ name, emoji, recipeCount, titleRef, small = false }: TitleProps
           ref={titleRef}
           tabIndex={-1}
           className={classNames(
-            'font-title [overflow-wrap:anywhere] text-ink-900 outline-none tablet:text-list-title desktop:text-list-title-lg',
+            'font-title [overflow-wrap:anywhere] hyphens-auto text-ink-900 outline-none tablet:text-list-title desktop:text-list-title-lg',
             small ? 'text-section-title' : 'text-page-title',
           )}
         >
@@ -61,7 +65,7 @@ function Title({ name, emoji, recipeCount, titleRef, small = false }: TitleProps
 }
 
 /** Without a photo: one row on a phone and a tablet; the way back above the title on a desktop. */
-function PlainHeader({ back, actions, ...title }: Omit<ListHeaderProps, 'banner'>) {
+function PlainHeader({ back, actions, wideActions, ...title }: Omit<ListHeaderProps, 'banner'>) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   if (desktop) {
     return (
@@ -75,13 +79,14 @@ function PlainHeader({ back, actions, ...title }: Omit<ListHeaderProps, 'banner'
     )
   }
   const long = title.name.length > LONG_NAME
+  const ownRow = title.name.length > (wideActions === true ? LONG_NAME_BESIDE_A_BUTTON : LONG_NAME)
   return (
     <header className="flex flex-wrap items-start gap-x-2.5 gap-y-3">
       {back(false)}
       <div
         className={classNames(
           'min-w-0 flex-1 max-phone:order-last max-phone:basis-full',
-          long && 'max-tablet:order-last max-tablet:basis-full',
+          ownRow && 'max-tablet:order-last max-tablet:basis-full',
         )}
       >
         <Title {...title} small={long} />

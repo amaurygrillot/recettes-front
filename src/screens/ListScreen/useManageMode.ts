@@ -44,7 +44,10 @@ export function useManageMode(
     if (shown.some(({ id }) => id === removal.removed)) return
     awaited.current = undefined
     const next = removal.next === undefined ? undefined : buttons.current.get(removal.next)
-    ;(next ?? doneRef.current)?.focus()
+    const target = next ?? doneRef.current
+    target?.focus()
+    // Focusing alone leaves it under the notification that has just appeared.
+    target?.scrollIntoView({ block: 'nearest' })
   }, [shown])
 
   /** The « Retirer » button of a card. */

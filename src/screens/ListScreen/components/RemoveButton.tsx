@@ -15,17 +15,20 @@ export interface RemoveButtonProps {
 /** « Retirer », under a card while its list is managed; « Retrait… » until the server has confirmed. */
 export function RemoveButton({ recipe, busy, onRemove, buttonRef }: RemoveButtonProps) {
   return (
-    <Button
-      ref={buttonRef}
-      variant="danger-outline"
-      size="medium"
-      icon="minus"
-      fullWidth
-      busy={busy}
-      aria-label={busy ? manage.removingName(recipe) : manage.removeName(recipe)}
-      onClick={onRemove}
-    >
-      {busy ? manage.removing : manage.remove}
-    </Button>
+    // Brought into view, the button keeps clear of the tabs and of the notification above them.
+    <div className="*:scroll-mb-52">
+      <Button
+        ref={buttonRef}
+        variant="danger-outline"
+        size="medium"
+        icon="minus"
+        fullWidth
+        busy={busy}
+        aria-label={busy ? manage.removingName(recipe) : manage.removeName(recipe)}
+        onClick={onRemove}
+      >
+        {busy ? manage.removing : manage.remove}
+      </Button>
+    </div>
   )
 }

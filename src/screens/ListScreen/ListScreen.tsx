@@ -116,6 +116,7 @@ function OpenList({ list, titleFocus, reread }: OpenListProps) {
         titleRef={titleRef}
         back={(onPhoto) => <BackToLists onPhoto={onPhoto} />}
         actions={headerActions()}
+        wideActions={manage.managing}
       />
       {manage.managing && <ManageBanner />}
       {search.empty ? (

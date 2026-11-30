@@ -110,7 +110,7 @@ export function ListContent({ list, search, below }: ListContentProps) {
   return (
     <>
       {/* It takes the page's gap above it, to stand 10 px under the header and keep them when stuck. */}
-      <div className="sticky top-0 z-10 -mx-4 -mt-1.5 flex flex-col gap-2.5 bg-paper-100 px-4 pt-3 shadow-paper tablet:-mx-8 tablet:px-8">
+      <div className="sticky top-0 z-10 -mx-4 -mt-1.5 flex flex-col gap-2.5 bg-paper-100 px-4 pt-3 shadow-under tablet:-mx-8 tablet:px-8">
         {layout === 'phone' && (
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
