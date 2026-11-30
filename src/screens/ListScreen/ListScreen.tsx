@@ -75,8 +75,12 @@ function OpenList({ list, titleFocus, reread }: OpenListProps) {
   const cover = bannerOf(useListCover(list, 'full'))
   const search = useListSearch(list, reread)
   const manage = useManageMode(titleRef, !search.empty, shownRecipes(search.feed))
-  const removal = useRecipeRemoval(list, (remaining) => {
-    if (remaining === 0) manage.end()
+  const removal = useRecipeRemoval(list, {
+    onSending: manage.expectRemoval,
+    onFailed: manage.forgetRemoval,
+    onRemoved: (remaining) => {
+      if (remaining === 0) manage.end()
+    },
   })
   // While the list is managed the « + » would cover the « Retirer » buttons and the notification.
   useCreateButtonMode(manage.managing ? 'hidden' : 'round')
@@ -133,7 +137,6 @@ function OpenList({ list, titleFocus, reread }: OpenListProps) {
                     busy={removal.removing.has(recipe.id)}
                     buttonRef={manage.register(recipe.id)}
                     onRemove={() => {
-                      manage.expectRemoval(recipe.id)
                       removal.remove(recipe)
                     }}
                   />

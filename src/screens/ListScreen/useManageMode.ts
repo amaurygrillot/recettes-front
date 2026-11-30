@@ -79,6 +79,10 @@ export function useManageMode(
       returning.current = titleRef
       setAsked(false)
     },
+    /** The card stays after all: nothing follows it. */
+    forgetRemoval: (recipeId: string) => {
+      if (awaited.current?.removed === recipeId) awaited.current = undefined
+    },
     /** A card is being removed from those shown: remembers which one follows it. */
     expectRemoval: (recipeId: string) => {
       const at = shown?.findIndex(({ id }) => id === recipeId) ?? -1

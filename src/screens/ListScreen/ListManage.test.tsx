@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -217,6 +217,22 @@ describe('ListScreen: « Gérer la liste »', () => {
       await waitFor(() => {
         expect(backend.removed).toEqual(['l-noel/r-1'])
       })
+    })
+
+    it('leaves the focus alone when the card of a removal that failed goes for another reason', async () => {
+      useListsBackend([NOEL])
+      server.use(http.delete(ENTRY, () => HttpResponse.error()))
+      const { user, router } = await manage()
+      await user.click(await removeButton('Recette 1'))
+      await screen.findByRole('alert')
+
+      await act(() => router.navigate('/mes-listes/l-noel?q=Recette+2'))
+      await waitFor(() => {
+        expect(screen.queryByRole('link', { name: 'Recette 1' })).not.toBeInTheDocument()
+      })
+
+      expect(screen.getByRole('button', { name: 'Retirer Recette 2' })).not.toHaveFocus()
+      expect(screen.getByRole('button', { name: 'Terminé' })).not.toHaveFocus()
     })
 
     it('goes back to « Mes listes » when the list is gone', async () => {

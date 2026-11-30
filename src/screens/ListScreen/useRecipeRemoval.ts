@@ -24,6 +24,14 @@ export interface RemovedRecipe {
   title: string
 }
 
+/** What the page does as a removal goes: each time it is sent (a retry too), when it fails, when it is done. */
+export interface RemovalSteps {
+  onSending: (recipeId: string) => void
+  onFailed: (recipeId: string) => void
+  /** The recipe has left the list; `remaining` recipes are in it. */
+  onRemoved: (remaining: number) => void
+}
+
 /** The failure of a request of this page, or the error itself when it is not one. */
 function failureOf(error: unknown) {
   if (error instanceof ApiRequestError) return error.failure
@@ -36,11 +44,7 @@ function failureOf(error: unknown) {
  * is announced. A removal refused by a lost session is not sent again: the page says so when the member is
  * back. A list that is gone leads back to « Mes listes ».
  */
-export function useRecipeRemoval(
-  list: RecipeList,
-  /** The recipe has left the list; `remaining` recipes are in it. */
-  onRemoved: (remaining: number) => void,
-) {
+export function useRecipeRemoval(list: RecipeList, follow: RemovalSteps) {
   const queryClient = useQueryClient()
   const removal = useRemoveRecipeFromList()
   const addition = useAddRecipeToList()
@@ -113,6 +117,7 @@ export function useRecipeRemoval(
     if (sending.current.has(recipe.id)) return
     track(recipe.id, true)
     setAnnouncement('')
+    follow.onSending(recipe.id)
     try {
       await removal.mutateAsync({ listId: list.id, recipeId: recipe.id })
       // The cache has already lost the recipe: its count is what is left, several removals at once included.
@@ -125,8 +130,9 @@ export function useRecipeRemoval(
         brief: true,
         replaces: 'list-removal',
       })
-      onRemoved(remaining)
+      follow.onRemoved(remaining)
     } catch (error) {
+      follow.onFailed(recipe.id)
       const failure = failureOf(error)
       if (failure.kind === 'unauthorized') {
         // The session dialog takes over: this is not sent again.
