@@ -222,9 +222,15 @@ function takeOutOfCache(
     },
   )
   // A count read again since then may already be without the recipe: it is not lowered a second time.
-  if (queryClient.getQueryState(listKeys.detail(listId))?.dataUpdatedAt !== countedAt) return
-  queryClient.setQueryData<RecipeList>(listKeys.detail(listId), (list) =>
-    list === undefined ? list : { ...list, recipeCount: Math.max(0, list.recipeCount - 1) },
+  const detail = listKeys.detail(listId)
+  if (countedAt === undefined) return
+  if (queryClient.getQueryState(detail)?.dataUpdatedAt !== countedAt) return
+  queryClient.setQueryData<RecipeList>(
+    detail,
+    (list) =>
+      list === undefined ? list : { ...list, recipeCount: Math.max(0, list.recipeCount - 1) },
+    // It keeps the date it was read at: another removal on its way has to lower it too.
+    { updatedAt: countedAt },
   )
 }
 

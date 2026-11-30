@@ -23,7 +23,9 @@ export function useFilterOptions(): FilterOptions {
   const hierarchy = useCategoryHierarchy()
   const tagList = useTags()
 
-  if (hierarchy.isError || tagList.isError) {
+  // What was read stays good when reading it again fails.
+  if (hierarchy.data === undefined || tagList.data === undefined) {
+    if (!(hierarchy.isError || tagList.isError)) return { status: 'loading' }
     return {
       status: 'failed',
       retry: () => {
@@ -32,7 +34,6 @@ export function useFilterOptions(): FilterOptions {
       },
     }
   }
-  if (hierarchy.data === undefined || tagList.data === undefined) return { status: 'loading' }
 
   const categories = categoryNodesOf(hierarchy.data)
   const tags = tagList.data.flatMap(({ id, name }) => (id && name ? [{ id, name }] : []))

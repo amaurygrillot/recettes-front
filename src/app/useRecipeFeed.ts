@@ -73,6 +73,8 @@ export function useListFeed(
 /** The pages of an answer as a feed. */
 function useFeedOf(query: ReturnType<typeof useRecipePages>): RecipeFeed {
   const [lastBatch, setLastBatch] = useState<number | undefined>()
+  // « Voir plus » was pressed while the pages shown were on their way again: the next one waits for them.
+  const [waiting, setWaiting] = useState(false)
   const { data } = query
   const updating = query.isPlaceholderData
 
@@ -101,7 +103,11 @@ function useFeedOf(query: ReturnType<typeof useRecipePages>): RecipeFeed {
     logger.debug('Loading more recipes', { loaded: recipes.length })
     setLastBatch(undefined)
     // Pages already shown may be on their way again (a recipe left a list): the next one is counted after them.
-    if (query.isFetching) await query.refetch({ cancelRefetch: false })
+    if (query.isFetching) {
+      setWaiting(true)
+      await query.refetch({ cancelRefetch: false })
+      setWaiting(false)
+    }
     const result = await query.fetchNextPage()
     if (result.isSuccess) setLastBatch(result.data.pages.at(-1)?.content?.length)
   }
@@ -114,7 +120,7 @@ function useFeedOf(query: ReturnType<typeof useRecipePages>): RecipeFeed {
       message: nextPageFailureText(loadMoreFailure),
       retry: () => void loadMore(),
     }
-  } else if (query.isFetchingNextPage) {
+  } else if (waiting || query.isFetchingNextPage) {
     const remaining = total - recipes.length
     more = {
       status: 'loading',

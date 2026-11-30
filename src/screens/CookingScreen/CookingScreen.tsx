@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { blockingFailure } from '../../api/blockingFailure'
 import { useParams } from 'react-router'
 import { useRecipe } from '../../api/recipes'
 import { paths } from '../../app/paths'
@@ -30,7 +31,21 @@ export function CookingScreen() {
   const { id = '' } = useParams()
   const recipe = useRecipe(id)
 
-  if (recipe.isPending) {
+  const failure = blockingFailure(recipe)
+  if (failure !== undefined) {
+    return (
+      <Plain>
+        <RecipeProblem
+          failure={failure}
+          retry={() => {
+            void recipe.refetch()
+          }}
+        />
+      </Plain>
+    )
+  }
+
+  if (recipe.data === undefined) {
     return (
       <Plain>
         <LoadingRegion label={strings.loading}>
@@ -40,19 +55,6 @@ export function CookingScreen() {
             <Skeleton className="h-32 w-full rounded-l" />
           </div>
         </LoadingRegion>
-      </Plain>
-    )
-  }
-
-  if (recipe.isError) {
-    return (
-      <Plain>
-        <RecipeProblem
-          failure={recipe.error.failure}
-          retry={() => {
-            void recipe.refetch()
-          }}
-        />
       </Plain>
     )
   }

@@ -30,7 +30,9 @@ export function useReferencesState(): ReferencesState {
   const tagList = useTags()
   const unitList = useUnits()
 
-  if (hierarchy.isError || tagList.isError || unitList.isError) {
+  // What was read stays good when reading it again fails: only what never came stops the editor.
+  if (hierarchy.data === undefined || tagList.data === undefined || unitList.data === undefined) {
+    if (!(hierarchy.isError || tagList.isError || unitList.isError)) return { status: 'loading' }
     return {
       status: 'failed',
       retry: () => {
@@ -39,9 +41,6 @@ export function useReferencesState(): ReferencesState {
         if (unitList.isError) void unitList.refetch()
       },
     }
-  }
-  if (hierarchy.data === undefined || tagList.data === undefined || unitList.data === undefined) {
-    return { status: 'loading' }
   }
 
   const categories = categoryNodesOf(hierarchy.data)

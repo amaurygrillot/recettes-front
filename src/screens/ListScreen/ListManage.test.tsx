@@ -208,8 +208,57 @@ describe('ListScreen: « Gérer la liste »', () => {
     })
     await user.click(screen.getByRole('button', { name: 'Voir plus de recettes' }))
 
+    // The tap is answered at once, though the next page waits for the first ones.
+    expect(screen.getByRole('button', { name: /Chargement/ })).toHaveAttribute('aria-busy', 'true')
     expect(await screen.findByRole('link', { name: 'Recette 25' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Recette 21' })).toBeVisible()
+  })
+
+  it('counts each of two removals that are on their way at once', async () => {
+    useListsBackend([aList({ ...NOEL, recipeCount: 2 })])
+    const { user } = await manage()
+    await removeButton('Recette 2')
+    server.use(
+      // The list is slow to be read again: the count on the page is the one the answers left.
+      http.get(url('/lists/l-noel'), async () => {
+        await delay(400)
+      }),
+      http.delete(ENTRY, async () => {
+        await delay(100)
+      }),
+    )
+
+    await user.click(await removeButton('Recette 1'))
+    await user.click(await removeButton('Recette 2'))
+
+    expect(
+      await screen.findByText('Recette 2 retirée de Noël. La liste est vide.'),
+    ).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toHaveFocus()
+    })
+    expect(screen.queryByRole('button', { name: 'Terminé' })).not.toBeInTheDocument()
+  })
+
+  it('leaves the focus where it was moved while « Annuler » was on its way', async () => {
+    useListsBackend([NOEL])
+    server.use(
+      http.put(ENTRY, async () => {
+        await delay(100)
+      }),
+    )
+    const { user } = await manage()
+    await user.click(await removeButton('Recette 1'))
+    await toast()
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    const other = screen.getByRole('button', { name: 'Retirer Recette 3' })
+
+    act(() => {
+      other.focus()
+    })
+    await findCard('Recette 1')
+
+    expect(other).toHaveFocus()
   })
 
   it('says a search was emptied, stays on, and puts the focus on « Terminé »', async () => {

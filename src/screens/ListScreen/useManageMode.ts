@@ -63,7 +63,10 @@ export function useManageMode(
     const arrived = coming.current
     if (arrived !== undefined && here(arrived)) {
       coming.current = undefined
-      focusCard(buttons.current.get(arrived))
+      // Only if the focus is still waiting for it: moved elsewhere since, it stays there.
+      if (focusIsLost() || document.activeElement === doneRef.current) {
+        focusCard(buttons.current.get(arrived))
+      }
       return
     }
     const gone = [...leaving.current].filter((id) => previous.includes(id) && !here(id))
@@ -76,7 +79,8 @@ export function useManageMode(
   }, [shown, focusCard])
 
   const holdFocus = () => {
-    ;(doneRef.current ?? titleRef.current)?.focus()
+    // The page stays where it is being read.
+    ;(doneRef.current ?? titleRef.current)?.focus({ preventScroll: true })
   }
 
   /** The « Retirer » button of a card. */
