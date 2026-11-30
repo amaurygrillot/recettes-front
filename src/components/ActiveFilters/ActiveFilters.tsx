@@ -39,9 +39,12 @@ export function ActiveFilters({ filters, locked, leading, onClearAll }: ActiveFi
         />
       ))}
       {filters.length >= 2 && (
-        <Button variant="quiet" size="medium" onClick={onClearAll}>
-          {strings.clearAll}
-        </Button>
+        // On one line: the row scrolls sideways when the chips fill it.
+        <div className="shrink-0 whitespace-nowrap">
+          <Button variant="quiet" size="medium" onClick={onClearAll}>
+            {strings.clearAll}
+          </Button>
+        </div>
       )}
     </div>
   )

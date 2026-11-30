@@ -123,7 +123,7 @@ export function ListContent({ list, search, below, onClearing }: ListContentProp
   return (
     <>
       {/* It takes the page's gap above it, to stand 10 px under the header and keep them when stuck. */}
-      <div className="sticky top-0 z-10 -mx-4 -mt-4 flex flex-col gap-2.5 bg-paper-100 px-4 pt-2.5 shadow-under tablet:-mx-8 tablet:px-8">
+      <div className="sticky top-0 z-10 -mx-4 -mt-4 flex flex-col gap-2.5 bg-paper-100 px-4 pt-2.5 shadow-under tablet:-mx-8 tablet:px-8 short:static">
         {layout === 'phone' && (
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
@@ -136,7 +136,9 @@ export function ListContent({ list, search, below, onClearing }: ListContentProp
         {bar}
       </div>
       {/* 6 px under the sort. What takes the focus here is brought into view below the block, not under it. */}
-      <div className="-mt-2.5 [&_:is(a,button)]:scroll-mt-60">{results}</div>
+      <div className="-mt-2.5 [&_:is(a,button)]:scroll-mt-60 short:[&_:is(a,button)]:scroll-mt-0">
+        {results}
+      </div>
     </>
   )
 }

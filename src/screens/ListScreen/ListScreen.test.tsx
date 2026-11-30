@@ -141,7 +141,7 @@ describe('ListScreen: the header', () => {
 describe('ListScreen: its states', () => {
   it('says the list is gone when it does not exist or is not the member’s, with a way to Mes listes and no menu', async () => {
     useListsBackend([])
-    renderList('/mes-listes/l-inconnue')
+    const { createButton } = renderList('/mes-listes/l-inconnue')
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Cette liste n’existe plus' }),
@@ -154,6 +154,7 @@ describe('ListScreen: its states', () => {
       '/mes-listes',
     )
     expect(screen.queryByRole('button', { name: 'Actions sur la liste' })).not.toBeInTheDocument()
+    expect(createButton.mode).toBe('hidden')
   })
 
   it('says there is no connection and tries again', async () => {
@@ -172,12 +173,13 @@ describe('ListScreen: its states', () => {
 
   it('says it is the server’s trouble, and that the list is not lost', async () => {
     server.use(http.get(url('/lists/l-noel'), () => problemResponse(500)))
-    renderList()
+    const { createButton } = renderList()
 
     expect(
       await screen.findByRole('heading', { name: 'Impossible de charger la liste' }),
     ).toBeVisible()
     expect(screen.getByText(/Ta liste n’a pas disparu/)).toBeVisible()
+    expect(createButton.mode).toBe('hidden')
   })
 
   it('keeps the list and the form open on it when reading it again fails', async () => {
@@ -205,9 +207,10 @@ describe('ListScreen: its states', () => {
         return HttpResponse.json(NOEL)
       }),
     )
-    renderList()
+    const { createButton } = renderList()
 
     expect(await screen.findByText('Chargement de la liste…')).toBeInTheDocument()
+    expect(createButton.mode).toBe('hidden')
   })
 
   it('asks to log in again when the token is refused', async () => {

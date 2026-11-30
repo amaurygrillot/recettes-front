@@ -58,8 +58,11 @@ export function OpenList({ list, titleFocus, reread }: OpenListProps) {
     onPuttingBack: manage.holdFocus,
     onReturned: manage.expectReturn,
   })
-  // While the list is managed the « + » would cover the « Retirer » buttons and the notification.
-  useCreateButtonMode(manage.managing ? 'hidden' : 'round')
+  // The « + » would cover the « Retirer » buttons and the notification while the list is managed, and the
+  // button of a search that found nothing or failed.
+  const { status } = search.feed
+  const nothingShown = status === 'failed' || (status === 'empty' && search.narrowed)
+  useCreateButtonMode(manage.managing || nothingShown ? 'hidden' : 'round')
   // The button that opened the form or the dialog: both give the focus back to it when they close.
   const [opener, setOpener] = useState<HTMLElement | null>(null)
   const actions = {

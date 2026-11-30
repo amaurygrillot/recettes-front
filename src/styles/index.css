@@ -227,6 +227,10 @@
   /* Layout grid: phone up to 599 px, tablet from 600, desktop from 1024 (docs/design-tokens.md). `phone`
      is the usual phone, from 360 px: only what the narrowest ones draw smaller needs it. */
   --breakpoint-phone: 360px;
+  /* From these widths a list's name finds room between the buttons of its header: a short word beside
+     « Terminé », then an eight-letter one beside « ⋯ ». */
+  --breakpoint-phone-m: 375px;
+  --breakpoint-phone-l: 390px;
   --breakpoint-tablet: 600px;
   --breakpoint-desktop: 1024px;
   --container-content: 72rem;
@@ -266,6 +270,11 @@
     }
   }
 }
+
+/* A short screen (a very small phone, or one held sideways): what sticks at the top of a page, or the room
+   kept under what is brought into view, would leave nothing to read. */
+@custom-variant short (@media (height < 600px));
+@custom-variant squat (@media (height < 450px));
 
 /* The photo of a list as a banner (L19, L25 n° 30): 2:1 on a phone, 3:1 under 360 px and on a tablet, 5:1 on a desktop. */
 @utility aspect-banner {

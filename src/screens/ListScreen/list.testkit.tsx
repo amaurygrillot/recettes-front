@@ -1,5 +1,10 @@
 import { screen } from '@testing-library/react'
 import { Outlet, useLocation } from 'react-router'
+import {
+  CreateButtonModeContext,
+  DEFAULT_CREATE_BUTTON_MODE,
+  type CreateButtonMode,
+} from '../../app/createButtonMode'
 import { wantsTitleFocus } from '../../app/focusTitle'
 import { RootLayout } from '../../app/RootLayout'
 import { renderRoutes } from '../../test/renderRoutes'
@@ -9,15 +14,26 @@ function MesListes() {
   return <p>Page Mes listes{wantsTitleFocus(useLocation().state) ? ', sur son titre' : ''}</p>
 }
 
-/** The page of a list in the app's frame (session dialog, notifications, search overlay). */
+/**
+ * The page of a list in the app's frame (session dialog, notifications, search overlay), with what it last
+ * asked of the shell's « + ».
+ */
 export function renderList(path = '/mes-listes/l-noel') {
-  return renderRoutes(
+  const createButton: { mode: CreateButtonMode } = { mode: DEFAULT_CREATE_BUTTON_MODE }
+  const changeMode = (mode: CreateButtonMode) => {
+    createButton.mode = mode
+  }
+  const rendered = renderRoutes(
     [
       {
         element: <RootLayout />,
         children: [
           {
-            element: <Outlet />,
+            element: (
+              <CreateButtonModeContext value={changeMode}>
+                <Outlet />
+              </CreateButtonModeContext>
+            ),
             children: [
               { path: '/mes-listes/:id', element: <ListScreen /> },
               { path: '/mes-listes', element: <MesListes /> },
@@ -30,6 +46,7 @@ export function renderList(path = '/mes-listes/l-noel') {
     ],
     path,
   )
+  return { ...rendered, createButton }
 }
 
 /** The card of a recipe of the list, once it is on the page. */

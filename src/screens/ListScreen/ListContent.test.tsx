@@ -67,9 +67,10 @@ describe('ListScreen: the recipes of a list', () => {
   it('says a list without recipes is empty: nothing to search or sort, nothing to manage', async () => {
     const backend = useListsBackend([aList({ ...NOEL, recipeCount: 0 })])
     const user = userEvent.setup()
-    const { router } = renderList()
+    const { router, createButton } = renderList()
 
     expect(await screen.findByText('Cette liste est vide')).toBeVisible()
+    expect(createButton.mode).toBe('round')
     expect(screen.queryByRole('button', { name: /Chercher dans/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Trier/ })).not.toBeInTheDocument()
     expect(backend.recipeQueries).toEqual([])
@@ -96,9 +97,11 @@ describe('ListScreen: the recipes of a list', () => {
     it('says what found nothing, and takes the whole search away while keeping the list', async () => {
       const backend = useListsBackend([NOEL])
       const user = userEvent.setup()
-      const { router } = renderList('/mes-listes/l-noel?q=zzz&tri=titre-az')
+      const { router, createButton } = renderList('/mes-listes/l-noel?q=zzz&tri=titre-az')
 
       expect(await screen.findByText('Aucune recette pour « zzz »')).toBeVisible()
+      // It would cover « Tout effacer ».
+      expect(createButton.mode).toBe('hidden')
       expect(
         screen.getByText(
           'Dans Noël, rien ne correspond. Retire un critère pour en voir davantage.',
@@ -111,6 +114,7 @@ describe('ListScreen: the recipes of a list', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toHaveFocus()
       expect(router.state.location.search).toBe('?tri=titre-az')
       expect(backend.recipeQueries.at(-1)?.get('title')).toBeNull()
+      expect(createButton.mode).toBe('round')
     })
 
     it('has its own words when only filters find nothing', async () => {
@@ -207,9 +211,10 @@ describe('ListScreen: the recipes of a list', () => {
         }),
       )
       const user = userEvent.setup()
-      renderList()
+      const { createButton } = renderList()
 
       expect(await screen.findByRole('heading', { level: 2, name: title })).toBeVisible()
+      expect(createButton.mode).toBe('hidden')
       expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toBeVisible()
       await user.click(screen.getByRole('button', { name: 'Réessayer' }))
 

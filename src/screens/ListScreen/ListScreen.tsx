@@ -3,18 +3,13 @@ import { useEffect } from 'react'
 import { useLocation, useParams } from 'react-router'
 import { blockingFailure } from '../../api/blockingFailure'
 import { rereadLists, useList } from '../../api/lists'
-import { failureIllustration } from '../../app/failureIllustration'
+import { useCreateButtonMode } from '../../app/createButtonMode'
 import { wantsTitleFocus } from '../../app/focusTitle'
-import { paths } from '../../app/paths'
-import { Button } from '../../components/Button/Button'
-import { EmptyState } from '../../components/EmptyState/EmptyState'
-import { ErrorState } from '../../components/ErrorState/ErrorState'
-import { LinkButton } from '../../components/LinkButton/LinkButton'
 import { LoadingRegion } from '../../components/LoadingRegion/LoadingRegion'
-import { Mascot } from '../../components/Mascot/Mascot'
 import { RecipeCardSkeletons } from '../../components/RecipeCard/RecipeCardSkeletons'
 import { Skeleton } from '../../components/Skeleton/Skeleton'
 import { BackToLists } from './components/BackToLists'
+import { ListProblem } from './components/ListProblem'
 import { OpenList } from './components/OpenList'
 import { strings } from './strings'
 
@@ -25,6 +20,8 @@ const PAGE = 'flex flex-col gap-4 pt-4 pb-8 tablet:pt-7'
  * a phone's field and of the cards (L8). Not the photo: whether there is one is not known yet.
  */
 function Loading() {
+  useCreateButtonMode('hidden')
+
   return (
     <>
       <div className="flex items-center gap-2.5 desktop:flex-col desktop:items-stretch">
@@ -87,37 +84,10 @@ export function ListScreen() {
       </main>
     )
   }
-  const network = failure.kind === 'network'
   return (
     <main className={PAGE}>
       <BackToLists />
-      {gone ? (
-        <EmptyState
-          headingLevel={1}
-          illustration={<Mascot mood="lost" size="large" />}
-          title={strings.notFound.title}
-          description={strings.notFound.description}
-        >
-          <LinkButton to={paths.myLists} fullWidth>
-            {strings.notFound.action}
-          </LinkButton>
-        </EmptyState>
-      ) : (
-        <ErrorState
-          headingLevel={1}
-          size="compact"
-          outline="dashed"
-          title={network ? strings.failure.network.title : strings.failure.other.title}
-          description={
-            network ? strings.failure.network.description : strings.failure.other.description
-          }
-          illustration={failureIllustration(failure, 'large')}
-        >
-          <Button icon="refresh" fullWidth onClick={retry}>
-            {strings.retry}
-          </Button>
-        </ErrorState>
-      )}
+      <ListProblem failure={failure} retry={retry} />
     </main>
   )
 }

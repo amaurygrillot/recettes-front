@@ -5,13 +5,29 @@ import { formatRecipeCount } from '../../../lib/formatRecipeCount'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { Emoji } from '../../../components/Emoji/Emoji'
 import { Skeleton } from '../../../components/Skeleton/Skeleton'
-import { needsOwnRow } from '../needsOwnRow'
+import { ownRowOf, type Beside, type OwnRow } from '../ownRow'
 
 /** The photo of the list as a banner: absent (the plain header), on its way (a placeholder), or ready. */
 export type Banner = { status: 'none' } | { status: 'loading' } | { status: 'ready'; url: string }
 
 /** Past this many characters a name takes the smaller size on a phone (L4). */
 const LONG_NAME = 60
+
+const UNDER_ALWAYS = 'max-tablet:order-last max-tablet:basis-full'
+
+/** What takes the name's block under the two buttons, by what is beside it. */
+const OWN_ROW: Record<Beside, Record<OwnRow, string | false>> = {
+  menu: {
+    never: false,
+    narrow: 'max-phone-l:order-last max-phone-l:basis-full',
+    always: UNDER_ALWAYS,
+  },
+  button: {
+    never: false,
+    narrow: 'max-phone-m:order-last max-phone-m:basis-full',
+    always: UNDER_ALWAYS,
+  },
+}
 
 export interface ListHeaderProps {
   name: string
@@ -77,14 +93,14 @@ function PlainHeader({ back, actions, wideActions, ...title }: Omit<ListHeaderPr
     )
   }
   const long = title.name.length > LONG_NAME
-  const ownRow = needsOwnRow(title.name, wideActions === true ? 'button' : 'menu')
+  const beside = wideActions === true ? 'button' : 'menu'
   return (
     <header className="flex flex-wrap items-start gap-x-2.5 gap-y-3">
       {back(false)}
       <div
         className={classNames(
           'min-w-0 flex-1 max-phone:order-last max-phone:basis-full',
-          ownRow && 'max-tablet:order-last max-tablet:basis-full',
+          OWN_ROW[beside][ownRowOf(title.name, beside)],
         )}
       >
         <Title {...title} small={long} />

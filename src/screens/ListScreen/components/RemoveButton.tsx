@@ -16,8 +16,8 @@ export interface RemoveButtonProps {
 export function RemoveButton({ recipe, busy, onRemove, buttonRef }: RemoveButtonProps) {
   return (
     // Brought into view, the button keeps clear of the tabs and of the notification above them, at its
-    // tallest: a failure on a phone.
-    <div className="*:scroll-mb-80 desktop:*:scroll-mb-52">
+    // tallest: a failure on a phone. A screen held sideways has less to spare.
+    <div className="*:scroll-mb-80 desktop:*:scroll-mb-52 squat:*:scroll-mb-66">
       <Button
         ref={buttonRef}
         variant="danger-outline"
