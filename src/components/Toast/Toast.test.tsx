@@ -14,6 +14,27 @@ describe('Toast', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
+  it('has no cross on a success that can be taken back: its action is the only button', () => {
+    render(
+      <Toast
+        tone="success"
+        message="Retirée de Noël."
+        action={{ label: 'Annuler', onAction: vi.fn() }}
+        onClose={vi.fn()}
+      />,
+    )
+
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeVisible()
+  })
+
+  it('announces what is only worth knowing politely, with a way to close it', () => {
+    render(<Toast tone="info" message="Cette liste n’existe plus." onClose={vi.fn()} />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Cette liste n’existe plus.')
+    expect(screen.getByRole('button', { name: 'Fermer la notification' })).toBeVisible()
+  })
+
   it('announces a failure at once, as an alert, with its cause', () => {
     render(
       <Toast

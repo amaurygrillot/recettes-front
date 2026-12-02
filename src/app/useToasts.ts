@@ -1,4 +1,5 @@
 import { createContext, use } from 'react'
+import type { ToastTone } from '../components/Toast/Toast'
 
 /** A failure that can be tried again: the cause, and what trying again does. */
 export interface FailureNotice {
@@ -18,11 +19,18 @@ export interface SuccessOptions {
   action?: NoticeAction | undefined
   /** The message names something of any length: it is shown on two lines at most. */
   brief?: boolean | undefined
+  /** Notifications that share it replace one another: only the latest removal can be taken back. */
+  replaces?: string | undefined
 }
 
 export interface Toasts {
-  /** « Profil mis à jour »: gone after a few seconds, with an action when it can be taken back. */
+  /**
+   * « Profil mis à jour »: gone after a few seconds. With an action, when it can be taken back, it stays for as
+   * long as the pointer or the focus is on it.
+   */
   success: (message: string, options?: SuccessOptions) => void
+  /** « Cette liste n’existe plus. »: neither a success nor a failure of what was asked; gone after a few seconds. */
+  info: (message: string) => void
   /**
    * « Enregistrement impossible. »: stays until closed or retried. Answers what takes it away, for a page
    * whose « Réessayer » cannot work once it is left.
@@ -32,11 +40,12 @@ export interface Toasts {
 
 export interface Notice {
   id: number
-  tone: 'success' | 'error'
+  tone: ToastTone
   message: string
   detail?: string | undefined
   action?: NoticeAction | undefined
   brief?: boolean | undefined
+  replaces?: string | undefined
 }
 
 export const ToastsContext = createContext<Toasts | null>(null)

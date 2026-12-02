@@ -1,5 +1,12 @@
-import { generatePath } from 'react-router'
-import { criteriaToParams, EMPTY_CRITERIA, type SearchCriteria } from './searchCriteria'
+import { generatePath, matchPath } from 'react-router'
+import {
+  criteriaToParams,
+  EMPTY_CRITERIA,
+  LIBRARY_SORTS,
+  LIST_SORTS,
+  type SearchCriteria,
+  type SortOrders,
+} from './searchCriteria'
 
 /** The URL patterns of the routes that take a parameter. The reset path below is fixed by the back end. */
 export const ROUTE_PATTERNS = {
@@ -42,6 +49,23 @@ export function resultsPath(criteria: SearchCriteria, { mine }: { mine: boolean 
   const queryString = criteriaToParams(criteria).toString()
   const base = mine ? paths.myRecipes : paths.search
   return queryString === '' ? base : `${base}?${queryString}`
+}
+
+/** A search inside a list: the page of the list, with what was asked in its address. */
+export function listSearchPath(listId: string, criteria: SearchCriteria): string {
+  const queryString = criteriaToParams(criteria, LIST_SORTS).toString()
+  const base = paths.list(listId)
+  return queryString === '' ? base : `${base}?${queryString}`
+}
+
+/** The list whose page this is, if it is one. */
+export function listIdOf(pathname: string): string | undefined {
+  return matchPath(ROUTE_PATTERNS.list, pathname)?.params.id
+}
+
+/** The orders the page at this path offers its search. */
+export function sortsAt(pathname: string): SortOrders {
+  return listIdOf(pathname) === undefined ? LIBRARY_SORTS : LIST_SORTS
 }
 
 /** Whether a page is one of the two that search: the plain search and « Mes recettes ». */

@@ -18,6 +18,7 @@ its hooks and read `error.failure`; they never see a status code, a header or a 
 | `session.ts` | `useSession()`, `getSession()` (route loaders) and `signOut()`: the part of the store screens may use. |
 | `queryClient.ts` | `createQueryClient()` and the registration of `ApiRequestError` as TanStack Query's default error type. |
 | `auth.ts`, `users.ts`, `recipes.ts`, `referenceData.ts`, `ingredients.ts`, `media.ts`, `lists.ts` | The hooks, one file per resource. |
+| `blockingFailure.ts` | Which failure of a query leaves its page with nothing to show: a first read, a `404` or a `403`. Any other failure to read again keeps what is on the screen. |
 | `listKeys.ts` | The query keys of everything private to the member (two roots: `lists` and `list-covers`). |
 | `privateData.ts` | `bindPrivateData`: empties the private queries as the session changes hands (see « Private data »). |
 | `multipartFile.ts` | The body of an upload (one multipart part, `file`), shared by `POST /media` and `PUT /lists/{id}/cover`. |

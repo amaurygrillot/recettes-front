@@ -7,6 +7,7 @@ import { readCookingStep, saveCookingStep } from '../../app/cookingProgress'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import { problemResponse } from '../../test/problem'
+import { readAgain } from '../../test/readAgain'
 import { renderRoutes } from '../../test/renderRoutes'
 import { server } from '../../test/server'
 import { CookingScreen } from './CookingScreen'
@@ -131,6 +132,31 @@ describe('CookingScreen', () => {
         }),
       ).toBeVisible()
       expect(screen.getByRole('link', { name: 'Retour aux recettes' })).toHaveAttribute('href', '/')
+    })
+
+    it('keeps the recipe on the screen when it cannot be read again', async () => {
+      const { client } = renderCooking()
+      const title = await screen.findByRole('heading', { level: 1, name: 'Tarte fine aux pommes' })
+      server.use(http.get(url, () => HttpResponse.error()))
+
+      await readAgain(client)
+
+      expect(title).toBeVisible()
+    })
+
+    it('says the recipe is gone when reading it again answers so', async () => {
+      const { client } = renderCooking()
+      await screen.findByRole('heading', { level: 1, name: 'Tarte fine aux pommes' })
+      server.use(http.get(url, () => problemResponse(404)))
+
+      await readAgain(client)
+
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: "Cette recette n'existe pas ou a été supprimée",
+        }),
+      ).toBeVisible()
     })
 
     it('says when the recipe cannot be loaded, and loads it again', async () => {

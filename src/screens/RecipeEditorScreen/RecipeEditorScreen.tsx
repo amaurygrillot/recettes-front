@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { blockingFailure } from '../../api/blockingFailure'
 import { useParams } from 'react-router'
 import { useRecipe } from '../../api/recipes'
 import { useSession } from '../../api/session'
@@ -61,15 +62,8 @@ function RecipeToChange({ id, references }: { id: string; references: References
   const title = strings.titles.edit
   const close = useGoBack(paths.recipe(id))
 
-  if (recipe.isPending) {
-    return (
-      <EditorMessage title={title} onClose={close}>
-        <EditorLoading />
-      </EditorMessage>
-    )
-  }
-  if (recipe.isError) {
-    const { failure } = recipe.error
+  const failure = blockingFailure(recipe)
+  if (failure !== undefined) {
     return (
       <EditorMessage title={title} onClose={close}>
         {failure.kind === 'not-found' && <EditorRefusal kind="gone" recipeId={id} />}
@@ -83,6 +77,13 @@ function RecipeToChange({ id, references }: { id: string; references: References
             }}
           />
         )}
+      </EditorMessage>
+    )
+  }
+  if (recipe.data === undefined) {
+    return (
+      <EditorMessage title={title} onClose={close}>
+        <EditorLoading />
       </EditorMessage>
     )
   }

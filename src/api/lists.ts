@@ -1,11 +1,17 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { logger } from '../lib/logger'
 import { useObjectUrl } from '../lib/useObjectUrl'
 import { api } from './client'
 import { ApiRequestError } from './failure'
 import { listCoverKeys, listKeys, type CoverVariant, type ListContentFilters } from './listKeys'
 import { multipartFileRequest } from './multipartFile'
-import { useRecipePages } from './recipes'
+import { useRecipePages, type RecipePage } from './recipes'
 import type { components } from './schema'
 import { useSession } from './session'
 import { unwrap, unwrapEmpty } from './unwrap'
@@ -37,12 +43,39 @@ export function useListsContaining(recipeId: string, enabled = true) {
   })
 }
 
-/** One list. Someone else's list and a list that does not exist are both a `404`. */
-export function useList(id: string) {
-  return useQuery({
+/** Reading one list: the page's query, and the check that follows a refusal. */
+function listQuery(id: string) {
+  return {
     queryKey: listKeys.detail(id),
-    queryFn: ({ signal }) => unwrap(api.GET('/lists/{id}', { params: { path: { id } }, signal })),
-  })
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      unwrap(api.GET('/lists/{id}', { params: { path: { id } }, signal })),
+  }
+}
+
+/**
+ * One list. Someone else's list and a list that does not exist are both a `404`. Without an id (a page
+ * that is not a list's) nothing is asked.
+ */
+export function useList(id: string | undefined) {
+  return useQuery({ ...listQuery(id ?? ''), enabled: id !== undefined })
+}
+
+/** « Mes listes » shows a list that is gone, or a count that is no longer true: it is read again. */
+export function rereadLists(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: listKeys.mine })
+}
+
+/**
+ * Reads the list again to tell whether it is the list that is gone: a `404` on one of its recipes may be
+ * about the recipe.
+ */
+export async function isListGone(queryClient: QueryClient, listId: string): Promise<boolean> {
+  try {
+    await queryClient.query({ ...listQuery(listId), staleTime: 0, retry: false })
+    return false
+  } catch (error) {
+    return error instanceof ApiRequestError && error.failure.kind === 'not-found'
+  }
 }
 
 /**
@@ -156,7 +189,49 @@ export function useAddRecipeToList() {
       logger.info('A recipe was added to a list')
       invalidateLists(queryClient)
     },
+    // A full list, or one that is gone: « Mes listes » shows something that is no longer true.
+    onError: (error) => {
+      refreshAfterRefusal(queryClient, error)
+    },
   })
+}
+
+/**
+ * What is cached of the list loses the recipe at once: its card leaves the page and the count goes down as
+ * soon as the server has said so, without waiting for everything to be read again.
+ */
+function takeOutOfCache(
+  queryClient: QueryClient,
+  { listId, recipeId }: ListEntry,
+  /** When the list's count had last been read as the removal was sent. */
+  countedAt: number | undefined,
+): void {
+  queryClient.setQueriesData<InfiniteData<RecipePage>>(
+    { queryKey: listKeys.contentOf(listId) },
+    (data) => {
+      const held = data?.pages.some((page) => page.content?.some(({ id }) => id === recipeId))
+      if (data === undefined || held !== true) return data
+      return {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          content: page.content?.filter(({ id }) => id !== recipeId) ?? [],
+          totalElements: Math.max(0, (page.totalElements ?? 1) - 1),
+        })),
+      }
+    },
+  )
+  // A count read again since then may already be without the recipe: it is not lowered a second time.
+  const detail = listKeys.detail(listId)
+  if (countedAt === undefined) return
+  if (queryClient.getQueryState(detail)?.dataUpdatedAt !== countedAt) return
+  queryClient.setQueryData<RecipeList>(
+    detail,
+    (list) =>
+      list === undefined ? list : { ...list, recipeCount: Math.max(0, list.recipeCount - 1) },
+    // It keeps the date it was read at: another removal on its way has to lower it too.
+    { updatedAt: countedAt },
+  )
 }
 
 /** Takes a recipe out of a list; the recipe not being there is a success too. */
@@ -169,9 +244,24 @@ export function useRemoveRecipeFromList() {
           params: { path: { id: listId, recipeId } },
         }),
       ),
-    onSuccess: () => {
+    onMutate: async ({ listId }) => {
+      // A read of the list on its way could answer without this removal, and after it was counted.
+      await queryClient.cancelQueries({ queryKey: listKeys.detail(listId) })
+      return { countedAt: queryClient.getQueryState(listKeys.detail(listId))?.dataUpdatedAt }
+    },
+    onSuccess: (_nothing, entry, context) => {
       logger.info('A recipe was removed from a list')
+      takeOutOfCache(queryClient, entry, context.countedAt)
       invalidateLists(queryClient)
+    },
+    onError: (error, { listId }) => {
+      refreshAfterRefusal(queryClient, error)
+      // Gone: its page is read again the next time it is opened.
+      if (error.failure.kind !== 'not-found') return
+      void queryClient.invalidateQueries({
+        queryKey: listKeys.detail(listId),
+        refetchType: 'none',
+      })
     },
   })
 }
@@ -239,12 +329,7 @@ async function photoMissing(
   version: string,
 ): Promise<null> {
   try {
-    const list = await queryClient.query({
-      queryKey: listKeys.detail(listId),
-      queryFn: ({ signal }) =>
-        unwrap(api.GET('/lists/{id}', { params: { path: { id: listId } }, signal })),
-      staleTime: 0,
-    })
+    const list = await queryClient.query({ ...listQuery(listId), staleTime: 0 })
     void queryClient.invalidateQueries({ queryKey: listKeys.mine })
     if (list.coverVersion === version) {
       logger.warn('The photo of a list answers 404 for its current version: shown without it')

@@ -6,6 +6,8 @@ import { IconButton } from '../IconButton/IconButton'
 export interface SearchLauncherProps {
   /** What the field is for, and what it says while empty: « Chercher une recette ». */
   label: string
+  /** What it shows while empty, when that is not its name word for word (« Chercher dans Noël… »). */
+  placeholder?: string | undefined
   /** The word being searched, shown in place of the label (on the results page); empty otherwise. */
   value?: string
   /** Opens the search. `firstKey` is the printable key that was typed on the button, to carry into the search's own field. */
@@ -18,8 +20,17 @@ export interface SearchLauncherProps {
  * A search field that does not search: a button that looks like the field and opens the search over the page. A
  * printable key typed on it opens the search with that key already written, so nothing typed is lost.
  */
-export function SearchLauncher({ label, value = '', onOpen, clear }: SearchLauncherProps) {
+export function SearchLauncher({
+  label,
+  placeholder = label,
+  value = '',
+  onOpen,
+  clear,
+}: SearchLauncherProps) {
   const hasValue = value !== ''
+  // The words shown are the button's name, unless they are only a hint of it or the word being searched.
+  const spokenLabel = placeholder === label ? undefined : label
+  const accessibleName = hasValue ? `${label} : ${value}` : spokenLabel
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
     // A space and Enter press the button; shortcuts (Ctrl+A, Cmd+C…) and the keys that move the focus are not typing.
@@ -36,8 +47,7 @@ export function SearchLauncher({ label, value = '', onOpen, clear }: SearchLaunc
     <div className="relative min-w-0">
       <button
         type="button"
-        // The visible word alone would not say what the button does.
-        aria-label={hasValue ? `${label} : ${value}` : undefined}
+        aria-label={accessibleName}
         aria-haspopup="dialog"
         onClick={() => {
           onOpen()
@@ -54,7 +64,7 @@ export function SearchLauncher({ label, value = '', onOpen, clear }: SearchLaunc
         <span
           className={classNames('min-w-0 truncate', hasValue ? 'text-ink-900' : 'text-ink-700')}
         >
-          {hasValue ? value : label}
+          {hasValue ? value : placeholder}
         </span>
       </button>
       {hasValue && clear && (

@@ -18,6 +18,7 @@ import {
   useLists,
   useListsContaining,
   useRemoveListCover,
+  isListGone,
   useRemoveRecipeFromList,
   useSetListCover,
   useUpdateList,
@@ -420,6 +421,77 @@ describe('adding and removing a recipe', () => {
     await act(() => result.current.mutateAsync(entry))
 
     expect(client.getQueryState(listKeys.mine)?.isInvalidated).toBe(true)
+  })
+
+  it('takes the recipe out of what is cached at once, without waiting to read it again', async () => {
+    server.use(http.delete(entryUrl, () => new HttpResponse(null, { status: 204 })))
+    const { client, wrapper } = createQueryWrapper()
+    const content = listKeys.content('l-1', {})
+    client.setQueryData(content, {
+      pages: [{ content: [{ id: 'r-1' }, { id: 'r-2' }], totalElements: 2 }],
+      pageParams: [0],
+    })
+    client.setQueryData(listKeys.detail('l-1'), aList({ id: 'l-1', recipeCount: 2 }))
+    const { result } = renderHook(() => useRemoveRecipeFromList(), { wrapper })
+
+    await act(() => result.current.mutateAsync(entry))
+
+    expect(client.getQueryData(content)).toMatchObject({
+      pages: [{ content: [{ id: 'r-2' }], totalElements: 1 }],
+    })
+    expect(client.getQueryData(listKeys.detail('l-1'))).toMatchObject({ recipeCount: 1 })
+  })
+
+  it.each([
+    ['a removal', () => useRemoveRecipeFromList, http.delete],
+    ['an addition', () => useAddRecipeToList, http.put],
+  ] as const)(
+    'reads « Mes listes » again after %s that finds nothing',
+    async (_name, hook, method) => {
+      server.use(method(entryUrl, () => problemResponse(404)))
+      const { client, wrapper } = createQueryWrapper()
+      client.setQueryData(listKeys.mine, [])
+      client.setQueryData(listKeys.detail('l-1'), aList({ id: 'l-1', recipeCount: 2 }))
+      const useChange = hook()
+      const { result } = renderHook(() => useChange(), { wrapper })
+
+      await rejectionOf(result.current.mutateAsync(entry))
+
+      expect(client.getQueryState(listKeys.mine)?.isInvalidated).toBe(true)
+    },
+  )
+
+  it('does not count a removal twice when the list was read again meanwhile', async () => {
+    const { client, wrapper } = createQueryWrapper()
+    const detail = listKeys.detail('l-1')
+    client.setQueryData(detail, aList({ id: 'l-1', recipeCount: 2 }), { updatedAt: 1 })
+    server.use(
+      http.delete(entryUrl, () => {
+        // The list as another read found it, already without the recipe.
+        client.setQueryData(detail, aList({ id: 'l-1', recipeCount: 1 }), { updatedAt: 2 })
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const { result } = renderHook(() => useRemoveRecipeFromList(), { wrapper })
+
+    await act(() => result.current.mutateAsync(entry))
+
+    expect(client.getQueryData(detail)).toMatchObject({ recipeCount: 1 })
+  })
+
+  it.each([
+    [200, false],
+    [404, true],
+    [500, false],
+  ])('says whether a list is gone after reading it again (%i)', async (status, gone) => {
+    server.use(
+      http.get(url('/lists/l-1'), () =>
+        status === 200 ? HttpResponse.json(aList({ id: 'l-1' })) : problemResponse(status),
+      ),
+    )
+    const { client } = createQueryWrapper()
+
+    expect(await isListGone(client, 'l-1')).toBe(gone)
   })
 
   it.each([

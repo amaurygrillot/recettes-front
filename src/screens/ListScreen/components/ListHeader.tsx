@@ -5,16 +5,29 @@ import { formatRecipeCount } from '../../../lib/formatRecipeCount'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { Emoji } from '../../../components/Emoji/Emoji'
 import { Skeleton } from '../../../components/Skeleton/Skeleton'
+import { ownRowOf, type Beside, type OwnRow } from '../ownRow'
 
 /** The photo of the list as a banner: absent (the plain header), on its way (a placeholder), or ready. */
 export type Banner = { status: 'none' } | { status: 'loading' } | { status: 'ready'; url: string }
 
-/**
- * Past this many characters, a name does not fit between the way back and « ⋯ » on a phone: it takes a row
- * of its own under them, in a smaller size, so that the longest one stays within five lines (L4). Under
- * 360 px there is no room between them for any name, which takes that row whatever its length.
- */
+/** Past this many characters a name takes the smaller size on a phone (L4). */
 const LONG_NAME = 60
+
+const UNDER_ALWAYS = 'max-tablet:order-last max-tablet:basis-full'
+
+/** What takes the name's block under the two buttons, by what is beside it. */
+const OWN_ROW: Record<Beside, Record<OwnRow, string | false>> = {
+  menu: {
+    never: false,
+    narrow: 'max-phone-l:order-last max-phone-l:basis-full',
+    always: UNDER_ALWAYS,
+  },
+  button: {
+    never: false,
+    narrow: 'max-phone-m:order-last max-phone-m:basis-full',
+    always: UNDER_ALWAYS,
+  },
+}
 
 export interface ListHeaderProps {
   name: string
@@ -26,8 +39,10 @@ export interface ListHeaderProps {
    * button when it is laid on the photo, which it is told.
    */
   back: (onPhoto: boolean) => ReactNode
-  /** « ⋯ » at the right on a phone and a tablet. Beside the title on a desktop: the buttons. */
+  /** « ⋯ » at the right on a phone and a tablet. On a desktop the buttons, at the right of the way back. */
   actions: ReactNode
+  /** The action is a button with its word, not the round « ⋯ ». */
+  wideActions?: boolean | undefined
   /** For a page that starts on its title, or gives it the focus back. */
   titleRef?: RefObject<HTMLHeadingElement | null> | undefined
 }
@@ -46,7 +61,7 @@ function Title({ name, emoji, recipeCount, titleRef, small = false }: TitleProps
           ref={titleRef}
           tabIndex={-1}
           className={classNames(
-            'font-title [overflow-wrap:anywhere] text-ink-900 outline-none tablet:text-list-title desktop:text-list-title-lg',
+            'font-title [overflow-wrap:anywhere] hyphens-auto text-ink-900 outline-none tablet:text-list-title desktop:text-list-title-lg',
             small ? 'text-section-title' : 'text-page-title',
           )}
         >
@@ -60,28 +75,32 @@ function Title({ name, emoji, recipeCount, titleRef, small = false }: TitleProps
   )
 }
 
-/** Without a photo: one row on a phone and a tablet; the way back above the title on a desktop. */
-function PlainHeader({ back, actions, ...title }: Omit<ListHeaderProps, 'banner'>) {
+/**
+ * Without a photo: one row on a phone and a tablet, where a name that does not fit goes under the two others
+ * (under 360 px none fits); on a desktop the way back and the actions on one row, the title under them.
+ */
+function PlainHeader({ back, actions, wideActions, ...title }: Omit<ListHeaderProps, 'banner'>) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   if (desktop) {
     return (
-      <header className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
+      <header className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-3">
           {back(false)}
-          <Title {...title} />
+          {actions}
         </div>
-        {actions}
+        <Title {...title} />
       </header>
     )
   }
   const long = title.name.length > LONG_NAME
+  const beside = wideActions === true ? 'button' : 'menu'
   return (
     <header className="flex flex-wrap items-start gap-x-2.5 gap-y-3">
       {back(false)}
       <div
         className={classNames(
           'min-w-0 flex-1 max-phone:order-last max-phone:basis-full',
-          long && 'max-tablet:order-last max-tablet:basis-full',
+          OWN_ROW[beside][ownRowOf(title.name, beside)],
         )}
       >
         <Title {...title} small={long} />

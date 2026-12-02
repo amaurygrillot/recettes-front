@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { NavigationType, useLocation, useNavigate, useNavigationType } from 'react-router'
-import { SearchOverlay } from '../screens/SearchScreen/components/SearchOverlay/SearchOverlay'
 import { logger } from '../lib/logger'
-import { isSearchPage, paths, resultsPath } from './paths'
+import { isSearchPage, listSearchPath, paths, resultsPath } from './paths'
+import { SearchOverlay, type OverlayScope } from './recipeSearch/SearchOverlay/SearchOverlay'
 import { EMPTY_CRITERIA, type SearchCriteria } from './searchCriteria'
 import {
   SearchOverlayContext,
@@ -10,6 +10,7 @@ import {
   type SearchOverlayRequest,
 } from './useSearchOverlay'
 import { useSearchCriteria } from './useSearchCriteria'
+import { useSearchedList } from './useSearchedList'
 
 interface AskedSearch extends SearchOverlayRequest {
   locationKey: string
@@ -18,10 +19,11 @@ interface AskedSearch extends SearchOverlayRequest {
 }
 
 /**
- * Owns the search overlay and opens it on request. It is opened from « Mes recettes » for the member's own
- * recipes, from a results page on that page's search, and from anywhere else on an empty one. Validating leads to
- * the results: a new history entry from another page, a replacement of the entry of a results page (so « back » goes
- * to the page the search was opened from, not through every search).
+ * Owns the search overlay and opens it on request. It is opened from a list's page on that list, from « Mes
+ * recettes » for the member's own recipes, from a results page on that page's search, and from anywhere else (and
+ * from the « Rechercher » tab on a list) on an empty one. Validating leads to the results: a new history entry from
+ * another page; a replacement of the entry of a results page or of a list's page, which stays where it is (so
+ * « back » goes to the page the search was opened from, not through every search).
  */
 export function SearchOverlayProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
@@ -39,12 +41,16 @@ export function SearchOverlayProvider({ children }: { children: ReactNode }) {
     setRequest(tidied ? { ...request, locationKey } : undefined)
   }
 
-  const onSearchPage = isSearchPage(pathname)
+  const searched = useSearchedList(pathname)
+  const list = request?.library === true ? undefined : searched
   const mine = pathname === paths.myRecipes
+  const onSearchPage = isSearchPage(pathname)
+  let scope: OverlayScope = mine ? { kind: 'mine' } : { kind: 'all' }
+  if (list !== undefined) scope = { kind: 'list', name: list.name }
   // In « Mes recettes » a name in the address is ignored, as it is for the API.
-  const initial: SearchCriteria = onSearchPage
-    ? { ...addressed, author: mine ? '' : addressed.author }
-    : EMPTY_CRITERIA
+  let initial: SearchCriteria = EMPTY_CRITERIA
+  if (list !== undefined) initial = addressed
+  else if (onSearchPage) initial = { ...addressed, author: mine ? '' : addressed.author }
 
   const open: OpenSearch = (asked = {}) => {
     logger.debug('Opening the search', { focus: asked.focus ?? 'text' })
@@ -55,7 +61,11 @@ export function SearchOverlayProvider({ children }: { children: ReactNode }) {
   }
 
   function search(criteria: SearchCriteria): void {
-    void navigate(resultsPath(criteria, { mine }), { replace: onSearchPage })
+    if (list === undefined) {
+      void navigate(resultsPath(criteria, { mine }), { replace: onSearchPage })
+    } else {
+      void navigate(listSearchPath(list.id, criteria), { replace: true })
+    }
     setRequest(undefined)
   }
 
@@ -67,7 +77,7 @@ export function SearchOverlayProvider({ children }: { children: ReactNode }) {
           initial={initial}
           typed={request.typed ?? ''}
           focus={request.focus ?? 'text'}
-          mine={mine}
+          scope={scope}
           opener={request.opener}
           onSearch={search}
           onClose={() => {

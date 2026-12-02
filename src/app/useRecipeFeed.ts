@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { ApiFailure } from '../api/failure'
-import { useRecipeSearch, type RecipeSearchFilters } from '../api/recipes'
+import type { ListContentFilters } from '../api/listKeys'
+import { useListRecipes } from '../api/lists'
+import { useRecipeSearch, type RecipeSearchFilters, type useRecipePages } from '../api/recipes'
 import type { LoadMoreState } from '../components/LoadMore/LoadMore'
 import type { RecipeCardModel } from '../components/RecipeCard/RecipeCard'
 import { logger } from '../lib/logger'
@@ -23,7 +25,17 @@ export type RecipeFeed =
       lastBatch: number | undefined
       /** The criteria changed and the list shown is still the previous answer. */
       updating: boolean
+      /** Why the next page did not come, when it did not. */
+      moreFailure?: ApiFailure | undefined
     }
+
+/** The cards a feed shows: none when nothing was found, unknown while it loads or after it failed. */
+export function shownRecipes(feed: RecipeFeed): readonly RecipeCardModel[] | undefined {
+  if (feed.status === 'ready') return feed.recipes
+  return feed.status === 'empty' ? NONE : undefined
+}
+
+const NONE: readonly RecipeCardModel[] = []
 
 /**
  * A list of recipes, a page of 20 at a time, newest first unless the filters say otherwise (home,
@@ -41,7 +53,28 @@ export function useRecipeFeed(filters: RecipeSearchFilters, { enabled = true } =
     },
     enabled,
   )
+  return useFeedOf(query)
+}
+
+/** The same, for the recipes of one of the member's lists, the latest added first unless asked otherwise. */
+export function useListFeed(
+  listId: string,
+  filters: ListContentFilters,
+  { enabled = true } = {},
+): RecipeFeed {
+  const query = useListRecipes(
+    listId,
+    { sortBy: 'ADDED_AT', direction: 'DESC', ...filters, size: FEED_PAGE_SIZE },
+    enabled,
+  )
+  return useFeedOf(query)
+}
+
+/** The pages of an answer as a feed. */
+function useFeedOf(query: ReturnType<typeof useRecipePages>): RecipeFeed {
   const [lastBatch, setLastBatch] = useState<number | undefined>()
+  // « Voir plus » was pressed while the pages shown were on their way again: the next one waits for them.
+  const [waiting, setWaiting] = useState(false)
   const { data } = query
   const updating = query.isPlaceholderData
 
@@ -69,8 +102,18 @@ export function useRecipeFeed(filters: RecipeSearchFilters, { enabled = true } =
   async function loadMore() {
     logger.debug('Loading more recipes', { loaded: recipes.length })
     setLastBatch(undefined)
+    // Pages already shown may be on their way again (a recipe left a list): the next one is counted after them.
+    if (query.isFetching) {
+      setWaiting(true)
+      await query.refetch({ cancelRefetch: false })
+      setWaiting(false)
+    }
+    const shown = data?.pages.length ?? 0
     const result = await query.fetchNextPage()
-    if (result.isSuccess) setLastBatch(result.data.pages.at(-1)?.content?.length)
+    // Reading again may have left nothing more to ask for: then nothing was added.
+    if (result.isSuccess && result.data.pages.length > shown) {
+      setLastBatch(result.data.pages.at(-1)?.content?.length)
+    }
   }
 
   const loadMoreFailure = query.isFetchNextPageError ? query.error.failure : undefined
@@ -81,7 +124,7 @@ export function useRecipeFeed(filters: RecipeSearchFilters, { enabled = true } =
       message: nextPageFailureText(loadMoreFailure),
       retry: () => void loadMore(),
     }
-  } else if (query.isFetchingNextPage) {
+  } else if (waiting || query.isFetchingNextPage) {
     const remaining = total - recipes.length
     more = {
       status: 'loading',
@@ -91,5 +134,13 @@ export function useRecipeFeed(filters: RecipeSearchFilters, { enabled = true } =
     more = { status: 'available', load: () => void loadMore() }
   }
 
-  return { status: 'ready', recipes, total, more, lastBatch, updating }
+  return {
+    status: 'ready',
+    recipes,
+    total,
+    more,
+    lastBatch,
+    updating,
+    moreFailure: loadMoreFailure,
+  }
 }

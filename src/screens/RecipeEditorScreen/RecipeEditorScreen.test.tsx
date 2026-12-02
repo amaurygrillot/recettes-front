@@ -6,6 +6,7 @@ import { sessionStore } from '../../api/sessionStore'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import { problemResponse } from '../../test/problem'
+import { readAgain } from '../../test/readAgain'
 import { server } from '../../test/server'
 import {
   API,
@@ -137,6 +138,21 @@ describe('RecipeEditorScreen', () => {
       expect(screen.getByRole('textbox', { name: /^le petit conseil/ })).toHaveTextContent(
         'Prépare la pâte la veille.',
       )
+    })
+
+    it('keeps the form, and what was typed, when nothing can be read again', async () => {
+      useEditorBackend()
+      const user = userEvent.setup()
+      const { client, unmount } = renderEditor('/recettes/r-1/modifier')
+      await findForm()
+      await user.type(screen.getByLabelText('Titre'), ' du dimanche')
+      server.use(http.get(`${API}/*`, () => HttpResponse.error()))
+
+      await readAgain(client)
+
+      expect(screen.getByLabelText('Titre')).toHaveValue('Tarte fine aux pommes du dimanche')
+      // Leaving writes the draft of what was typed: before the storage is emptied, not after.
+      unmount()
     })
 
     it('does not start a draft by only being opened', async () => {

@@ -39,8 +39,9 @@ export function AppShell() {
       ? phoneNavigation(session, {
           label: navigation.search,
           icon: 'search',
+          // The tab searches everybody's recipes, also from a list, whose own fields search the list.
           onSelect: () => {
-            openSearch()
+            openSearch({ library: true })
           },
           current: pathname === paths.search,
         })

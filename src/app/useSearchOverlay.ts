@@ -5,6 +5,8 @@ export interface SearchOverlayRequest {
   focus?: 'text' | 'filters'
   /** A printable key typed on a field that is not the search's own: it is written at the end of the text. */
   typed?: string
+  /** The whole library, whatever page asks: the « Rechercher » tab of a phone. */
+  library?: boolean
 }
 
 export type OpenSearch = (request?: SearchOverlayRequest) => void

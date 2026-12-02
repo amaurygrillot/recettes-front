@@ -3,7 +3,9 @@ import {
   activeFilterCount,
   criteriaFromParams,
   criteriaToParams,
+  emptyCriteria,
   EMPTY_CRITERIA,
+  LIST_SORTS,
   isNarrowed,
   MAX_INGREDIENT_FILTERS,
   MAX_QUERY_LENGTH,
@@ -147,4 +149,31 @@ describe('activeFilterCount and isNarrowed', () => {
     expect(activeFilterCount(spaces)).toBe(0)
     expect(isNarrowed(spaces)).toBe(false)
   })
+})
+
+describe('the orders of a list', () => {
+  const inList = (query: string) => criteriaFromParams(new URLSearchParams(query), LIST_SORTS)
+
+  it('starts with the latest added, which its address does not say', () => {
+    expect(inList('').sort).toBe('added-recent')
+    expect(criteriaToParams(emptyCriteria(LIST_SORTS), LIST_SORTS).toString()).toBe('')
+  })
+
+  it.each([
+    ['ajoutees-en-premier', 'added-first'],
+    ['recentes', 'recent'],
+    ['titre-az', 'title-asc'],
+  ] as const)('reads « %s » as %s and writes it back', (parameter, sort) => {
+    expect(inList(`tri=${parameter}`).sort).toBe(sort)
+    expect(criteriaToParams({ ...emptyCriteria(LIST_SORTS), sort }, LIST_SORTS).toString()).toBe(
+      `tri=${parameter}`,
+    )
+  })
+
+  it.each(['ajoutees-recemment', 'ajoutees-en-premier'])(
+    'does not exist outside a list: « %s » is the default order there',
+    (parameter) => {
+      expect(from(`tri=${parameter}`).sort).toBe('recent')
+    },
+  )
 })

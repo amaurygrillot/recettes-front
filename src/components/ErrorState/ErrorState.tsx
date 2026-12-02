@@ -20,7 +20,7 @@ export interface ErrorStateProps {
   /** Instead of the badge: the Mascot, for a failure that is nobody's fault (no connection). */
   illustration?: ReactNode
   /** `solid` is a card with its shadow; `dashed` the quieter frame of the empty states, as the lists draw it. */
-  outline?: 'solid' | 'dashed'
+  outline?: 'solid' | 'dashed' | undefined
 }
 
 const OUTLINES = {

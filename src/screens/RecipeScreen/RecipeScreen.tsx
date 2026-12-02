@@ -1,3 +1,4 @@
+import { blockingFailure } from '../../api/blockingFailure'
 import { useParams } from 'react-router'
 import { useRecipe } from '../../api/recipes'
 import { useCreateButtonMode } from '../../app/createButtonMode'
@@ -28,25 +29,26 @@ export function RecipeScreen() {
     <IconButton label={strings.back} icon="chevron-left" variant="round" onClick={goBack} />
   )
 
-  if (recipe.isPending) {
-    return (
-      <main className="mx-auto max-w-160 py-4 desktop:max-w-none desktop:py-8">
-        <div className="mb-4">{backButton}</div>
-        <RecipeSkeleton />
-      </main>
-    )
-  }
-
-  if (recipe.isError) {
+  const failure = blockingFailure(recipe)
+  if (failure !== undefined) {
     return (
       <main className="mx-auto flex max-w-140 flex-col gap-4 py-4 desktop:py-8">
         {backButton}
         <RecipeProblem
-          failure={recipe.error.failure}
+          failure={failure}
           retry={() => {
             void recipe.refetch()
           }}
         />
+      </main>
+    )
+  }
+
+  if (recipe.data === undefined) {
+    return (
+      <main className="mx-auto max-w-160 py-4 desktop:max-w-none desktop:py-8">
+        <div className="mb-4">{backButton}</div>
+        <RecipeSkeleton />
       </main>
     )
   }

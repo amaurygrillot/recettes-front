@@ -10,6 +10,7 @@ import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilit
 import { fakeToken } from '../../test/fakeToken'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import { problemResponse } from '../../test/problem'
+import { readAgain } from '../../test/readAgain'
 import { renderRoutes } from '../../test/renderRoutes'
 import { server } from '../../test/server'
 import { RecipeScreen } from './RecipeScreen'
@@ -122,6 +123,20 @@ describe('RecipeScreen', () => {
       expect(screen.getByText('Hugo')).toBeVisible()
       expect(screen.getByText(/ajoutée le 12 octobre 2026/)).toBeVisible()
       expect(screen.getByText('modifiée le 18 octobre 2026')).toBeVisible()
+    })
+
+    it('stays on the screen when it cannot be read again', async () => {
+      serveRecipe()
+      const { client } = renderRecipe()
+      const title = await screen.findByRole('heading', {
+        level: 1,
+        name: 'Tarte fine aux pommes',
+      })
+      server.use(http.get(recipeUrl, () => HttpResponse.error()))
+
+      await readAgain(client)
+
+      expect(title).toBeVisible()
     })
 
     it('shows the introduction', async () => {

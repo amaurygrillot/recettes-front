@@ -2,52 +2,23 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { Outlet, useLocation } from 'react-router'
 import { API_BASE_URL } from '../../api/apiConfig'
-import { wantsTitleFocus } from '../../app/focusTitle'
 import {
   MEMBER,
   problemConflict,
   signInAsMember,
   useListsBackend,
 } from '../../app/listsBackend.testkit'
-import { RootLayout } from '../../app/RootLayout'
 import { memberKey } from '../../lib/memberStorage'
 import { aList } from '../../test/fakeLists'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import { problemResponse } from '../../test/problem'
-import { renderRoutes } from '../../test/renderRoutes'
 import { server } from '../../test/server'
-import { ListScreen } from './ListScreen'
+import { renderList } from './list.testkit'
 
 const url = (path: string) => `${API_BASE_URL}${path}`
 const NOEL = aList({ id: 'l-noel', name: 'Noël', emoji: '🎄', recipeCount: 12 })
 const MAMIE = aList({ id: 'l-mamie', name: 'Recettes de mamie', emoji: '👵', recipeCount: 1 })
-
-function MesListes() {
-  return <p>Page Mes listes{wantsTitleFocus(useLocation().state) ? ', sur son titre' : ''}</p>
-}
-
-function renderList(path = '/mes-listes/l-noel') {
-  return renderRoutes(
-    [
-      {
-        element: <RootLayout />,
-        children: [
-          {
-            element: <Outlet />,
-            children: [
-              { path: '/mes-listes/:id', element: <ListScreen /> },
-              { path: '/mes-listes', element: <MesListes /> },
-              { path: '/', element: <p>Page d’accueil</p> },
-            ],
-          },
-        ],
-      },
-    ],
-    path,
-  )
-}
 
 beforeEach(() => {
   installMatchMedia(390)
@@ -170,7 +141,7 @@ describe('ListScreen: the header', () => {
 describe('ListScreen: its states', () => {
   it('says the list is gone when it does not exist or is not the member’s, with a way to Mes listes and no menu', async () => {
     useListsBackend([])
-    renderList('/mes-listes/l-inconnue')
+    const { createButton } = renderList('/mes-listes/l-inconnue')
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Cette liste n’existe plus' }),
@@ -183,6 +154,7 @@ describe('ListScreen: its states', () => {
       '/mes-listes',
     )
     expect(screen.queryByRole('button', { name: 'Actions sur la liste' })).not.toBeInTheDocument()
+    expect(createButton.mode).toBe('hidden')
   })
 
   it('says there is no connection and tries again', async () => {
@@ -201,12 +173,13 @@ describe('ListScreen: its states', () => {
 
   it('says it is the server’s trouble, and that the list is not lost', async () => {
     server.use(http.get(url('/lists/l-noel'), () => problemResponse(500)))
-    renderList()
+    const { createButton } = renderList()
 
     expect(
       await screen.findByRole('heading', { name: 'Impossible de charger la liste' }),
     ).toBeVisible()
     expect(screen.getByText(/Ta liste n’a pas disparu/)).toBeVisible()
+    expect(createButton.mode).toBe('hidden')
   })
 
   it('keeps the list and the form open on it when reading it again fails', async () => {
@@ -234,9 +207,10 @@ describe('ListScreen: its states', () => {
         return HttpResponse.json(NOEL)
       }),
     )
-    renderList()
+    const { createButton } = renderList()
 
     expect(await screen.findByText('Chargement de la liste…')).toBeInTheDocument()
+    expect(createButton.mode).toBe('hidden')
   })
 
   it('asks to log in again when the token is refused', async () => {

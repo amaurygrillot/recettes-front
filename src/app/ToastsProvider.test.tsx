@@ -1,6 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sessionStore } from '../api/sessionStore'
+import { fakeToken } from '../test/fakeToken'
 import { ToastsProvider } from './ToastsProvider'
 import { useToasts } from './useToasts'
 
@@ -28,6 +30,20 @@ function Trigger({ retry }: { retry?: () => void }) {
   )
 }
 
+function Teller() {
+  const toasts = useToasts()
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        toasts.info('Cette liste n’existe plus.')
+      }}
+    >
+      prévenir
+    </button>
+  )
+}
+
 function Remover({ undo }: { undo: () => void }) {
   const toasts = useToasts()
   return (
@@ -40,6 +56,52 @@ function Remover({ undo }: { undo: () => void }) {
       retirer
     </button>
   )
+}
+
+/** Two removals that replace one another, as the list's « Retirée de … ». */
+function Removals() {
+  const toasts = useToasts()
+  const remove = (recipe: string) => {
+    toasts.success(`Retirée : ${recipe}.`, {
+      action: { label: 'Annuler', run: () => undefined },
+      replaces: 'removal',
+    })
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          remove('tarte')
+        }}
+      >
+        retirer la tarte
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          remove('bûche')
+        }}
+      >
+        retirer la bûche
+      </button>
+    </>
+  )
+}
+
+function renderRemovals() {
+  render(
+    <ToastsProvider>
+      <Removals />
+    </ToastsProvider>,
+  )
+  return userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+}
+
+const later = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
 }
 
 function renderTrigger(retry?: () => void) {
@@ -72,6 +134,21 @@ describe('ToastsProvider', () => {
     act(() => {
       vi.advanceTimersByTime(200)
     })
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('says what is only worth knowing, and takes it away by itself too', async () => {
+    render(
+      <ToastsProvider>
+        <Teller />
+      </ToastsProvider>,
+    )
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+
+    await user.click(screen.getByRole('button', { name: 'prévenir' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Cette liste n’existe plus.')
+    later(4100)
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
@@ -136,6 +213,79 @@ describe('ToastsProvider', () => {
 
     expect(undo).toHaveBeenCalledOnce()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('shows only the latest of notifications that replace one another', async () => {
+    const user = renderRemovals()
+
+    await user.click(screen.getByRole('button', { name: 'retirer la tarte' }))
+    await user.click(screen.getByRole('button', { name: 'retirer la bûche' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('Retirée : bûche.')
+    expect(screen.queryByText('Retirée : tarte.')).not.toBeInTheDocument()
+  })
+
+  it('keeps a success that can be taken back while the pointer is on it, then four seconds more', async () => {
+    const user = renderRemovals()
+    await user.click(screen.getByRole('button', { name: 'retirer la tarte' }))
+
+    await user.hover(screen.getByRole('status'))
+    later(10_000)
+    expect(screen.getByRole('status')).toBeVisible()
+    await user.unhover(screen.getByRole('status'))
+    later(3900)
+    expect(screen.getByRole('status')).toBeVisible()
+    later(200)
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('keeps it while one of its buttons has the focus', async () => {
+    const user = renderRemovals()
+    await user.click(screen.getByRole('button', { name: 'retirer la tarte' }))
+
+    act(() => {
+      screen.getByRole('button', { name: 'Annuler' }).focus()
+    })
+    later(10_000)
+    expect(screen.getByRole('status')).toBeVisible()
+    act(() => {
+      screen.getByRole('button', { name: 'retirer la tarte' }).focus()
+    })
+    later(4100)
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [
+      'signs out',
+      () => {
+        sessionStore.signOut()
+      },
+    ],
+    ['gives way to another', () => sessionStore.signIn(fakeToken({ userId: 'u-2' }))],
+  ])('takes every notification away when the member %s', async (_name, change) => {
+    sessionStore.signIn(fakeToken({ userId: 'u-1' }))
+    const user = renderTrigger()
+    await user.click(screen.getByRole('button', { name: 'échouer' }))
+
+    act(() => {
+      change()
+    })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps what it shows to a visitor who signs in', async () => {
+    const user = renderTrigger()
+    await user.click(screen.getByRole('button', { name: 'échouer' }))
+
+    act(() => {
+      sessionStore.signIn(fakeToken({ userId: 'u-1' }))
+    })
+
+    expect(screen.getByRole('alert')).toBeVisible()
   })
 
   it('has its own named region, always on the page', () => {
