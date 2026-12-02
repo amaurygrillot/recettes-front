@@ -174,6 +174,9 @@ export interface ListEntry {
   recipeId: string
 }
 
+/** How many recipes a list holds at most. */
+export const LIST_RECIPES_MAX = 200
+
 /**
  * Puts a recipe in a list; asking again changes nothing. A list of 200 recipes refuses another with a
  * `409` (`recipe-list-full`), a recipe that was deleted answers `404`.
@@ -264,6 +267,88 @@ export function useRemoveRecipeFromList() {
       })
     },
   })
+}
+
+/** Changes one row of « Ajouter à une liste »; nothing happens while the rows are not there. */
+function changeRow(
+  queryClient: QueryClient,
+  { listId, recipeId }: ListEntry,
+  change: (row: RecipeList) => RecipeList,
+): void {
+  queryClient.setQueryData<RecipeList[]>(listKeys.containing(recipeId), (rows) =>
+    rows?.map((row) => (row.id === listId ? change(row) : row)),
+  )
+}
+
+/** A list just made, put among the rows where the server will sort it, without the recipe yet. */
+export function addListRow(queryClient: QueryClient, recipeId: string, list: RecipeList): void {
+  queryClient.setQueryData<RecipeList[]>(listKeys.containing(recipeId), (rows) =>
+    rows === undefined
+      ? rows
+      : [...rows.filter((row) => row.id !== list.id), { ...list, containsRecipe: false }].sort(
+          (one, other) => one.name.localeCompare(other.name, 'fr'),
+        ),
+  )
+}
+
+/** A list another screen filled up: its row says so. */
+export function markListFull(queryClient: QueryClient, entry: ListEntry): void {
+  changeRow(queryClient, entry, (row) => ({ ...row, recipeCount: LIST_RECIPES_MAX }))
+}
+
+/** A list that is gone leaves the rows. */
+export function dropListRow(queryClient: QueryClient, { listId, recipeId }: ListEntry): void {
+  queryClient.setQueryData<RecipeList[]>(listKeys.containing(recipeId), (rows) =>
+    rows?.filter((row) => row.id !== listId),
+  )
+}
+
+/**
+ * « Ajouter à une liste »: puts the recipe in a list (`holds`) or takes it out, and writes the answer into
+ * the rows. While the sheet is open the pages under it are only marked stale, so that a card never leaves
+ * under it: `settleListChanges` reads them again when it closes. An answer that comes after is read at once.
+ */
+export function useRecipeListToggle(recipeId: string, sheetOpen: () => boolean) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ listId, holds }: { listId: string; holds: boolean }) => {
+      const options = { params: { path: { id: listId, recipeId } } }
+      return unwrapEmpty(
+        holds
+          ? api.PUT('/lists/{id}/recipes/{recipeId}', options)
+          : api.DELETE('/lists/{id}/recipes/{recipeId}', options),
+      )
+    },
+    // A read of the rows on its way could answer without this change, after it was written.
+    onMutate: () => queryClient.cancelQueries({ queryKey: listKeys.containing(recipeId) }),
+    onSuccess: async (_nothing, { listId, holds }) => {
+      logger.info(holds ? 'A recipe was added to a list' : 'A recipe was removed from a list')
+      await queryClient.invalidateQueries({
+        queryKey: listKeys.all,
+        refetchType: sheetOpen() ? 'none' : 'active',
+      })
+      changeRow(queryClient, { listId, recipeId }, (row) =>
+        row.containsRecipe === holds
+          ? row
+          : { ...row, containsRecipe: holds, recipeCount: row.recipeCount + (holds ? 1 : -1) },
+      )
+    },
+    onError: (error) => {
+      refreshAfterRefusal(queryClient, error)
+    },
+  })
+}
+
+/**
+ * The sheet has closed: what it took out of a list leaves what is on the page at once, and everything about
+ * the lists is read again.
+ */
+export function settleListChanges(queryClient: QueryClient, removed: readonly ListEntry[]): void {
+  removed.forEach((entry) => {
+    const countedAt = queryClient.getQueryState(listKeys.detail(entry.listId))?.dataUpdatedAt
+    takeOutOfCache(queryClient, entry, countedAt)
+  })
+  invalidateLists(queryClient)
 }
 
 export interface ListCoverUpload {

@@ -59,11 +59,19 @@ export function useRecipeSearch(filters: Omit<RecipeSearchFilters, 'listId'>, en
   return useRecipePages(recipeKeys.search(filters), filters, enabled)
 }
 
-export function useRecipe(id: string) {
+export function useRecipe(id: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: recipeKeys.detail(id),
     queryFn: ({ signal }) => unwrap(api.GET('/recipes/{id}', { params: { path: { id } }, signal })),
   })
+}
+
+/** A recipe that turned out to be gone: whatever still shows it is read again. */
+export function rereadGoneRecipe(queryClient: QueryClient, id: string): void {
+  void queryClient.invalidateQueries({ queryKey: recipeKeys.detail(id) })
+  void queryClient.invalidateQueries({ queryKey: recipeKeys.searches })
+  void queryClient.invalidateQueries({ queryKey: listKeys.all })
 }
 
 /**

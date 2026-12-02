@@ -68,6 +68,12 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** The failure of a request, or the error itself when it is not one. */
+export function requestFailureOf(error: unknown): ApiFailure {
+  if (error instanceof ApiRequestError) return error.failure
+  throw error
+}
+
 /** Whether asking again later can succeed, as opposed to a request that will keep being refused. */
 export function isTransient(failure: ApiFailure): boolean {
   return (
