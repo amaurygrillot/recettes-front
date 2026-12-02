@@ -8,6 +8,7 @@ import { LoadMore } from '../../../components/LoadMore/LoadMore'
 import { RecipeCard, type RecipeCardModel } from '../../../components/RecipeCard/RecipeCard'
 import type { MascotSize } from '../../../components/Mascot/Mascot'
 import { RecipeCardSkeletons } from '../../../components/RecipeCard/RecipeCardSkeletons'
+import { ListableRecipeCard } from '../../addToList/ListableRecipeCard'
 import { failureIllustration } from '../../failureIllustration'
 import { feedFailureText } from '../../failureMessage'
 import type { RecipeFeed } from '../../useRecipeFeed'
@@ -75,7 +76,7 @@ export function SearchResults({
             {feed.recipes.map((recipe) => (
               <li key={recipe.id}>
                 {below === undefined ? (
-                  <RecipeCard recipe={recipe} />
+                  <ListableRecipeCard recipe={recipe} />
                 ) : (
                   <div className="flex h-full flex-col gap-2.5">
                     <div className="flex-1">

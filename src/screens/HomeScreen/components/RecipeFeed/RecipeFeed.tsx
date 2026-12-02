@@ -10,7 +10,7 @@ import { FeedGrid } from '../../../../components/FeedGrid/FeedGrid'
 import { LinkButton } from '../../../../components/LinkButton/LinkButton'
 import { LoadingRegion } from '../../../../components/LoadingRegion/LoadingRegion'
 import { LoadMore } from '../../../../components/LoadMore/LoadMore'
-import { RecipeCard } from '../../../../components/RecipeCard/RecipeCard'
+import { ListableRecipeCard } from '../../../../app/addToList/ListableRecipeCard'
 import { RecipeCardSkeletons } from '../../../../components/RecipeCard/RecipeCardSkeletons'
 import { strings } from '../../strings'
 
@@ -83,7 +83,7 @@ export function RecipeFeed({ feed, mayCreate }: RecipeFeedProps) {
           <FeedGrid>
             {feed.recipes.map((recipe) => (
               <li key={recipe.id}>
-                <RecipeCard recipe={recipe} />
+                <ListableRecipeCard recipe={recipe} />
               </li>
             ))}
           </FeedGrid>

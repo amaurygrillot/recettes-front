@@ -123,7 +123,17 @@ export function useListsBackend(initial: RecipeList[]): ListsBackend {
       }
       return new HttpResponse(null, { status: 204 })
     }),
-    http.get(url('/lists'), () => HttpResponse.json(byName())),
+    // With `containing`, each list says whether it holds that recipe.
+    http.get(url('/lists'), ({ request }) => {
+      const recipeId = new URL(request.url).searchParams.get('containing')
+      if (recipeId === null) return HttpResponse.json(byName())
+      return HttpResponse.json(
+        byName().map((list) => ({
+          ...list,
+          containsRecipe: contentOf(list).some(({ id }) => id === recipeId),
+        })),
+      )
+    }),
     http.get(url('/lists/:id'), ({ params }) => {
       const list = find(params.id)
       return list === undefined ? problemResponse(404) : HttpResponse.json(list)

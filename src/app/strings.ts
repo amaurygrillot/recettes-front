@@ -32,6 +32,8 @@ export const strings = {
       'list-form':
         'Ta liste est gardée. Reconnecte-toi pour continuer : tu reviendras ici, avec le nom et l’émoji tels quels.',
       lists: 'Reconnecte-toi pour continuer : tu reviendras sur Mes listes.',
+      'add-to-list':
+        'Reconnecte-toi pour continuer : tu reviendras sur la recette. La case que tu venais de toucher n’a pas été enregistrée.',
     },
     reconnect: 'Se reconnecter',
   },

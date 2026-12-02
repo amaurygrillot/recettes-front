@@ -1,0 +1,316 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
+import { addListRow, useListsContaining, type ListEntry, type RecipeList } from '../../api/lists'
+import { useRecipe } from '../../api/recipes'
+import { useSession } from '../../api/session'
+import { BottomSheet } from '../../components/BottomSheet/BottomSheet'
+import { Button } from '../../components/Button/Button'
+import { EmptyState } from '../../components/EmptyState/EmptyState'
+import { ErrorState } from '../../components/ErrorState/ErrorState'
+import { ListFormActions } from '../../components/ListForm/ListForm'
+import { LoadingRegion } from '../../components/LoadingRegion/LoadingRegion'
+import { Mascot } from '../../components/Mascot/Mascot'
+import { Skeleton } from '../../components/Skeleton/Skeleton'
+import { PHONE_QUERY } from '../../lib/breakpoints'
+import { logger } from '../../lib/logger'
+import { useMediaQuery } from '../../lib/useMediaQuery'
+import { failureIllustration } from '../failureIllustration'
+import { DEFAULT_LIST_EMOJI } from '../ListFormDialog/ListFormDialog'
+import { useListForm } from '../ListFormDialog/useListForm'
+import { useListFormBody } from '../ListFormDialog/useListFormBody'
+import { listsWords, MAX_LISTS } from '../listsWords'
+import { useMember } from '../useMember'
+import { useSessionNotice } from '../useSessionNotice'
+import { ListRows, SheetNote } from './ListRows'
+import { saveSheetResume, type SheetResume } from './sheetResume'
+import { strings } from './strings'
+import { useListRows } from './useListRows'
+
+export interface AddToListSheetProps {
+  recipeId: string
+  /** The recipe's title; read from the API when the sheet opens without its card or page. */
+  title: string | undefined
+  /** What a lost session kept: the sheet reopens as it was. */
+  resume: SheetResume | undefined
+  sheetOpen: () => boolean
+  /** Where the focus goes as it closes. */
+  closingFocus: () => HTMLElement | null
+  onChange: (entry: ListEntry, holds: boolean) => void
+  /** « Terminé », the cross, Escape or the veil: everything is saved already. */
+  onClose: (recipeTitle: string) => void
+  onRecipeGone: () => void
+}
+
+const SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e', 'f'] as const
+
+function RowSkeletons() {
+  return (
+    <div className="flex flex-col gap-3 pt-2">
+      {SKELETON_ROWS.map((row) => (
+        <Skeleton key={row} className="h-15 w-full rounded-m" />
+      ))}
+    </div>
+  )
+}
+
+const NEW_LIST = { name: '', emoji: DEFAULT_LIST_EMOJI }
+
+/**
+ * « Ajouter à une liste »: the member's lists as boxes, ticked where the recipe is, each change sent at
+ * once; « Nouvelle liste » takes the place of the boxes in the same sheet (never two sheets) and files the
+ * recipe in what it makes. If the session ends while it is open, what reopens it is kept for the member.
+ */
+export function AddToListSheet({
+  recipeId,
+  title,
+  resume,
+  sheetOpen,
+  closingFocus,
+  onChange,
+  onClose,
+  onRecipeGone,
+}: AddToListSheetProps) {
+  const queryClient = useQueryClient()
+  const location = useLocation()
+  const recipe = useRecipe(recipeId, title === undefined)
+  const recipeTitle = title ?? recipe.data?.title ?? ''
+  const lists = useListsContaining(recipeId)
+  const rows = useListRows(recipeId, { sheetOpen, onChange, onRecipeGone })
+  const [view, setView] = useState<'rows' | 'form'>(resume?.form === undefined ? 'rows' : 'form')
+  const formId = useId()
+  const nameRef = useRef<HTMLInputElement>(null)
+  const newListRef = useRef<HTMLButtonElement>(null)
+  const rowInputs = useRef(new Map<string, HTMLInputElement>())
+  /** What gets the focus once the sheet shows it. */
+  const focusNext = useRef<'name' | 'new-list' | { row: string } | undefined>(undefined)
+  const sideBySide = useMediaQuery(PHONE_QUERY)
+  const form = useListForm({
+    edited: undefined,
+    initial: resume?.form ?? NEW_LIST,
+    onSaved: (list) => void file(list),
+    nameRef,
+  })
+  const { picking, body } = useListFormBody({
+    form,
+    formId,
+    nameRef,
+    note: (
+      <div className="flex flex-col gap-1 text-detail text-ink-800">
+        <p>{strings.willAdd}</p>
+        <p>{strings.photoLater}</p>
+      </div>
+    ),
+  })
+
+  const gone =
+    lists.error?.failure.kind === 'not-found' || recipe.error?.failure.kind === 'not-found'
+  useEffect(() => {
+    if (gone) onRecipeGone()
+  }, [gone, onRecipeGone])
+
+  // What the session dialog says is kept: the form's values, or the sheet to come back to.
+  const keptBoxes = rows.refused ? 'add-to-list' : undefined
+  useSessionNotice(view === 'form' ? 'list-form' : keptBoxes)
+  const session = useSession()
+  const member = useMember()
+  const { name, emoji } = form
+  const { refused } = rows
+  useEffect(() => {
+    if (session.status !== 'expired' || member === undefined) return
+    logger.info('What reopens « Ajouter à une liste » is kept: the session expired')
+    saveSheetResume(member.userId, {
+      path: `${location.pathname}${location.search}`,
+      recipeId,
+      title: recipeTitle,
+      refused,
+      ...(view === 'form' ? { form: { name, emoji } } : {}),
+    })
+  }, [session.status, member, location, recipeId, recipeTitle, refused, view, name, emoji])
+
+  useEffect(() => {
+    const next = focusNext.current
+    if (next === undefined) return
+    let target: HTMLElement | null | undefined
+    if (next === 'name') target = nameRef.current
+    else if (next === 'new-list') target = newListRef.current
+    else target = rowInputs.current.get(next.row)
+    if (target === null || target === undefined) return
+    focusNext.current = undefined
+    target.focus()
+    target.scrollIntoView({ block: 'nearest' })
+  })
+
+  const rowRef = useCallback(
+    (listId: string) => (input: HTMLInputElement | null) => {
+      if (input === null) return undefined
+      rowInputs.current.set(listId, input)
+      return () => {
+        rowInputs.current.delete(listId)
+      }
+    },
+    [],
+  )
+
+  function openForm() {
+    form.reset(NEW_LIST)
+    focusNext.current = 'name'
+    setView('form')
+  }
+
+  function backToRows() {
+    focusNext.current = 'new-list'
+    setView('rows')
+  }
+
+  /** The list just made takes its place among the rows, with the recipe in it. */
+  async function file(list: RecipeList) {
+    addListRow(queryClient, recipeId, list)
+    focusNext.current = { row: list.id }
+    setView('rows')
+    const filed = await rows.change({ ...list, containsRecipe: false }, true, {
+      done: strings.created(list.name),
+      failed: strings.createdEmpty(list.name),
+    })
+    if (filed) rows.setMessage(strings.created(list.name))
+  }
+
+  function toggle(list: RecipeList) {
+    const holds = list.containsRecipe !== true
+    void rows.change(list, holds, {
+      done: holds ? strings.added(recipeTitle, list.name) : strings.removed(recipeTitle, list.name),
+      failed: holds ? strings.addFailed(list.name) : strings.removeFailed(list.name),
+    })
+  }
+
+  const data = lists.data
+  const limitReached = data !== undefined && data.length >= MAX_LISTS
+
+  function listsBody() {
+    if (data === undefined) {
+      if (lists.error === null) {
+        return (
+          <LoadingRegion label={listsWords.loading}>
+            <RowSkeletons />
+          </LoadingRegion>
+        )
+      }
+      const { failure } = lists.error
+      const words =
+        failure.kind === 'network' ? listsWords.failure.network : listsWords.failure.other
+      return (
+        <ErrorState
+          size="compact"
+          outline="dashed"
+          title={words.title}
+          description={words.description}
+          illustration={failureIllustration(failure, 'large')}
+        >
+          <Button icon="refresh" fullWidth onClick={() => void lists.refetch()}>
+            {listsWords.failure.retry}
+          </Button>
+        </ErrorState>
+      )
+    }
+    if (data.length === 0) {
+      return (
+        <EmptyState
+          size="compact"
+          illustration={<Mascot mood="happy" size="large" />}
+          title={strings.none.title}
+          description={strings.none.description}
+        >
+          <Button ref={newListRef} icon="plus" fullWidth onClick={openForm}>
+            {strings.newList}
+          </Button>
+        </EmptyState>
+      )
+    }
+    return (
+      <div className="flex flex-col gap-2 pt-1">
+        {rows.message !== undefined && <SheetNote>{rows.message}</SheetNote>}
+        {limitReached && <SheetNote>{listsWords.limit}</SheetNote>}
+        <ListRows
+          lists={data}
+          pending={rows.pending}
+          errors={rows.errors}
+          onToggle={toggle}
+          rowRef={rowRef}
+        />
+      </div>
+    )
+  }
+
+  /** « Nouvelle liste » and « Terminé »; one above the other on the narrowest phones, « Terminé » first. */
+  function listsActions() {
+    if (data === undefined || data.length === 0) return undefined
+    const create = !limitReached && (
+      <div key="new" className="flex flex-col phone:grow-7">
+        <Button ref={newListRef} variant="secondary" icon="plus" fullWidth onClick={openForm}>
+          {strings.newList}
+        </Button>
+      </div>
+    )
+    const done = (
+      <div key="done" className="flex flex-col phone:grow-5">
+        <Button
+          fullWidth
+          onClick={() => {
+            onClose(recipeTitle)
+          }}
+        >
+          {strings.done}
+        </Button>
+      </div>
+    )
+    return (
+      <div className="flex w-full flex-col gap-2.5 phone:flex-row phone:gap-3">
+        {sideBySide ? [create, done] : [done, create]}
+      </div>
+    )
+  }
+
+  function formActions() {
+    // Fifty lists reached meanwhile: the way back is the only way.
+    if (picking !== undefined || form.outcome !== 'ask') return undefined
+    return (
+      <ListFormActions
+        formId={formId}
+        mode="create"
+        busy={form.busy}
+        outcome="ask"
+        submitText={strings.createAndAdd}
+        onCancel={backToRows}
+        onSeeLists={backToRows}
+      />
+    )
+  }
+
+  const inForm = view === 'form'
+  return (
+    <BottomSheet
+      open
+      look="form"
+      onOpenChange={(open) => {
+        // A list on its way cannot be abandoned: a double press must not make two.
+        if (!open && !form.busy) onClose(recipeTitle)
+      }}
+      title={inForm ? (picking?.title ?? strings.newList) : strings.title}
+      back={
+        inForm ? (picking?.back ?? { label: strings.backToLists, onBack: backToRows }) : undefined
+      }
+      toolbar={
+        inForm ? undefined : (
+          <p className="truncate px-5 pb-2 text-notice text-ink-800 tablet:px-6">{recipeTitle}</p>
+        )
+      }
+      closingFocus={closingFocus}
+      actions={inForm ? formActions() : listsActions()}
+    >
+      {inForm ? body : listsBody()}
+      <p role="status" className="sr-only">
+        {rows.announcement}
+      </p>
+    </BottomSheet>
+  )
+}

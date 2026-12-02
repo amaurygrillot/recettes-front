@@ -139,6 +139,13 @@ describe('RecipeScreen', () => {
       expect(title).toBeVisible()
     })
 
+    it('offers « Ajouter à une liste » to everybody, with or without steps', async () => {
+      serveRecipe({ ...RECIPE, steps: [] })
+      renderRecipe()
+
+      expect(await screen.findByRole('button', { name: 'Ajouter à une liste' })).toBeVisible()
+    })
+
     it('shows the introduction', async () => {
       serveRecipe()
       renderRecipe()

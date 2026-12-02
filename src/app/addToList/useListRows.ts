@@ -1,0 +1,105 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import { requestFailureOf } from '../../api/failure'
+import {
+  dropListRow,
+  isListGone,
+  markListFull,
+  rereadLists,
+  useRecipeListToggle,
+  type ListEntry,
+  type RecipeList,
+} from '../../api/lists'
+import { logger } from '../../lib/logger'
+import { strings } from './strings'
+
+export interface ListRowsOptions {
+  sheetOpen: () => boolean
+  /** A change went through. */
+  onChange: (entry: ListEntry, holds: boolean) => void
+  /** The recipe was deleted meanwhile. */
+  onRecipeGone: () => void
+}
+
+/** What a change says when it goes through, and under its row when it does not. */
+export interface ChangeWords {
+  done: string
+  failed: string
+}
+
+/**
+ * The boxes of « Ajouter à une liste »: each change is sent at once, one at a time per row, with every way
+ * it can fail (L14). A refusal by a lost session is remembered and not sent again; a list that is gone
+ * leaves the rows; a full one says so.
+ */
+export function useListRows(
+  recipeId: string,
+  { sheetOpen, onChange, onRecipeGone }: ListRowsOptions,
+) {
+  const queryClient = useQueryClient()
+  const toggle = useRecipeListToggle(recipeId, sheetOpen)
+  const sending = useRef(new Set<string>())
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
+  const [errors, setErrors] = useState<ReadonlyMap<string, string>>(new Map())
+  /** What is said above the rows: a list that is gone, a list just made. */
+  const [message, setMessage] = useState<string | undefined>(undefined)
+  const [announcement, setAnnouncement] = useState('')
+  const [refused, setRefused] = useState(false)
+
+  function track(listId: string, running: boolean) {
+    if (running) sending.current.add(listId)
+    else sending.current.delete(listId)
+    setPending(new Set(sending.current))
+  }
+
+  function sayUnder(listId: string, error: string | undefined) {
+    setErrors((current) => {
+      const next = new Map(current)
+      if (error === undefined) next.delete(listId)
+      else next.set(listId, error)
+      return next
+    })
+  }
+
+  /** Answers whether the change went through. */
+  async function change(list: RecipeList, holds: boolean, words: ChangeWords): Promise<boolean> {
+    if (sending.current.has(list.id)) return false
+    const entry = { listId: list.id, recipeId }
+    track(list.id, true)
+    sayUnder(list.id, undefined)
+    setMessage(undefined)
+    setAnnouncement('')
+    try {
+      await toggle.mutateAsync({ listId: list.id, holds })
+      onChange(entry, holds)
+      setAnnouncement(words.done)
+      return true
+    } catch (error) {
+      const failure = requestFailureOf(error)
+      if (failure.kind === 'unauthorized') {
+        // The session dialog takes over: this is not sent again.
+        setRefused(true)
+        return false
+      }
+      logger.warn('A recipe could not be filed', { kind: failure.kind, holds })
+      if (failure.kind === 'not-found') {
+        // The list or the recipe: reading the list again tells which.
+        if (await isListGone(queryClient, list.id)) {
+          dropListRow(queryClient, entry)
+          rereadLists(queryClient)
+          setMessage(strings.listGone(list.name))
+        } else onRecipeGone()
+      } else if (failure.kind === 'conflict' && failure.reason === 'recipe-list-full') {
+        markListFull(queryClient, entry)
+        sayUnder(list.id, strings.listFull(list.name))
+      } else {
+        sayUnder(list.id, words.failed)
+      }
+      return false
+    } finally {
+      track(list.id, false)
+    }
+  }
+
+  return { pending, errors, message, setMessage, announcement, refused, change }
+}

@@ -1,16 +1,9 @@
+import { listsWords } from '../../app/listsWords'
+
 // French writes the singular for 1; « aucune » stands for none.
 function found(count: number, total: number): string {
   if (count === 0) return `Aucune recette sur ${total}`
   return count === 1 ? `1 recette sur ${total}` : `${count} recettes sur ${total}`
-}
-
-/** What a removal says to those who do not see the card leave: the recipe, the list and what is left. */
-function removed(recipe: string, list: string, remaining: number): string {
-  const left =
-    remaining === 0
-      ? 'La liste est vide.'
-      : `Il reste ${remaining} ${remaining === 1 ? 'recette' : 'recettes'}.`
-  return `${recipe} retirée de ${list}. ${left}`
 }
 
 export const strings = {
@@ -68,7 +61,7 @@ export const strings = {
     removeName: (recipe: string) => `Retirer ${recipe}`,
     removing: 'Retrait…',
     removingName: (recipe: string) => `Retrait en cours : ${recipe}`,
-    removed,
+    removed: listsWords.leftList,
     toast: (list: string) => `Retirée de ${list}.`,
     undo: 'Annuler',
     removeFailed: 'Impossible de retirer la recette. Vérifie ta connexion, puis réessaie.',

@@ -1,4 +1,6 @@
-import { paths } from '../../app/paths'
+import { useSearchParams } from 'react-router'
+import { LoginIntentNote } from '../../app/addToList/LoginIntentNote'
+import { paths, returnPathFrom } from '../../app/paths'
 import { strings as appStrings } from '../../app/strings'
 import { AuthFrame } from '../../components/AuthFrame/AuthFrame'
 import { ErrorBanner } from '../../components/ErrorBanner/ErrorBanner'
@@ -17,10 +19,12 @@ const { auth } = appStrings
  */
 export function LoginScreen() {
   const { register, errors, isPending, failureText, rejected, submit } = useLoginForm()
+  const [search] = useSearchParams()
 
   return (
     <AuthFrame layout="login" emblem="mascot" onSubmit={(event) => void submit(event)}>
       <h1 className="font-title text-page-title-lg desktop:text-auth-title-lg">{strings.title}</h1>
+      <LoginIntentNote returnPath={returnPathFrom(search)} />
       {failureText && <ErrorBanner message={failureText} />}
       <TextField
         label={auth.usernameLabel}
