@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { formatRelativeDate } from '../../lib/formatRelativeDate'
 import { CardPill } from '../CardPill/CardPill'
@@ -26,6 +26,8 @@ export interface RecipeCardModel {
 
 export interface RecipeCardProps {
   recipe: RecipeCardModel
+  /** A button laid on the top left of the photo, beside the link and after it in the tab order (L22). */
+  corner?: ReactNode
 }
 
 function byline(recipe: RecipeCardModel): string | undefined {
@@ -39,7 +41,7 @@ function byline(recipe: RecipeCardModel): string | undefined {
  * with one name, the title; no note, time or difficulty, because the library has none. With several
  * photos the cover is a small slider (R8): a touch anywhere, on a photo too, still opens the recipe.
  */
-export function RecipeCard({ recipe }: RecipeCardProps) {
+export function RecipeCard({ recipe, corner }: RecipeCardProps) {
   const titleId = useId()
   const meta = byline(recipe)
   const slider = useCoverSlider(recipe.coverUrls.length)
@@ -85,6 +87,7 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
           {meta !== undefined && <p className="text-detail text-ink-700">{meta}</p>}
         </div>
       </Link>
+      {corner !== undefined && <div className="absolute top-1.5 left-1.5">{corner}</div>}
       {sliding && (
         <>
           <CoverArrows onPrevious={slider.previous} onNext={slider.next} />

@@ -200,6 +200,8 @@
   --radius-s: 0.5rem;
   --radius-m: 0.75rem;
   --radius-l: 1rem;
+  /* 10 px: the box of a list's row in « Ajouter à une liste » (L13). */
+  --radius-box: 0.625rem;
   /* 14 px: the notice of a managed list (L7). */
   --radius-notice: 0.875rem;
   /* 18 px: the carnet's segments (L1) and the floating emoji panel (L15). */

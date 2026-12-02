@@ -38,6 +38,27 @@ describe('RecipeCard', () => {
     vi.useRealTimers()
   })
 
+  it('takes a button beside its link, never inside it, next in the tab order', async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          element: <RecipeCard recipe={RECIPE} corner={<button type="button">Ranger</button>} />,
+        },
+      ],
+      { initialEntries: ['/'] },
+    )
+    render(<RouterProvider router={router} />)
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+    const button = screen.getByRole('button', { name: 'Ranger' })
+
+    expect(screen.getByRole('link')).not.toContainElement(button)
+    await user.tab()
+    await user.tab()
+
+    expect(button).toHaveFocus()
+  })
+
   it('is one link to the recipe, named by its title alone', () => {
     renderCard()
 
