@@ -86,6 +86,8 @@ therefore:
    there, so the replay could only earn a second `401`.
 3. ignores a `401` for a request that carried no token (a visitor trying a protected write): that is not a session ending.
 
+**From « Ajouter à une liste »** (`useRecipeListToggle`) a change writes its answer into the rows of the sheet and only marks the rest stale while the sheet is open; `settleListChanges` reads it all again as it closes, and takes off the page what left the list on show. A card therefore never leaves under the sheet.
+
 ## Private data (lists and their photos)
 
 Lists, what they hold, « déjà dans cette liste » and the photos of the lists belong to one member, and a device may be shared:
