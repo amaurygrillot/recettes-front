@@ -27,7 +27,11 @@ export function useManageMode(
   shown: Cards | undefined,
 ) {
   const [asked, setAsked] = useState(false)
+  // A list found empty, however that was learnt, ends the mode for good: a recipe coming back does not
+  // bring it back by itself.
+  if (asked && !hasRecipes) setAsked(false)
   const managing = asked && hasRecipes
+  const wasManaging = useRef(false)
   const doneRef = useRef<HTMLButtonElement>(null)
   /** The control that starts the mode: « ⋯ », or « Gérer la liste » on a desktop. */
   const startRef = useRef<HTMLButtonElement>(null)
@@ -53,6 +57,12 @@ export function useManageMode(
     returning.current.current?.focus()
     returning.current = undefined
   })
+
+  // The mode that ended without being left may have taken the focus away with its buttons.
+  useEffect(() => {
+    if (wasManaging.current && !managing && focusIsLost()) titleRef.current?.focus()
+    wasManaging.current = managing
+  }, [managing, titleRef])
 
   useEffect(() => {
     if (shown === undefined) return

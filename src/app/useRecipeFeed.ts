@@ -108,8 +108,12 @@ function useFeedOf(query: ReturnType<typeof useRecipePages>): RecipeFeed {
       await query.refetch({ cancelRefetch: false })
       setWaiting(false)
     }
+    const shown = data?.pages.length ?? 0
     const result = await query.fetchNextPage()
-    if (result.isSuccess) setLastBatch(result.data.pages.at(-1)?.content?.length)
+    // Reading again may have left nothing more to ask for: then nothing was added.
+    if (result.isSuccess && result.data.pages.length > shown) {
+      setLastBatch(result.data.pages.at(-1)?.content?.length)
+    }
   }
 
   const loadMoreFailure = query.isFetchNextPageError ? query.error.failure : undefined

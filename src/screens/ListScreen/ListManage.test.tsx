@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
+import { listKeys } from '../../api/listKeys'
 import {
   MEMBER,
   problemConflict,
@@ -13,6 +14,7 @@ import { memberKey } from '../../lib/memberStorage'
 import { aList } from '../../test/fakeLists'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import { problemResponse } from '../../test/problem'
+import { readAgain } from '../../test/readAgain'
 import { server } from '../../test/server'
 import { findCard, renderList } from './list.testkit'
 
@@ -238,6 +240,62 @@ describe('ListScreen: « Gérer la liste »', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toHaveFocus()
     })
     expect(screen.queryByRole('button', { name: 'Terminé' })).not.toBeInTheDocument()
+  })
+
+  it('counts a removal sent while the list is being read again', async () => {
+    useListsBackend([aList({ ...NOEL, recipeCount: 1 })])
+    const { user, client } = await manage()
+    const button = await removeButton('Recette 1')
+    server.use(
+      http.get(url('/lists/l-noel'), async () => {
+        await delay(50)
+      }),
+      http.delete(ENTRY, async () => {
+        await delay(200)
+      }),
+    )
+
+    void client.refetchQueries({ queryKey: listKeys.detail('l-noel') })
+    await user.click(button)
+
+    expect(
+      await screen.findByText('Recette 1 retirée de Noël. La liste est vide.'),
+    ).toBeInTheDocument()
+  })
+
+  it('ends the mode for good when the list turns out to be empty, on the list’s name', async () => {
+    const backend = useListsBackend([NOEL])
+    const { client } = await manage()
+    await removeButton('Recette 1')
+
+    backend.lists = [aList({ ...NOEL, recipeCount: 0 })]
+    await readAgain(client)
+
+    expect(screen.queryByRole('button', { name: 'Terminé' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Noël' })).toHaveFocus()
+    backend.lists = [NOEL]
+    await readAgain(client)
+    expect(screen.queryByRole('button', { name: 'Terminé' })).not.toBeInTheDocument()
+  })
+
+  it('announces no recipe that « Voir plus » did not add', async () => {
+    useListsBackend([aList({ ...NOEL, recipeCount: 21 })])
+    const { user } = await manage()
+    await removeButton('Recette 1')
+    server.use(
+      http.get('*/recipes', async () => {
+        await delay(150)
+      }),
+    )
+
+    await user.click(await removeButton('Recette 1'))
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Recette 1' })).not.toBeInTheDocument()
+    })
+    await user.click(screen.getByRole('button', { name: 'Voir plus de recettes' }))
+    await screen.findByText('Tu as tout vu : 20 recettes.')
+
+    expect(screen.queryByText(/de plus chargée/)).not.toBeInTheDocument()
   })
 
   it('leaves the focus where it was moved while « Annuler » was on its way', async () => {

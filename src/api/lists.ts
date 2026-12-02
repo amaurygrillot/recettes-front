@@ -244,9 +244,11 @@ export function useRemoveRecipeFromList() {
           params: { path: { id: listId, recipeId } },
         }),
       ),
-    onMutate: ({ listId }) => ({
-      countedAt: queryClient.getQueryState(listKeys.detail(listId))?.dataUpdatedAt,
-    }),
+    onMutate: async ({ listId }) => {
+      // A read of the list on its way could answer without this removal, and after it was counted.
+      await queryClient.cancelQueries({ queryKey: listKeys.detail(listId) })
+      return { countedAt: queryClient.getQueryState(listKeys.detail(listId))?.dataUpdatedAt }
+    },
     onSuccess: (_nothing, entry, context) => {
       logger.info('A recipe was removed from a list')
       takeOutOfCache(queryClient, entry, context.countedAt)
