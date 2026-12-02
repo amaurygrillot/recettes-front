@@ -42,6 +42,13 @@ export function useDialogFocus(
         if (gone) fallbackFocusRef?.current?.focus()
         else back.focus()
       },
+      // A notification over the dialog is not « outside » it: touching it must not close it.
+      onPointerDownOutside: (event: CustomEvent<{ originalEvent: Event }>): void => {
+        const { target } = event.detail.originalEvent
+        if (target instanceof Element && target.closest('[data-toasts]') !== null) {
+          event.preventDefault()
+        }
+      },
       onEscapeKeyDown: (event: KeyboardEvent): void => {
         const { target } = event
         if (!(target instanceof HTMLInputElement) || target.getAttribute('role') !== 'combobox')

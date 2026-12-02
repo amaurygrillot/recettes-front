@@ -228,7 +228,7 @@ the tokens for each tone (on a butter background the body is paper-50 and the li
 
 ## « Ajouter à une liste » (L13, L22)
 
-A list's row is 72 px (`min-h-18`) with a 40 px box of 10 px corners (`rounded-box`). The button of a card is a 44 px cream round (`size-11`, `shadow-stamp-xs`) in a target of 56 (`size-14`), 12 px from the corner of the card.
+A list's row is 72 px (`min-h-18`) with a 40 px box of 10 px corners (`rounded-box`). The button of a card is a 44 px cream round (`size-11`, `shadow-stamp-xs`) in a target of 56 (`size-14`), 12 px from the corner of the card, with its own soft drop (`shadow-pin`). A sentence set apart (a managed list, the sheet, the login) is an `InfoNote`: butter with an « i », 17/24 with 14 px corners, 18/26 with 16 px where it stands in for a button, green without drawing for what went well.
 
 ## Emoji sizes (the « Listes » boards, L25 n° 17)
 

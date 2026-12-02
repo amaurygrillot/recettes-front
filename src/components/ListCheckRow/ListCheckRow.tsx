@@ -94,8 +94,15 @@ export function ListCheckRow({
         </span>
       )}
       {error !== undefined && (
-        <p id={errorId} role="alert" className="px-1 pb-2 text-detail font-bold text-brick">
-          {error}
+        <p
+          id={errorId}
+          role="alert"
+          className="flex items-start gap-2 pr-1 pb-2 pl-11 text-detail font-bold text-brick"
+        >
+          <span className="shrink-0">
+            <Icon name="alert" size={22} strokeWidth={2.4} />
+          </span>
+          <span className="min-w-0">{error}</span>
         </p>
       )}
     </li>

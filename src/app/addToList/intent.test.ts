@@ -13,6 +13,10 @@ describe('the wish to file a recipe, carried in an address', () => {
     })
   })
 
+  it.each(['/?ranger=', '/?ranger=..%2Fautre'])('takes no wish from %s', (path) => {
+    expect(intentOf(path).recipeId).toBeUndefined()
+  })
+
   it('leaves an address without a wish as it is', () => {
     expect(intentOf('/recettes/r-1')).toEqual({ recipeId: undefined, path: '/recettes/r-1' })
   })

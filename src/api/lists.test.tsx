@@ -638,14 +638,14 @@ describe('the photo of a list', () => {
 describe('useRecipeListToggle, from « Ajouter à une liste »', () => {
   const entryUrl = url('/lists/:id/recipes/r-1')
 
-  function setUp(sheetOpen: boolean) {
+  function setUp() {
     const { client, wrapper } = createQueryWrapper()
     client.setQueryData(listKeys.containing('r-1'), [
       aList({ id: 'n', recipeCount: 12, containsRecipe: false }),
       aList({ id: 'a', recipeCount: 3, containsRecipe: true }),
     ])
     client.setQueryData(listKeys.detail('a'), aList({ id: 'a', recipeCount: 3 }))
-    const { result } = renderHook(() => useRecipeListToggle('r-1', () => sheetOpen), { wrapper })
+    const { result } = renderHook(() => useRecipeListToggle('r-1'), { wrapper })
     const rows = () =>
       client
         .getQueryData<RecipeList[]>(listKeys.containing('r-1'))
@@ -664,7 +664,7 @@ describe('useRecipeListToggle, from « Ajouter à une liste »', () => {
         return new HttpResponse(null, { status: 204 })
       }),
     )
-    const { result, rows } = setUp(true)
+    const { result, rows } = setUp()
 
     await act(() => result.current.mutateAsync({ listId, holds }))
 
@@ -672,9 +672,9 @@ describe('useRecipeListToggle, from « Ajouter à une liste »', () => {
     expect(rows()).toContainEqual(row)
   })
 
-  it('only marks the pages stale while the sheet is open', async () => {
+  it('only marks the pages stale: they are read again when the sheet closes', async () => {
     server.use(http.delete(entryUrl, () => new HttpResponse(null, { status: 204 })))
-    const { client, result } = setUp(true)
+    const { client, result } = setUp()
 
     await act(() => result.current.mutateAsync({ listId: 'a', holds: false }))
 
@@ -684,7 +684,7 @@ describe('useRecipeListToggle, from « Ajouter à une liste »', () => {
 
   it('leaves the rows as they were when the list refuses', async () => {
     server.use(http.put(entryUrl, () => typedConflict('recipe-list-full')))
-    const { result, rows } = setUp(true)
+    const { result, rows } = setUp()
 
     const error = await rejectionOf(result.current.mutateAsync({ listId: 'n', holds: true }))
 
@@ -692,8 +692,12 @@ describe('useRecipeListToggle, from « Ajouter à une liste »', () => {
     expect(rows()).toContainEqual(['n', 12, false])
   })
 
-  it('takes what was removed off the pages once the sheet has closed', () => {
-    const { client } = setUp(false)
+  it('gives the page the count of the rows as the sheet closes, however often it was read meanwhile', async () => {
+    server.use(http.delete(entryUrl, () => new HttpResponse(null, { status: 204 })))
+    const { client, result } = setUp()
+    await act(() => result.current.mutateAsync({ listId: 'a', holds: false }))
+    // Read again meanwhile, already without the recipe.
+    client.setQueryData(listKeys.detail('a'), aList({ id: 'a', recipeCount: 2 }))
 
     settleListChanges(client, [{ listId: 'a', recipeId: 'r-1' }])
 

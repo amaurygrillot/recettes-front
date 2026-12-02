@@ -25,9 +25,9 @@ export function AddToListButton({ recipeId, recipeTitle, onPress }: AddToListBut
     >
       <span
         aria-hidden="true"
-        className="grid size-11 place-items-center rounded-full border-2 border-ink-900 bg-paper-50 text-ink-900 shadow-stamp-xs outline-offset-3 outline-ink-900 group-focus-visible/add:outline-3 group-active/add:translate-0.5 group-active/add:bg-butter-100 group-active/add:shadow-none"
+        className="grid size-11 place-items-center rounded-full border-2 border-ink-900 bg-paper-50 text-ink-900 shadow-pin outline-offset-3 outline-ink-900 group-focus-visible/add:outline-3 group-active/add:translate-0.5 group-active/add:bg-butter-100 group-active/add:shadow-none"
       >
-        <Icon name="list-bullet" size={22} strokeWidth={2.4} />
+        <Icon name="list-bullet" size={24} strokeWidth={2.4} />
       </span>
     </button>
   )

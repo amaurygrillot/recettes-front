@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { listKeys } from '../../api/listKeys'
 import { settleListChanges, type ListEntry, type RecipeList } from '../../api/lists'
 import { rereadGoneRecipe } from '../../api/recipes'
-import { useSession } from '../../api/session'
+import { getSession, useSession } from '../../api/session'
 import { logger } from '../../lib/logger'
 import { listsWords } from '../listsWords'
 import { listIdOf, loginPath, paths } from '../paths'
@@ -14,7 +14,7 @@ import { focusAfterSheet } from './focusAfterSheet'
 import { intentOf, withIntent } from './intent'
 import { clearSheetResume, readSheetResume, type SheetResume } from './sheetResume'
 import { strings } from './strings'
-import { AddToListContext, type OpenAddToList } from './useAddToList'
+import { AddToListContext, SheetOpenContext, type OpenAddToList } from './useAddToList'
 
 interface SheetRequest {
   recipeId: string
@@ -42,9 +42,9 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
   const session = useSession()
   const member = session.status === 'member' ? session.userId : undefined
   const [sheet, setSheet] = useState<SheetRequest | undefined>(undefined)
-  const [announcement, setAnnouncement] = useState('')
+  /** What is said once the sheet has closed: to this member, on this page, and to nobody else. */
+  const [said, setSaid] = useState<{ words: string; owner: string; pathname: string }>()
   const open = sheet !== undefined
-  const openRef = useRef(false)
   /** Whether anything went through since it opened, and the lists the recipe left. */
   const changed = useRef(false)
   const removed = useRef(new Map<string, ListEntry>())
@@ -76,6 +76,24 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
     (session.status === 'visitor' || (member !== undefined && member !== sheet.owner))
   if (elsewhere || handedOver) setSheet(undefined)
 
+  if (said !== undefined && (said.owner !== member || said.pathname !== location.pathname)) {
+    setSaid(undefined)
+  }
+  // Where the person is now, for an answer that comes after the sheet it was asked from.
+  const pathnameRef = useRef(location.pathname)
+  useEffect(() => {
+    pathnameRef.current = location.pathname
+  }, [location.pathname])
+
+  // What a lost session kept is for the page it was on: arriving anywhere else drops it.
+  useEffect(() => {
+    if (member === undefined || location.pathname === paths.login) return
+    const kept = readSheetResume(member)
+    if (kept !== undefined && kept.path !== `${location.pathname}${location.search}`) {
+      clearSheetResume(member)
+    }
+  }, [member, location.pathname, location.search])
+
   // The wish has been heard: it leaves the address, so that coming back there does not open it again.
   const wished = member !== undefined && intent.recipeId !== undefined
   useEffect(() => {
@@ -101,12 +119,9 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
 
   useEffect(() => {
-    openRef.current = open
     // Closed by leaving the page rather than by itself: what it changed is read again all the same.
     if (!open) settle()
   }, [open, settle])
-
-  const sheetOpen = useCallback(() => openRef.current, [])
 
   const openSheet = useCallback<OpenAddToList>(
     (recipe, opener) => {
@@ -116,7 +131,7 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
         return
       }
       logger.debug('Opening « Ajouter à une liste »')
-      setAnnouncement('')
+      setSaid(undefined)
       setSheet({
         recipeId: recipe.id,
         title: recipe.title,
@@ -134,31 +149,58 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
     const listId = listIdOf(location.pathname)
     const leftHere = listId !== undefined && removed.current.has(listId)
     focusTarget.current = focusAfterSheet(sheet.opener, sheet.recipeId, leftHere)
-    openRef.current = false
     setSheet(undefined)
     settle()
-    if (!leftHere) return
-    const list = queryClient.getQueryData<RecipeList>(listKeys.detail(listId))
-    if (list !== undefined) {
-      setAnnouncement(listsWords.leftList(recipeTitle, list.name, list.recipeCount))
-    }
+    if (leftHere) sayLeft(listId, recipeTitle, sheet.owner, location.pathname)
   }
 
-  const goneId = sheet?.recipeId
-  const onRecipeGone = useCallback(() => {
-    if (goneId === undefined) return
+  /** A card has left the list on show: said, with what is left. */
+  function sayLeft(listId: string, recipeTitle: string, owner: string, pathname: string) {
+    const list = queryClient.getQueryData<RecipeList>(listKeys.detail(listId))
+    if (list === undefined) return
+    setSaid({
+      words: listsWords.leftList(recipeTitle, list.name, list.recipeCount),
+      owner,
+      pathname,
+    })
+  }
+
+  /** Whether the member who asked is still the one signed in. */
+  function stillTheirs(owner: string) {
+    const current = getSession()
+    return current.status === 'member' && current.userId === owner
+  }
+
+  /** A removal answered after its sheet had closed: the page catches up now, as it would have then. */
+  function settleLate(entry: ListEntry, holds: boolean, recipeTitle: string, owner: string) {
+    if (!stillTheirs(owner)) return
+    const pathname = pathnameRef.current
+    const leftHere = !holds && listIdOf(pathname) === entry.listId
+    // The focus moves on only if it is still on the card that leaves, or nowhere.
+    const active = document.activeElement
+    const onTheCard =
+      active === document.body ||
+      (active instanceof HTMLElement && active.dataset.addToList === entry.recipeId)
+    const next = leftHere && onTheCard ? focusAfterSheet(null, entry.recipeId, true) : null
+    settleListChanges(queryClient, holds ? [] : [entry])
+    next?.focus()
+    if (leftHere) sayLeft(entry.listId, recipeTitle, owner, pathname)
+  }
+
+  function onRecipeGone(recipeId: string, late: boolean) {
     logger.warn('The recipe to file is not there any more')
-    setSheet(undefined)
-    rereadGoneRecipe(queryClient, goneId)
+    // Only its own sheet closes with it: another may be open by now.
+    if (!late) setSheet(undefined)
+    rereadGoneRecipe(queryClient, recipeId)
     // Its own page says it itself.
-    if (location.pathname !== paths.recipe(goneId)) toasts.info(strings.recipeGone)
-  }, [goneId, queryClient, location.pathname, toasts])
+    if (pathnameRef.current !== paths.recipe(recipeId)) toasts.info(strings.recipeGone)
+  }
 
   return (
     <AddToListContext value={openSheet}>
-      {children}
+      <SheetOpenContext value={open}>{children}</SheetOpenContext>
       <p role="status" className="sr-only">
-        {announcement}
+        {said?.words}
       </p>
       {sheet !== undefined && (
         <AddToListSheet
@@ -166,15 +208,23 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
           recipeId={sheet.recipeId}
           title={sheet.title}
           resume={sheet.resume}
-          sheetOpen={sheetOpen}
           closingFocus={() => focusTarget.current}
-          onChange={(entry, holds) => {
+          onChange={(entry, holds, late) => {
+            if (late !== undefined) {
+              settleLate(entry, holds, late.recipeTitle, sheet.owner)
+              return
+            }
             changed.current = true
             if (holds) removed.current.delete(entry.listId)
             else removed.current.set(entry.listId, entry)
           }}
+          onLateFailure={(words) => {
+            if (stillTheirs(sheet.owner)) toasts.failure({ message: words })
+          }}
           onClose={close}
-          onRecipeGone={onRecipeGone}
+          onRecipeGone={(late) => {
+            onRecipeGone(sheet.recipeId, late)
+          }}
         />
       )}
     </AddToListContext>

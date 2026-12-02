@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { Outlet } from 'react-router'
@@ -216,7 +216,8 @@ describe('« Ajouter à une liste »: the boxes', () => {
 
     await user.click(await box('Noël, 3 recettes'))
 
-    expect(await screen.findByText('La liste « Noël » n’existe plus.')).toBeVisible()
+    // Shown above the rows, and announced.
+    expect(await screen.findAllByText('La liste « Noël » n’existe plus.')).toHaveLength(2)
     expect(screen.queryByRole('checkbox', { name: /Noël/ })).not.toBeInTheDocument()
   })
 
@@ -229,6 +230,77 @@ describe('« Ajouter à une liste »: the boxes', () => {
 
     expect(await screen.findByText('Cette recette n’existe plus.')).toBeVisible()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('« Ajouter à une liste »: an answer that comes after the sheet has closed', () => {
+  const closeAtOnce = async (row: string) => {
+    const { user } = await openSheet()
+    await user.click(await box(row))
+    await user.click(screen.getByRole('button', { name: 'Terminé' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    return user
+  }
+
+  it('says what did not go through', async () => {
+    useListsBackend([BBQ])
+    server.use(
+      http.put(ENTRY, async () => {
+        await delay(150)
+        return HttpResponse.error()
+      }),
+    )
+
+    await closeAtOnce('Barbecue, aucune recette')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pas ajoutée à Barbecue')
+  })
+
+  it('does not close the sheet of another recipe, though it finds its own gone', async () => {
+    useListsBackend([BBQ])
+    server.use(
+      http.put(ENTRY, async () => {
+        await delay(300)
+        return problemResponse(404)
+      }),
+    )
+    const user = await closeAtOnce('Barbecue, aucune recette')
+
+    await user.click(cardButton('Bûche'))
+    await sheet()
+
+    expect(await screen.findByText('Cette recette n’existe plus.')).toBeVisible()
+    expect(screen.getByRole('dialog')).toBeVisible()
+  })
+
+  it.each([
+    [429, 'Tu vas un peu vite. Réessaie dans 12 secondes.'],
+    [503, 'Le serveur est très sollicité. Réessaie dans 12 secondes.'],
+  ])('says under the row how long a %i asks to wait', async (status, words) => {
+    useListsBackend([BBQ])
+    server.use(http.put(ENTRY, () => problemResponse(status, 'Wait', { 'Retry-After': '12' })))
+    const { user } = await openSheet()
+
+    await user.click(await box('Barbecue, aucune recette'))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(words)
+  })
+
+  it('says in the form that fifty lists were reached meanwhile, with the way back only', async () => {
+    useListsBackend([BBQ])
+    server.use(http.post(url('/lists'), () => problemConflict('too-many-recipe-lists')))
+    const { user } = await openSheet()
+    await box('Barbecue, aucune recette')
+    await user.click(screen.getByRole('button', { name: 'Nouvelle liste' }))
+
+    await user.type(screen.getByRole('textbox', { name: 'Nom de la liste' }), 'Gâteaux')
+    await user.click(screen.getByRole('button', { name: 'Créer et ajouter' }))
+
+    expect(await screen.findByText(/Tu as atteint la limite de 50 listes/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Créer et ajouter' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retour à tes listes' })).toBeVisible()
   })
 })
 
@@ -392,6 +464,46 @@ describe('« Ajouter à une liste »: a lost session', () => {
     expect(router.state.location.pathname).toBe('/')
     expect(backend.sent).toBe(0)
     server.events.removeAllListeners()
+  })
+
+  it('is not closed by a touch on the notification over it', async () => {
+    useListsBackend([BBQ])
+    await refuseABox()
+    act(() => {
+      sessionStore.signOut()
+    })
+    act(() => {
+      expect(sessionStore.signIn(fakeToken(MEMBER))).toBe(true)
+    })
+    const notice = await screen.findByText('Reconnecté. Touche de nouveau la case.')
+
+    fireEvent.pointerDown(notice)
+
+    expect(screen.getByRole('dialog')).toBeVisible()
+  })
+
+  it('reopens on the form with what was typed, the focus in the name', async () => {
+    useListsBackend([BBQ])
+    server.use(http.post(url('/lists'), () => problemResponse(401)))
+    const { user } = await openSheet()
+    await box('Barbecue, aucune recette')
+    await user.click(screen.getByRole('button', { name: 'Nouvelle liste' }))
+    await user.type(screen.getByRole('textbox', { name: 'Nom de la liste' }), 'Gâteaux')
+    await user.click(screen.getByRole('button', { name: 'Créer et ajouter' }))
+    await screen.findByRole('alertdialog')
+
+    act(() => {
+      sessionStore.signOut()
+    })
+    act(() => {
+      expect(sessionStore.signIn(fakeToken(MEMBER))).toBe(true)
+    })
+
+    const name = await screen.findByRole('textbox', { name: 'Nom de la liste' })
+    expect(name).toHaveValue('Gâteaux')
+    await waitFor(() => {
+      expect(name).toHaveFocus()
+    })
   })
 
   it('reopens nothing for another member', async () => {

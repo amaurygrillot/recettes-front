@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { requestFailureOf } from '../../api/failure'
+import { requestFailureOf, type ApiFailure } from '../../api/failure'
 import {
   dropListRow,
   isListGone,
@@ -11,12 +11,14 @@ import {
   type RecipeList,
 } from '../../api/lists'
 import { logger } from '../../lib/logger'
+import { failureMessage } from '../failureMessage'
 import { strings } from './strings'
 
 export interface ListRowsOptions {
-  sheetOpen: () => boolean
   /** A change went through. */
   onChange: (entry: ListEntry, holds: boolean) => void
+  /** A change did not go through, with what the rows say of it. */
+  onFailed: (words: string) => void
   /** The recipe was deleted meanwhile. */
   onRecipeGone: () => void
 }
@@ -27,6 +29,11 @@ export interface ChangeWords {
   failed: string
 }
 
+export interface SheetMessage {
+  words: string
+  tone: 'info' | 'success'
+}
+
 /**
  * The boxes of « Ajouter à une liste »: each change is sent at once, one at a time per row, with every way
  * it can fail (L14). A refusal by a lost session is remembered and not sent again; a list that is gone
@@ -34,15 +41,15 @@ export interface ChangeWords {
  */
 export function useListRows(
   recipeId: string,
-  { sheetOpen, onChange, onRecipeGone }: ListRowsOptions,
+  { onChange, onFailed, onRecipeGone }: ListRowsOptions,
 ) {
   const queryClient = useQueryClient()
-  const toggle = useRecipeListToggle(recipeId, sheetOpen)
+  const toggle = useRecipeListToggle(recipeId)
   const sending = useRef(new Set<string>())
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
   const [errors, setErrors] = useState<ReadonlyMap<string, string>>(new Map())
   /** What is said above the rows: a list that is gone, a list just made. */
-  const [message, setMessage] = useState<string | undefined>(undefined)
+  const [message, setMessage] = useState<SheetMessage | undefined>(undefined)
   const [announcement, setAnnouncement] = useState('')
   const [refused, setRefused] = useState(false)
 
@@ -59,6 +66,17 @@ export function useListRows(
       else next.set(listId, error)
       return next
     })
+  }
+
+  function sayFailure(listId: string, words: string) {
+    sayUnder(listId, words)
+    onFailed(words)
+  }
+
+  /** What the server asks to wait is said with its own delay; the rest as L14 words it. */
+  function failureWords(failure: ApiFailure, words: ChangeWords): string {
+    const asksToWait = failure.kind === 'rate-limited' || failure.kind === 'unavailable'
+    return asksToWait ? failureMessage(failure) : words.failed
   }
 
   /** Answers whether the change went through. */
@@ -87,13 +105,15 @@ export function useListRows(
         if (await isListGone(queryClient, list.id)) {
           dropListRow(queryClient, entry)
           rereadLists(queryClient)
-          setMessage(strings.listGone(list.name))
+          setMessage({ words: strings.listGone(list.name), tone: 'info' })
+          setAnnouncement(strings.listGone(list.name))
+          onFailed(strings.listGone(list.name))
         } else onRecipeGone()
       } else if (failure.kind === 'conflict' && failure.reason === 'recipe-list-full') {
         markListFull(queryClient, entry)
-        sayUnder(list.id, strings.listFull(list.name))
+        sayFailure(list.id, strings.listFull(list.name))
       } else {
-        sayUnder(list.id, words.failed)
+        sayFailure(list.id, failureWords(failure, words))
       }
       return false
     } finally {

@@ -18,7 +18,9 @@ export function withIntent(path: string, recipeId: string): string {
 /** The recipe an address asks to file, if any, and the address without that wish. */
 export function intentOf(path: string): { recipeId: string | undefined; path: string } {
   const url = new URL(path, PLACEHOLDER_ORIGIN)
-  const recipeId = url.searchParams.get(PARAMETER) ?? undefined
+  // Only what can be an id: a hand-written address must not open a sheet on nothing.
+  const raw = url.searchParams.get(PARAMETER)
+  const recipeId = raw !== null && /^[\w-]+$/.test(raw) ? raw : undefined
   url.searchParams.delete(PARAMETER)
   return { recipeId, path: recipeId === undefined ? path : pathOf(url) }
 }

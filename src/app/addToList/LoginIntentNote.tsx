@@ -1,4 +1,5 @@
 import { useRecipe } from '../../api/recipes'
+import { InfoNote } from '../../components/InfoNote/InfoNote'
 import { intentOf } from './intent'
 import { strings } from './strings'
 
@@ -11,9 +12,5 @@ export function LoginIntentNote({ returnPath }: { returnPath: string }) {
   const recipe = useRecipe(recipeId ?? '', recipeId !== undefined)
   const title = recipeId === undefined ? undefined : recipe.data?.title
   if (title === undefined) return null
-  return (
-    <p className="rounded-notice border-2 border-ink-900 bg-butter-100 px-3 py-2.5 text-body break-words text-ink-900">
-      {strings.loginContext(title)}
-    </p>
-  )
+  return <InfoNote>{strings.loginContext(title)}</InfoNote>
 }

@@ -8,6 +8,7 @@ import { BottomSheet } from '../../components/BottomSheet/BottomSheet'
 import { Button } from '../../components/Button/Button'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { ErrorState } from '../../components/ErrorState/ErrorState'
+import { InfoNote } from '../../components/InfoNote/InfoNote'
 import { ListFormActions } from '../../components/ListForm/ListForm'
 import { LoadingRegion } from '../../components/LoadingRegion/LoadingRegion'
 import { Mascot } from '../../components/Mascot/Mascot'
@@ -22,7 +23,7 @@ import { useListFormBody } from '../ListFormDialog/useListFormBody'
 import { listsWords, MAX_LISTS } from '../listsWords'
 import { useMember } from '../useMember'
 import { useSessionNotice } from '../useSessionNotice'
-import { ListRows, SheetNote } from './ListRows'
+import { ListRows } from './ListRows'
 import { saveSheetResume, type SheetResume } from './sheetResume'
 import { strings } from './strings'
 import { useListRows } from './useListRows'
@@ -33,22 +34,35 @@ export interface AddToListSheetProps {
   title: string | undefined
   /** What a lost session kept: the sheet reopens as it was. */
   resume: SheetResume | undefined
-  sheetOpen: () => boolean
   /** Where the focus goes as it closes. */
   closingFocus: () => HTMLElement | null
-  onChange: (entry: ListEntry, holds: boolean) => void
+  /** A change went through; `late` when the sheet had closed before the answer. */
+  onChange: (entry: ListEntry, holds: boolean, late: { recipeTitle: string } | undefined) => void
+  /** A change that did not go through after the sheet had closed: no row is there to say it. */
+  onLateFailure: (words: string) => void
   /** « Terminé », the cross, Escape or the veil: everything is saved already. */
   onClose: (recipeTitle: string) => void
-  onRecipeGone: () => void
+  onRecipeGone: (late: boolean) => void
 }
 
 const SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e', 'f'] as const
 
+/** Rows to the shape of those to come (L14): the emoji, two lines and the box. */
 function RowSkeletons() {
   return (
-    <div className="flex flex-col gap-3 pt-2">
+    <div className="flex flex-col pt-1">
       {SKELETON_ROWS.map((row) => (
-        <Skeleton key={row} className="h-15 w-full rounded-m" />
+        <div
+          key={row}
+          className="flex h-18 items-center gap-3 border-b border-dashed border-paper-300 px-1 last:border-b-0"
+        >
+          <Skeleton className="size-8 shrink-0 rounded-full" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-5 w-11/20 rounded-s" />
+            <Skeleton className="h-3.5 w-3/10 rounded-s" />
+          </div>
+          <Skeleton className="size-10 shrink-0 rounded-box" />
+        </div>
       ))}
     </div>
   )
@@ -65,9 +79,9 @@ export function AddToListSheet({
   recipeId,
   title,
   resume,
-  sheetOpen,
   closingFocus,
   onChange,
+  onLateFailure,
   onClose,
   onRecipeGone,
 }: AddToListSheetProps) {
@@ -76,7 +90,25 @@ export function AddToListSheet({
   const recipe = useRecipe(recipeId, title === undefined)
   const recipeTitle = title ?? recipe.data?.title ?? ''
   const lists = useListsContaining(recipeId)
-  const rows = useListRows(recipeId, { sheetOpen, onChange, onRecipeGone })
+  // Answers can come after the sheet has closed: they are told apart.
+  const closed = useRef(false)
+  useEffect(() => {
+    closed.current = false
+    return () => {
+      closed.current = true
+    }
+  }, [])
+  const rows = useListRows(recipeId, {
+    onChange: (entry, holds) => {
+      onChange(entry, holds, closed.current ? { recipeTitle } : undefined)
+    },
+    onFailed: (words) => {
+      if (closed.current) onLateFailure(words)
+    },
+    onRecipeGone: () => {
+      onRecipeGone(closed.current)
+    },
+  })
   const [view, setView] = useState<'rows' | 'form'>(resume?.form === undefined ? 'rows' : 'form')
   const formId = useId()
   const nameRef = useRef<HTMLInputElement>(null)
@@ -96,7 +128,7 @@ export function AddToListSheet({
     formId,
     nameRef,
     note: (
-      <div className="flex flex-col gap-1 text-detail text-ink-800">
+      <div className="flex flex-col gap-4 text-detail text-ink-700">
         <p>{strings.willAdd}</p>
         <p>{strings.photoLater}</p>
       </div>
@@ -106,7 +138,7 @@ export function AddToListSheet({
   const gone =
     lists.error?.failure.kind === 'not-found' || recipe.error?.failure.kind === 'not-found'
   useEffect(() => {
-    if (gone) onRecipeGone()
+    if (gone) onRecipeGone(false)
   }, [gone, onRecipeGone])
 
   // What the session dialog says is kept: the form's values, or the sheet to come back to.
@@ -172,7 +204,7 @@ export function AddToListSheet({
       done: strings.created(list.name),
       failed: strings.createdEmpty(list.name),
     })
-    if (filed) rows.setMessage(strings.created(list.name))
+    if (filed) rows.setMessage({ words: strings.created(list.name), tone: 'success' })
   }
 
   function toggle(list: RecipeList) {
@@ -228,8 +260,10 @@ export function AddToListSheet({
     }
     return (
       <div className="flex flex-col gap-2 pt-1">
-        {rows.message !== undefined && <SheetNote>{rows.message}</SheetNote>}
-        {limitReached && <SheetNote>{listsWords.limit}</SheetNote>}
+        {rows.message !== undefined && (
+          <InfoNote tone={rows.message.tone}>{rows.message.words}</InfoNote>
+        )}
+        {limitReached && <InfoNote size="regular">{listsWords.limit}</InfoNote>}
         <ListRows
           lists={data}
           pending={rows.pending}
@@ -245,14 +279,18 @@ export function AddToListSheet({
   function listsActions() {
     if (data === undefined || data.length === 0) return undefined
     const create = !limitReached && (
-      <div key="new" className="flex flex-col phone:grow-7">
+      // A little wider than « Terminé », with its words on one line.
+      <div
+        key="new"
+        className="flex flex-col phone:grow-23 phone:basis-0 phone:*:px-2 phone:*:whitespace-nowrap"
+      >
         <Button ref={newListRef} variant="secondary" icon="plus" fullWidth onClick={openForm}>
           {strings.newList}
         </Button>
       </div>
     )
     const done = (
-      <div key="done" className="flex flex-col phone:grow-5">
+      <div key="done" className="flex flex-col phone:grow-20 phone:basis-0">
         <Button
           fullWidth
           onClick={() => {
@@ -304,6 +342,8 @@ export function AddToListSheet({
           <p className="truncate px-5 pb-2 text-notice text-ink-800 tablet:px-6">{recipeTitle}</p>
         )
       }
+      // A form that a lost session kept reopens in its name.
+      initialFocusRef={resume?.form === undefined ? undefined : nameRef}
       closingFocus={closingFocus}
       actions={inForm ? formActions() : listsActions()}
     >
