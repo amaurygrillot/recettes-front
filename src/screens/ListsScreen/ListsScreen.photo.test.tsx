@@ -211,6 +211,43 @@ describe('« Nouvelle liste » with a photo', () => {
     expect(backend.created).toHaveLength(1)
   })
 
+  it('comes back there after a second lost session, and says the list gone if it went', async () => {
+    const backend = useListsBackend([])
+    const held = holdCoverUploads()
+    const first = await openWithName()
+    await first.user.upload(gallery(), photo())
+    await first.user.click(create())
+    await first.user.click(await screen.findByRole('button', { name: 'Annuler l’envoi' }))
+    await screen.findByRole('dialog', { name: 'Modifier la liste' })
+    held.mockRestore()
+    server.use(http.put(COVER, () => problemResponse(401)))
+
+    // Two sessions lost in a row, each one from the form as it came back.
+    let view: { unmount: () => void } = first
+    for (let session = 0; session < 2; session += 1) {
+      await first.user.upload(gallery(), photo())
+      await screen.findByRole('alertdialog')
+      view.unmount()
+      act(() => {
+        sessionStore.signOut()
+        expect(sessionStore.signIn(fakeToken(MEMBER))).toBe(true)
+      })
+      view = renderLists('/mes-listes')
+      await screen.findByRole('dialog', { name: 'Modifier la liste' })
+    }
+    backend.lists = []
+
+    await first.user.type(screen.getByRole('textbox', { name: 'Nom de la liste' }), ' 2')
+    await first.user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    expect(
+      await screen.findByText(
+        'Cette liste n’existe plus. Elle a été supprimée depuis un autre écran.',
+      ),
+    ).toBeVisible()
+    expect(screen.getByRole('dialog', { name: 'Modifier la liste' })).toBeVisible()
+  })
+
   it('keeps the name but not the file when the session ends before the list is made', async () => {
     useListsBackend([])
     server.use(http.post(url('/lists'), () => problemResponse(401)))

@@ -108,7 +108,8 @@ export function ListFormDialog({
   // The session ended under the form: nothing typed is lost.
   const { name, emoji } = form
   const listId = edited?.id ?? made?.id
-  const kind = edited === undefined ? 'create' : 'edit'
+  // A form brought back keeps its kind, so that the same screen finds it again after another lost session.
+  const kind = resumed?.kind ?? (edited === undefined ? 'create' : 'edit')
   useEffect(() => {
     if (session.status !== 'expired' || member === undefined) return
     logger.info('The list form is kept: the session expired')

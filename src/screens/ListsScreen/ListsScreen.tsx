@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useLists, type RecipeList } from '../../api/lists'
 import { failureIllustration } from '../../app/failureIllustration'
@@ -78,7 +78,11 @@ export function ListsScreen() {
   const data = lists.data
   // The form had already made its list (a send given up): it comes back as that list's, never as
   // « Nouvelle liste », which would make it a second time.
-  const resumedList = data?.find(({ id }) => id === resumedId)
+  const listed = data?.find(({ id }) => id === resumedId)
+  // Kept once found: a list deleted elsewhere meanwhile is the form's to say, which stays open for it.
+  const [seen, setSeen] = useState<RecipeList | undefined>(undefined)
+  if (listed !== undefined && seen === undefined) setSeen(listed)
+  const resumedList = listed ?? (seen?.id === resumedId ? seen : undefined)
   const formReady = form !== undefined && madeId === undefined && resumedId === resumedList?.id
   const full = data !== undefined && data.length >= MAX_LISTS
   const empty = data?.length === 0

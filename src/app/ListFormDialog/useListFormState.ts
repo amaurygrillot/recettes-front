@@ -5,7 +5,7 @@ import { clearFormResume, readFormResume, type FormResume, type FormScope } from
 import { strings } from './strings'
 
 /** What a lost session kept of a form: its values, and what became of its photo. */
-export type ResumedForm = Pick<FormResume, 'name' | 'emoji' | 'photo' | 'listId'>
+export type ResumedForm = Pick<FormResume, 'kind' | 'name' | 'emoji' | 'photo' | 'listId'>
 
 interface OpenForm {
   /** What a lost session kept, when the form was reopened for it. */
