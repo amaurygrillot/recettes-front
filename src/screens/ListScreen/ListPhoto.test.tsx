@@ -1,6 +1,6 @@
 import { act, configure, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
@@ -167,6 +167,45 @@ describe('« Modifier la liste »: the photo', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Galerie' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Prendre une photo' })).toBeDisabled()
+  })
+
+  it('offers nothing about a failed photo once the list is found gone', async () => {
+    const backend = useListsBackend([NOEL])
+    const { user, dialog } = await openEdit(backend)
+    server.use(http.put(COVER, () => problemResponse(503)))
+    await user.upload(gallery(), photo())
+    await screen.findByRole('button', { name: 'Choisir une autre photo' })
+    backend.lists = []
+
+    await user.type(within(dialog).getByRole('textbox', { name: 'Nom de la liste' }), ' 2')
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await screen.findByRole('button', { name: 'Voir mes listes' })).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Choisir une autre photo' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Réessayer/ })).not.toBeInTheDocument()
+  })
+
+  it('stops showing the send as soon as it is given up while the list is being read', async () => {
+    const { user } = await openEdit(useListsBackend([NOEL]))
+    let reading = false
+    server.use(
+      http.put(COVER, () => HttpResponse.error()),
+      http.get(url('/lists/l-noel'), async () => {
+        reading = true
+        await delay(150)
+      }),
+    )
+    await user.upload(gallery(), photo())
+    await waitFor(() => {
+      expect(reading).toBe(true)
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Annuler l’envoi' }))
+
+    expect(screen.queryByRole('button', { name: 'Annuler l’envoi' })).not.toBeInTheDocument()
+    await act(() => delay(200))
   })
 
   it('asks before removing, the safe answer first, then removes', async () => {
@@ -355,6 +394,32 @@ describe('ListScreen: a list made without its photo', () => {
     await waitFor(() => {
       expect(screen.queryByText(notice)).not.toBeInTheDocument()
     })
+  })
+
+  it('says nothing on the page gone to while a lost answer was being checked', async () => {
+    useListsBackend([NOEL])
+    const user = userEvent.setup()
+    handOverFailedPhoto('l-noel', { file: photo(), retry: true })
+    const { router } = renderList()
+    const notice = 'Ta liste est créée, mais sa photo n’a pas pu être envoyée.'
+    await screen.findByText(notice)
+    let reading = false
+    server.use(
+      http.put(COVER, () => HttpResponse.error()),
+      http.get(url('/lists/l-noel'), async () => {
+        reading = true
+        await delay(150)
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }))
+    await waitFor(() => {
+      expect(reading).toBe(true)
+    })
+
+    await act(() => router.navigate('/'))
+    await act(() => delay(250))
+
+    expect(screen.queryByText(notice)).not.toBeInTheDocument()
   })
 
   it('forgets the photo once the page is left', async () => {

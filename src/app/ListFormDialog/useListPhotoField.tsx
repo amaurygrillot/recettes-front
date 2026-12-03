@@ -82,7 +82,7 @@ export function useListPhotoField({
         preview={photo.preview}
         emoji={emoji}
         sending={photo.sending}
-        problem={fieldProblem()}
+        problem={gone ? undefined : fieldProblem()}
         saved={photo.saved}
         lost={lost}
         disabled={gone}

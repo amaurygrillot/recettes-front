@@ -181,6 +181,7 @@ export function useListPhoto({
     cancel: async (): Promise<RecipeList | undefined> => {
       logger.info('The send of a list photo was given up')
       dropUploads()
+      setSettling(false)
       setChosen(undefined)
       newList.current = undefined
       const id = listId.current

@@ -167,8 +167,10 @@ export function ListFormActions({
       </Button>
     )
   }
-  // While the photo goes the two stay on one row (L20), whatever the width: the sending words wrap.
-  const sendingRow = sendingPhoto !== undefined
+  const sending = sendingPhoto !== undefined
+  // While the photo goes the two stay on one row (L20), the sending words wrapping; the narrowest phones
+  // stack them as every footer there.
+  const sendingRow = sending && sideBySide
   const cancel = (
     <div
       key="cancel"
@@ -185,12 +187,8 @@ export function ListFormActions({
       key="main"
       className={classNames('flex flex-col', sendingRow ? 'grow-14 basis-0' : 'phone:grow-7')}
     >
-      <Button type="submit" form={formId} fullWidth busy={busy || sendingRow}>
-        {sendingRow ? (
-          <span className="text-left text-notice leading-5">{sendingPhoto}</span>
-        ) : (
-          idle
-        )}
+      <Button type="submit" form={formId} fullWidth busy={busy || sending}>
+        {sending ? <span className="text-left text-notice leading-5">{sendingPhoto}</span> : idle}
       </Button>
     </div>
   )
@@ -201,7 +199,7 @@ export function ListFormActions({
         sendingRow ? 'flex-row' : 'flex-col phone:flex-row phone:flex-wrap',
       )}
     >
-      {sideBySide || sendingRow ? [cancel, main] : [main, cancel]}
+      {sideBySide ? [cancel, main] : [main, cancel]}
     </div>
   )
 }

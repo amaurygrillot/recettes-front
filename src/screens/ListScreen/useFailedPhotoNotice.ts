@@ -43,16 +43,23 @@ export function useFailedPhotoNotice(list: RecipeList, chooseAnother: () => void
     logger.info('Sending again the photo of a list just made')
     const controller = new AbortController()
     sending.current = controller
+    // Asked again after each wait: the page may be left meanwhile.
+    const givenUp = () => controller.signal.aborted
     try {
       await setCover.mutateAsync({ listId: list.id, file, signal: controller.signal })
-      if (!controller.signal.aborted) toasts.success(formStrings.photo.saved)
+      if (!givenUp()) toasts.success(formStrings.photo.saved)
     } catch (error) {
       const failure = requestFailureOf(error)
       // Given up with the page; a lost session is the dialog's.
-      if (controller.signal.aborted || failure.kind === 'unauthorized') return
+      if (givenUp() || failure.kind === 'unauthorized') return
       // Gone: the page reads the list again and says it.
-      if (failure.kind === 'not-found') invalidateLists(queryClient)
-      else if (await arrived(failure.kind)) toasts.success(formStrings.photo.saved)
+      if (failure.kind === 'not-found') {
+        invalidateLists(queryClient)
+        return
+      }
+      const stored = await arrived(failure.kind)
+      if (givenUp()) return
+      if (stored) toasts.success(formStrings.photo.saved)
       else show(failedPhotoOf(file, problemFromFailure(failure)))
     }
   }
