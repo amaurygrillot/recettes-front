@@ -54,8 +54,6 @@ export const strings = {
     takePhoto: 'Prendre une photo',
     gallery: 'Galerie',
     chooseFromGallery: 'Choisir dans la galerie',
-    cameraInput: 'Photo à prendre',
-    galleryInput: 'Photos à envoyer',
     close: 'Fermer',
     cover: 'Couverture',
     photo: (position: number) => `Photo ${position}`,
@@ -73,17 +71,7 @@ export const strings = {
     progress: 'Envoi de la photo',
     cancelSend: 'Annuler l’envoi',
     retry: 'Réessayer',
-    retryIn: (seconds: number) => `Réessayer dans ${seconds} s`,
     giveUp: 'Retirer',
-    problems: {
-      format: 'JPEG ou PNG uniquement',
-      size: '8 Mo maximum',
-      rateLimited: (seconds: number | undefined) =>
-        seconds === undefined
-          ? 'Trop d’envois d’affilée, réessaie dans un instant'
-          : `Trop d’envois d’affilée, réessaie dans ${seconds} secondes`,
-      busy: 'Service momentanément saturé, réessaie',
-    },
     stillSending: 'Une photo est encore en cours d’envoi. Réessaie dans un instant.',
     stepPhotos: 'Photos de l’étape',
   },

@@ -635,6 +635,28 @@ describe('the photo of a list', () => {
   })
 })
 
+describe('useCreateList and « Mes listes »', () => {
+  it('puts the list just made among the tiles at once, where its name sorts', async () => {
+    server.use(
+      http.post(url('/lists'), () => HttpResponse.json(aList({ id: 'm', name: 'Mes gâteaux' }))),
+    )
+    const { client, wrapper } = createQueryWrapper()
+    client.setQueryData(listKeys.mine, [
+      aList({ id: 'a', name: 'À tester' }),
+      aList({ id: 'n', name: 'Noël' }),
+    ])
+    const { result } = renderHook(() => useCreateList(), { wrapper })
+
+    await act(() => result.current.mutateAsync({ name: 'Mes gâteaux', emoji: '🍰' }))
+
+    expect(client.getQueryData<RecipeList[]>(listKeys.mine)?.map(({ id }) => id)).toEqual([
+      'a',
+      'm',
+      'n',
+    ])
+  })
+})
+
 describe('useRecipeListToggle, from « Ajouter à une liste »', () => {
   const entryUrl = url('/lists/:id/recipes/r-1')
 

@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from 'react'
 import { PHONE_QUERY } from '../../lib/breakpoints'
+import { classNames } from '../../lib/classNames'
 import { useEmojiName } from '../../lib/emoji/emojibase'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { Button } from '../Button/Button'
@@ -35,6 +36,8 @@ export interface ListFormFieldsProps {
   children?: ReactNode
   /** After the fields: what the sheet that holds the form adds. */
   note?: ReactNode
+  /** The third field, optional: the list's photo. Locked with the others while the list is sent. */
+  photo?: ReactNode
 }
 
 /** The name and the emoji of a list. The photo's field comes with the photo (part 5 of the lists). */
@@ -53,6 +56,7 @@ export function ListFormFields({
   emojiButtonRef,
   children,
   note,
+  photo,
 }: ListFormFieldsProps) {
   const emojiName = useEmojiName(emoji)
   return (
@@ -103,6 +107,7 @@ export function ListFormFields({
           </button>
           {children}
         </div>
+        {photo}
       </fieldset>
       {note}
     </form>
@@ -128,6 +133,8 @@ export interface ListFormActionsProps {
   onSeeLists: () => void
   /** The main button's words, when they are not those of the form itself: « Créer et ajouter ». */
   submitText?: string | undefined
+  /** The list is made and its photo is on its way: the sheet can be closed, the main button only says so. */
+  sendingPhoto?: string | undefined
 }
 
 /**
@@ -143,6 +150,7 @@ export function ListFormActions({
   onCancel,
   onSeeLists,
   submitText,
+  sendingPhoto,
 }: ListFormActionsProps) {
   const sideBySide = useMediaQuery(PHONE_QUERY)
   if (outcome === 'limit') {
@@ -159,22 +167,38 @@ export function ListFormActions({
       </Button>
     )
   }
+  const sending = sendingPhoto !== undefined
+  // While the photo goes the two stay on one row (L20), the sending words wrapping; the narrowest phones
+  // stack them as every footer there.
+  const sendingRow = sending && sideBySide
   const cancel = (
-    <div key="cancel" className="flex flex-col phone:grow-5">
+    <div
+      key="cancel"
+      className={classNames('flex flex-col', sendingRow ? 'grow-10 basis-0' : 'phone:grow-5')}
+    >
       <Button variant="secondary" fullWidth disabled={busy} onClick={onCancel}>
         {strings.actions.cancel}
       </Button>
     </div>
   )
+  const idle = submitText !== undefined && !busy ? submitText : submitLabel(mode, busy)
   const main = (
-    <div key="main" className="flex flex-col phone:grow-7">
-      <Button type="submit" form={formId} fullWidth busy={busy}>
-        {submitText !== undefined && !busy ? submitText : submitLabel(mode, busy)}
+    <div
+      key="main"
+      className={classNames('flex flex-col', sendingRow ? 'grow-14 basis-0' : 'phone:grow-7')}
+    >
+      <Button type="submit" form={formId} fullWidth busy={busy || sending}>
+        {sending ? <span className="text-left text-notice leading-5">{sendingPhoto}</span> : idle}
       </Button>
     </div>
   )
   return (
-    <div className="flex w-full flex-col gap-2.5 phone:flex-row phone:flex-wrap phone:gap-3">
+    <div
+      className={classNames(
+        'flex w-full gap-2.5 phone:gap-3',
+        sendingRow ? 'flex-row' : 'flex-col phone:flex-row phone:flex-wrap',
+      )}
+    >
       {sideBySide ? [cancel, main] : [main, cancel]}
     </div>
   )

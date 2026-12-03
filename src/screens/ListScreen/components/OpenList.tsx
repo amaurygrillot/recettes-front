@@ -13,6 +13,7 @@ import { DESKTOP_QUERY } from '../../../lib/breakpoints'
 import { useFocusOnMount } from '../../../lib/useFocusOnMount'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { strings } from '../strings'
+import { useFailedPhotoNotice } from '../useFailedPhotoNotice'
 import { useListDeletion } from '../useListDeletion'
 import { useListSearch } from '../useListSearch'
 import { useManageMode } from '../useManageMode'
@@ -46,6 +47,8 @@ export function OpenList({ list, titleFocus, reread, held }: OpenListProps) {
   const toasts = useToasts()
   const titleRef = useFocusOnMount<HTMLHeadingElement>(titleFocus)
   const { form, open, close } = useListFormState({ kind: 'edit', listId: list.id })
+  // A photo that did not go with the list just made: « Choisir une autre photo » opens the form.
+  useFailedPhotoNotice(list, open)
   const deletion = useListDeletion(list)
   const cover = bannerOf(useListCover(list, 'full'))
   const search = useListSearch(list, reread, held)

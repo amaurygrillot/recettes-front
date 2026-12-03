@@ -35,6 +35,9 @@ export interface ListsBackend {
   /** « listId/recipeId » of every recipe taken out, and of every one put in. */
   removed: string[]
   added: string[]
+  /** The lists whose photo was sent, and removed. */
+  uploaded: string[]
+  unset: string[]
 }
 
 function problemConflict(reason: string) {
@@ -73,6 +76,8 @@ export function useListsBackend(initial: RecipeList[]): ListsBackend {
     recipeQueries: [],
     removed: [],
     added: [],
+    uploaded: [],
+    unset: [],
   }
   const byName = () => [...backend.lists].sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   const find = (id: unknown) => backend.lists.find((candidate) => candidate.id === id)
@@ -134,6 +139,27 @@ export function useListsBackend(initial: RecipeList[]): ListsBackend {
         })),
       )
     }),
+    // The photo of a list: stored as a new version, removed, and served.
+    http.put(url('/lists/:id/cover'), ({ params }) => {
+      backend.uploaded.push(String(params.id))
+      const current = find(params.id)
+      if (current === undefined) return problemResponse(404)
+      const list = { ...current, coverVersion: `v${backend.uploaded.length.toString()}` }
+      replace(list)
+      return HttpResponse.json(list)
+    }),
+    http.delete(url('/lists/:id/cover'), ({ params }) => {
+      backend.unset.push(String(params.id))
+      const current = find(params.id)
+      if (current === undefined) return problemResponse(404)
+      const list = { ...current, coverVersion: null }
+      replace(list)
+      return HttpResponse.json(list)
+    }),
+    http.get(
+      url('/lists/:id/cover'),
+      () => new HttpResponse('photo', { headers: { 'Content-Type': 'image/jpeg' } }),
+    ),
     http.get(url('/lists/:id'), ({ params }) => {
       const list = find(params.id)
       return list === undefined ? problemResponse(404) : HttpResponse.json(list)

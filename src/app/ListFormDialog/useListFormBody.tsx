@@ -13,6 +13,12 @@ export interface ListFormBodyOptions {
   nameRef: RefObject<HTMLInputElement | null>
   /** What follows the emoji: what the sheet that holds the form has to add. */
   note?: ReactNode
+  /** The photo's field, for the forms that have one. */
+  photo?: ReactNode
+  /** Sends the form, when something has to be checked before the form itself. */
+  onSubmit?: (() => void) | undefined
+  /** In place of the form's own banner. */
+  banner?: string | undefined
 }
 
 /**
@@ -20,7 +26,15 @@ export interface ListFormBodyOptions {
  * (never two sheets on top of one another) and is a panel under the emoji button from a tablet. While it
  * replaces the content, the sheet takes its title and its way back from here.
  */
-export function useListFormBody({ form, formId, nameRef, note }: ListFormBodyOptions) {
+export function useListFormBody({
+  form,
+  formId,
+  nameRef,
+  note,
+  photo,
+  onSubmit,
+  banner,
+}: ListFormBodyOptions) {
   const wide = useMediaQuery(TABLET_QUERY)
   const emojiButtonRef = useRef<HTMLButtonElement>(null)
   const refocusEmoji = useRef(false)
@@ -79,8 +93,9 @@ export function useListFormBody({ form, formId, nameRef, note }: ListFormBodyOpt
         onChooseEmoji={openPicker}
         emojiPanelOpen={wide ? panelOpen : undefined}
         busy={form.busy}
-        banner={form.banner}
-        onSubmit={form.submit}
+        banner={banner ?? form.banner}
+        onSubmit={onSubmit ?? form.submit}
+        photo={photo}
         nameRef={nameRef}
         emojiButtonRef={emojiButtonRef}
         note={note}

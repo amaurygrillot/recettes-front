@@ -1,0 +1,15 @@
+export const strings = {
+  label: 'Photo',
+  optional: 'facultatif',
+  accepted: 'JPEG ou PNG, 8 Mo au plus.',
+  takePhoto: 'Prendre une photo',
+  gallery: 'Galerie',
+  preview: 'Photo de la liste',
+  replace: 'Remplacer la photo de la liste',
+  remove: 'Retirer la photo de la liste',
+  sending: 'Envoi de la photo…',
+  progress: 'Envoi de la photo',
+  cancelSend: 'Annuler l’envoi',
+  saved: 'Photo de la liste enregistrée.',
+  lost: 'Ta photo n’a pas pu être gardée. Choisis-la de nouveau.',
+}

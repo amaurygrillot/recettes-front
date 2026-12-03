@@ -134,12 +134,20 @@ function refreshAfterRefusal(queryClient: QueryClient, error: ApiRequestError): 
   void queryClient.invalidateQueries({ queryKey: listKeys.containingAny })
 }
 
+/** In the order the back end gives the lists. */
+const byName = (lists: RecipeList[]) =>
+  lists.sort((one, other) => one.name.localeCompare(other.name, 'fr'))
+
 export function useCreateList() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (list: RecipeListInput) => unwrap(api.POST('/lists', { body: list })),
     onSuccess: (list) => {
       logger.info('A list was created')
+      // Its tile is there at once (the focus can go to it), where the server will sort it.
+      queryClient.setQueryData<RecipeList[]>(listKeys.mine, (lists) =>
+        lists === undefined ? lists : byName([...lists.filter(({ id }) => id !== list.id), list]),
+      )
       cacheSavedList(queryClient, list)
     },
     onError: (error) => {
@@ -317,9 +325,7 @@ export function addListRow(queryClient: QueryClient, recipeId: string, list: Rec
   queryClient.setQueryData<RecipeList[]>(listKeys.containing(recipeId), (rows) =>
     rows === undefined
       ? rows
-      : [...rows.filter((row) => row.id !== list.id), { ...list, containsRecipe: false }].sort(
-          (one, other) => one.name.localeCompare(other.name, 'fr'),
-        ),
+      : byName([...rows.filter((row) => row.id !== list.id), { ...list, containsRecipe: false }]),
   )
 }
 
@@ -417,6 +423,13 @@ export function useSetListCover() {
     onSuccess: (list) => {
       logger.info('The photo of a list was saved')
       cacheSavedList(queryClient, list)
+    },
+    // Given up, lost or broken: the back end may hold the file all the same.
+    onError: (error) => {
+      const { kind } = error.failure
+      if (kind === 'aborted' || kind === 'network' || kind === 'server-error') {
+        invalidateLists(queryClient)
+      }
     },
   })
 }

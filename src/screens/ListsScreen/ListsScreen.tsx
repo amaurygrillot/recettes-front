@@ -1,13 +1,16 @@
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useLists, type RecipeList } from '../../api/lists'
 import { failureIllustration } from '../../app/failureIllustration'
 import { FOCUS_TITLE_STATE, wantsTitleFocus } from '../../app/focusTitle'
+import { failedPhotoOf, handOverFailedPhoto } from '../../app/ListFormDialog/failedPhoto'
 import { ListFormDialog } from '../../app/ListFormDialog/ListFormDialog'
 import { MAX_LISTS } from '../../app/listsWords'
 import { strings as formStrings } from '../../app/ListFormDialog/strings'
 import { useListFormState } from '../../app/ListFormDialog/useListFormState'
 import { paths } from '../../app/paths'
 import { useSessionNotice } from '../../app/useSessionNotice'
+import { useToasts } from '../../app/useToasts'
 import { Button } from '../../components/Button/Button'
 import { CarnetSegments } from '../../components/CarnetSegments/CarnetSegments'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
@@ -57,12 +60,30 @@ export function ListsScreen() {
   const lists = useLists()
   const navigate = useNavigate()
   const { form, open, close } = useListFormState({ kind: 'create' })
+  const toasts = useToasts()
+  /** The tile the focus goes to when the sheet closes on a list just made. */
+  const newTile = useRef<string | undefined>(undefined)
+  // A session that ended while the photo of a list just made was on its way: the list exists, it is opened.
+  const resumedId = form?.resumed?.listId
+  const madeId = form?.resumed?.photo === 'created' ? resumedId : undefined
+  useEffect(() => {
+    if (madeId === undefined) return
+    void navigate(paths.list(madeId), { replace: true, state: FOCUS_TITLE_STATE })
+  }, [madeId, navigate])
   // After a deletion, the focus is on the page's title.
   const titleRef = useFocusOnMount<HTMLHeadingElement>(wantsTitleFocus(useLocation().state))
   const wide = useMediaQuery(TABLET_QUERY)
   useSessionNotice(form === undefined ? 'lists' : undefined)
 
   const data = lists.data
+  // The form had already made its list (a send given up): it comes back as that list's, never as
+  // « Nouvelle liste », which would make it a second time.
+  const listed = data?.find(({ id }) => id === resumedId)
+  // Kept once found: a list deleted elsewhere meanwhile is the form's to say, which stays open for it.
+  const [seen, setSeen] = useState<RecipeList | undefined>(undefined)
+  if (listed !== undefined && seen === undefined) setSeen(listed)
+  const resumedList = listed ?? (seen?.id === resumedId ? seen : undefined)
+  const formReady = form !== undefined && madeId === undefined && resumedId === resumedList?.id
   const full = data !== undefined && data.length >= MAX_LISTS
   const empty = data?.length === 0
 
@@ -140,12 +161,32 @@ export function ListsScreen() {
         )}
         {data !== undefined && !empty && <Lists lists={data} />}
       </div>
-      {form !== undefined && (
+      {formReady && (
         <ListFormDialog
-          edited={undefined}
+          edited={resumedList}
           resumed={form.resumed}
           fallbackFocusRef={titleRef}
+          closingFocus={() =>
+            newTile.current === undefined
+              ? null
+              : document.querySelector<HTMLElement>(`a[href="${paths.list(newTile.current)}"]`)
+          }
           onClose={close}
+          onPhotoRefused={(list, file, problem) => {
+            close()
+            handOverFailedPhoto(list.id, failedPhotoOf(file, problem))
+            void navigate(paths.list(list.id), { state: FOCUS_TITLE_STATE })
+          }}
+          onCreatedWithoutPhoto={(list, read) => {
+            newTile.current = list.id
+            close()
+            void read.then((current) => {
+              // The send may have arrived all the same: then there is nothing to say.
+              if ((current?.coverVersion ?? null) === null) {
+                toasts.info(formStrings.photo.createdWithout(list.name))
+              }
+            })
+          }}
           onSaved={(list) => {
             close()
             void navigate(paths.list(list.id), { state: FOCUS_TITLE_STATE })

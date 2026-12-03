@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { classNames } from '../../lib/classNames'
+import { useCountdown } from '../../lib/useCountdown'
 import { Icon } from '../Icon/Icon'
 import type { IconName } from '../Icon/iconShapes'
 import { strings } from './strings'
@@ -26,7 +28,14 @@ export interface ToastProps {
   /** Why, when it failed: a second, quieter line. */
   detail?: string | undefined
   /** An action in yellow, typically « Réessayer ». */
-  action?: { label: string; onAction: () => void } | undefined
+  action?:
+    | {
+        label: string
+        onAction: () => void
+        /** Off until the seconds are over, its words counting down. */
+        wait?: { seconds: number; label: (remaining: number) => string } | undefined
+      }
+    | undefined
   /** A success that names something of any length (a list): two lines at most, « … » after them. */
   brief?: boolean | undefined
   onClose: () => void
@@ -43,13 +52,22 @@ export function Toast({ tone, message, detail, action, brief = false, onClose }:
   const failed = tone === 'error'
   const undoable = !failed && action !== undefined
   const dot = DOTS[tone]
+  const { remaining, start } = useCountdown(action?.wait?.seconds ?? 0)
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    start()
+  }, [start])
+  const waiting = remaining > 0 && action?.wait !== undefined
   const actionButton = action && (
     <button
       type="button"
       onClick={action.onAction}
-      className="min-h-14 shrink-0 cursor-pointer rounded-m px-3.5 text-body font-bold text-butter-300 underline decoration-2 underline-offset-4 focus-visible:outline-butter-300 enabled:hover:bg-ink-800"
+      disabled={waiting}
+      className="min-h-14 shrink-0 cursor-pointer rounded-m px-3.5 text-body font-bold text-butter-300 underline decoration-2 underline-offset-4 focus-visible:outline-butter-300 enabled:hover:bg-ink-800 disabled:cursor-not-allowed disabled:text-paper-300 disabled:no-underline"
     >
-      {action.label}
+      {waiting ? action.wait?.label(remaining) : action.label}
     </button>
   )
 

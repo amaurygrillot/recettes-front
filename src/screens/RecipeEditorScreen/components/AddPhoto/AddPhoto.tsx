@@ -2,7 +2,7 @@ import { BottomSheet } from '../../../../components/BottomSheet/BottomSheet'
 import { Button } from '../../../../components/Button/Button'
 import { Icon } from '../../../../components/Icon/Icon'
 import { strings } from '../../strings'
-import type { PhotoPick } from '../PhotoPicker/usePhotoPicker'
+import type { PhotoPick } from '../../../../components/PhotoPicker/usePhotoPicker'
 
 const { photos } = strings
 
@@ -29,11 +29,13 @@ export function EmptyPhotos({ pick, coverNote }: EmptyPhotosProps) {
       </p>
       {/* One under the other on a phone, where two labels and their icons do not fit side by side. */}
       <div className="mt-1.5 flex w-full flex-col gap-3 tablet:flex-row">
-        <div className="tablet:min-w-0 tablet:flex-1">
-          <Button icon="camera" size="medium" fullWidth onClick={pick.takePhoto}>
-            {photos.takePhoto}
-          </Button>
-        </div>
+        {pick.takePhoto !== undefined && (
+          <div className="tablet:min-w-0 tablet:flex-1">
+            <Button icon="camera" size="medium" fullWidth onClick={pick.takePhoto}>
+              {photos.takePhoto}
+            </Button>
+          </div>
+        )}
         <div className="tablet:min-w-0 tablet:flex-1">
           <Button
             variant="secondary"
@@ -89,16 +91,18 @@ export function AddPhotoSheet({ open, onClose, pick }: AddPhotoSheetProps) {
     >
       <div className="flex flex-col gap-3.5 pt-1 pb-2">
         <p className="text-body text-ink-800">{photos.formats}</p>
-        <Button
-          icon="camera"
-          fullWidth
-          onClick={() => {
-            onClose()
-            pick.takePhoto()
-          }}
-        >
-          {photos.takePhoto}
-        </Button>
+        {pick.takePhoto !== undefined && (
+          <Button
+            icon="camera"
+            fullWidth
+            onClick={() => {
+              onClose()
+              pick.takePhoto?.()
+            }}
+          >
+            {photos.takePhoto}
+          </Button>
+        )}
         <Button
           variant="secondary"
           icon="image"

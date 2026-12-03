@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react'
-import { Outlet, useLocation } from 'react-router'
+import { Outlet, useLocation, type InitialEntry } from 'react-router'
 import {
   CreateButtonModeContext,
   DEFAULT_CREATE_BUTTON_MODE,
@@ -18,7 +18,7 @@ function MesListes() {
  * The page of a list in the app's frame (session dialog, notifications, search overlay), with what it last
  * asked of the shell's « + ».
  */
-export function renderList(path = '/mes-listes/l-noel') {
+export function renderList(path: InitialEntry = '/mes-listes/l-noel') {
   const createButton: { mode: CreateButtonMode } = { mode: DEFAULT_CREATE_BUTTON_MODE }
   const changeMode = (mode: CreateButtonMode) => {
     createButton.mode = mode

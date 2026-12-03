@@ -11,11 +11,16 @@ export interface FakeScreen {
  * A `matchMedia` for a screen of this width, which answers `(min-width: Npx)` queries and tells
  * its listeners when the width changes. jsdom has none; remove it with `removeMatchMedia`.
  */
-export function installMatchMedia(initialWidth: number): FakeScreen {
+export function installMatchMedia(
+  initialWidth: number,
+  /** A finger rather than a mouse; by default, what is narrower than a desktop is touched. */
+  coarse: boolean = initialWidth < 1024,
+): FakeScreen {
   let width = initialWidth
   const listeners = new Set<() => void>()
   const matchMedia = vi.fn((query: string) => ({
     get matches() {
+      if (query === '(pointer: coarse)') return coarse
       const minimum = Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0)
       return width >= minimum
     },

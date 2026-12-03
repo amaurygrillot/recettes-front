@@ -11,6 +11,8 @@ const resumeSchema = z.object({
   listId: z.string().optional(),
   name: z.string(),
   emoji: z.string(),
+  /** What the session ended on, about the photo: the file itself is never kept. */
+  photo: z.enum(['lost', 'created', 'upload', 'removal']).optional(),
 })
 
 export type FormResume = z.infer<typeof resumeSchema>
