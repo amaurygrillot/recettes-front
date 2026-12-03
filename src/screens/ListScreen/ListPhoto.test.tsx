@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
+import { handOverFailedPhoto } from '../../app/ListFormDialog/failedPhoto'
 import {
   MEMBER,
   signInAsMember,
@@ -159,6 +160,11 @@ describe('« Modifier la liste »: the photo', () => {
       ),
     ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Voir mes listes' })).toBeVisible()
+    // The banner and its one way out: the photo says nothing more.
+    expect(
+      screen.queryByRole('button', { name: 'Choisir une autre photo' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 
   it('asks before removing, the safe answer first, then removes', async () => {
@@ -174,6 +180,33 @@ describe('« Modifier la liste »: the photo', () => {
 
     expect(await screen.findByRole('button', { name: 'Galerie' })).toBeVisible()
     expect(backend.unset).toEqual(['l-noel'])
+  })
+
+  it('says what the server answered to a removal, not that there is no network', async () => {
+    const { user } = await openEdit(useListsBackend([WITH_PHOTO]))
+    server.use(http.delete(COVER, () => problemResponse(503, 'x', { 'Retry-After': '10' })))
+    await user.click(await remove())
+    await user.click(await screen.findByRole('button', { name: 'Retirer la photo' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Service momentanément saturé, réessaie',
+    )
+  })
+
+  it('shows no failure when a removal that seemed lost had arrived', async () => {
+    const backend = useListsBackend([WITH_PHOTO])
+    const { user } = await openEdit(backend)
+    server.use(
+      http.delete(COVER, () => {
+        backend.lists = [NOEL]
+        return HttpResponse.error()
+      }),
+    )
+    await user.click(await remove())
+    await user.click(await screen.findByRole('button', { name: 'Retirer la photo' }))
+
+    expect(await screen.findByRole('button', { name: 'Galerie' })).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('says a removal did not go through, and tries it again', async () => {
@@ -239,10 +272,8 @@ describe('« Modifier la liste »: the photo', () => {
 describe('ListScreen: a list made without its photo', () => {
   it('says so, waits as the server asks, and offers to send it again', async () => {
     const backend = useListsBackend([NOEL])
-    renderList({
-      pathname: '/mes-listes/l-noel',
-      state: { failedPhoto: { file: photo(), retry: true, waitSeconds: 12 } },
-    })
+    handOverFailedPhoto('l-noel', { file: photo(), retry: true, waitSeconds: 12 })
+    renderList()
 
     expect(
       await screen.findByText('Ta liste est créée, mais sa photo n’a pas pu être envoyée.'),
@@ -254,13 +285,26 @@ describe('ListScreen: a list made without its photo', () => {
   it('offers another photo when the same one cannot be sent', async () => {
     useListsBackend([NOEL])
     const user = userEvent.setup()
-    renderList({
-      pathname: '/mes-listes/l-noel',
-      state: { failedPhoto: { file: photo(), retry: false } },
-    })
+    handOverFailedPhoto('l-noel', { file: photo(), retry: false })
+    renderList()
 
     await user.click(await screen.findByRole('button', { name: 'Choisir une autre photo' }))
 
     expect(await screen.findByRole('dialog', { name: 'Modifier la liste' })).toBeVisible()
+  })
+
+  it('forgets the photo once the page is left', async () => {
+    useListsBackend([NOEL])
+    handOverFailedPhoto('l-noel', { file: photo(), retry: true })
+    const first = renderList()
+    await screen.findByText('Ta liste est créée, mais sa photo n’a pas pu être envoyée.')
+    first.unmount()
+
+    renderList()
+    await screen.findByRole('heading', { level: 1, name: 'Noël' })
+
+    expect(
+      screen.queryByText('Ta liste est créée, mais sa photo n’a pas pu être envoyée.'),
+    ).not.toBeInTheDocument()
   })
 })

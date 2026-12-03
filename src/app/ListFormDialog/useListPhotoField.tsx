@@ -51,9 +51,9 @@ export function useListPhotoField({
   const remaining = useRetryWait(photo.problem)
 
   function fieldProblem(): PhotoFieldProblem | undefined {
-    if (photo.removal === 'failed') {
+    if (typeof photo.removal === 'object') {
       return {
-        text: photoStrings.problems.network,
+        text: problemText(photo.removal.failed),
         retry: { label: photoStrings.retry, waiting: false, onRetry: photo.retry },
       }
     }

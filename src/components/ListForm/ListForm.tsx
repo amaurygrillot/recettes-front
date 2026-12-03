@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from 'react'
 import { PHONE_QUERY } from '../../lib/breakpoints'
+import { classNames } from '../../lib/classNames'
 import { useEmojiName } from '../../lib/emoji/emojibase'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { Button } from '../Button/Button'
@@ -166,23 +167,37 @@ export function ListFormActions({
       </Button>
     )
   }
+  // While the photo goes the two stay on one row (L20), whatever the width: the sending words wrap.
+  const sendingRow = sendingPhoto !== undefined
   const cancel = (
-    <div key="cancel" className="flex flex-col phone:grow-5">
+    <div
+      key="cancel"
+      className={classNames('flex flex-col', sendingRow ? 'grow-10 basis-0' : 'phone:grow-5')}
+    >
       <Button variant="secondary" fullWidth disabled={busy} onClick={onCancel}>
         {strings.actions.cancel}
       </Button>
     </div>
   )
+  const idle = submitText !== undefined && !busy ? submitText : submitLabel(mode, busy)
   const main = (
-    <div key="main" className="flex flex-col phone:grow-7">
-      <Button type="submit" form={formId} fullWidth busy={busy || sendingPhoto !== undefined}>
-        {sendingPhoto ?? (submitText !== undefined && !busy ? submitText : submitLabel(mode, busy))}
+    <div
+      key="main"
+      className={classNames('flex flex-col', sendingRow ? 'grow-14 basis-0' : 'phone:grow-7')}
+    >
+      <Button type="submit" form={formId} fullWidth busy={busy || sendingRow}>
+        {sendingRow ? <span className="text-notice">{sendingPhoto}</span> : idle}
       </Button>
     </div>
   )
   return (
-    <div className="flex w-full flex-col gap-2.5 phone:flex-row phone:flex-wrap phone:gap-3">
-      {sideBySide ? [cancel, main] : [main, cancel]}
+    <div
+      className={classNames(
+        'flex w-full gap-2.5 phone:gap-3',
+        sendingRow ? 'flex-row' : 'flex-col phone:flex-row phone:flex-wrap',
+      )}
+    >
+      {sideBySide || sendingRow ? [cancel, main] : [main, cancel]}
     </div>
   )
 }

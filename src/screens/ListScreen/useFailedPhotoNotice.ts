@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { useLocation } from 'react-router'
 import { requestFailureOf } from '../../api/failure'
 import { useSetListCover, type RecipeList } from '../../api/lists'
 import {
-  failedPhotoFrom,
   failedPhotoOf,
+  takeFailedPhoto,
   type FailedPhoto,
 } from '../../app/ListFormDialog/failedPhoto'
 import { strings as formStrings } from '../../app/ListFormDialog/strings'
@@ -16,56 +15,50 @@ import { logger } from '../../lib/logger'
 /**
  * « Ta liste est créée, mais sa photo n’a pas pu être envoyée. » on the page of the list just made (L21):
  * « Réessayer » sends the same file (after the server's delay when it asks for one), « Choisir une autre
- * photo » opens the edit form. The notice, and the file with it, go with the page.
+ * photo » opens the edit form. The notice, the file and a send of it go with the page.
  */
 export function useFailedPhotoNotice(list: RecipeList, chooseAnother: () => void) {
-  const failed = failedPhotoFrom(useLocation().state)
   const toasts = useToasts()
   const setCover = useSetListCover()
+  const photo = useRef<FailedPhoto | undefined>(undefined)
   const dismiss = useRef<() => void>(() => undefined)
-  const shown = useRef(false)
-  const gone = useRef(false)
+  const sending = useRef<AbortController | undefined>(undefined)
 
-  function show(photo: FailedPhoto) {
-    if (gone.current) return
+  function show(failed: FailedPhoto) {
     dismiss.current = toasts.failure({
       message: formStrings.photo.notSent,
-      retry: photo.retry ? () => void send(photo.file) : chooseAnother,
-      retryLabel: photo.retry ? undefined : photoStrings.chooseAnother,
+      retry: failed.retry ? () => void send(failed.file) : chooseAnother,
+      retryLabel: failed.retry ? undefined : photoStrings.chooseAnother,
       wait:
-        photo.waitSeconds === undefined
+        failed.waitSeconds === undefined
           ? undefined
-          : { seconds: photo.waitSeconds, label: photoStrings.retryIn },
+          : { seconds: failed.waitSeconds, label: photoStrings.retryIn },
     })
   }
 
   async function send(file: File) {
     logger.info('Sending again the photo of a list just made')
+    const controller = new AbortController()
+    sending.current = controller
     try {
-      await setCover.mutateAsync({ listId: list.id, file })
-      if (!gone.current) toasts.success(formStrings.photo.saved)
+      await setCover.mutateAsync({ listId: list.id, file, signal: controller.signal })
+      if (!controller.signal.aborted) toasts.success(formStrings.photo.saved)
     } catch (error) {
-      const failure = requestFailureOf(error)
-      // The session dialog takes over; the file is not kept.
-      if (failure.kind !== 'unauthorized') show(failedPhotoOf(file, problemFromFailure(failure)))
+      const { kind } = requestFailureOf(error)
+      // Given up with the page; a lost session is the dialog's; a gone list is the page's to say.
+      if (controller.signal.aborted || kind === 'unauthorized' || kind === 'not-found') return
+      show(failedPhotoOf(file, problemFromFailure(requestFailureOf(error))))
     }
   }
 
   useEffect(() => {
-    gone.current = false
-    if (failed !== undefined && !shown.current) {
-      shown.current = true
-      show(failed)
+    photo.current ??= takeFailedPhoto(list.id)
+    if (photo.current !== undefined) show(photo.current)
+    return () => {
+      dismiss.current()
+      sending.current?.abort()
     }
-    // Told once, for the entry of the history that carries it.
+    // Once for the page: strict mode runs it twice, and the file taken stays in the ref between the two.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  useEffect(
-    () => () => {
-      gone.current = true
-      dismiss.current()
-    },
-    [],
-  )
 }

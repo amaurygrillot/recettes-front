@@ -22,6 +22,8 @@ export interface BottomSheetProps {
   returnFocusTo?: HTMLElement | null | undefined
   /** What gets the focus back when nothing opened the sheet (it reopened by itself). */
   fallbackFocusRef?: RefObject<HTMLElement | null> | undefined
+  /** What is under way cannot be left: the cross is off (the caller ignores the other ways). */
+  locked?: boolean | undefined
   /** Asked as the sheet closes, when where the focus belongs has changed while it was open. */
   closingFocus?: (() => HTMLElement | null) | undefined
   /** A way back to the left of the title (« Retour au formulaire »): the sheet then shows another content in place of its own. */
@@ -94,6 +96,7 @@ export function BottomSheet({
   look = 'default',
   fallbackFocusRef,
   closingFocus,
+  locked = false,
   back,
   toolbar,
   children,
@@ -146,7 +149,12 @@ export function BottomSheet({
               {title}
             </Dialog.Title>
             <Dialog.Close asChild>
-              <IconButton label={strings.close} icon="close" variant={styles.closing} />
+              <IconButton
+                label={strings.close}
+                icon="close"
+                variant={styles.closing}
+                disabled={locked}
+              />
             </Dialog.Close>
           </div>
           {toolbar}

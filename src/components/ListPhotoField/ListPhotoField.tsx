@@ -36,7 +36,7 @@ export interface ListPhotoFieldProps {
 /** The square of the tile, with the emoji's badge, as the list will show it (L20). */
 function Preview({ url, emoji }: { url: string | undefined; emoji: string }) {
   return (
-    <div className="relative w-40 self-center pb-4">
+    <div className="relative w-40 self-start pb-6">
       <div className="aspect-square overflow-hidden rounded-xl border-2 border-ink-900">
         {url === undefined ? (
           <Skeleton className="size-full" />
@@ -46,7 +46,7 @@ function Preview({ url, emoji }: { url: string | undefined; emoji: string }) {
       </div>
       <span
         aria-hidden="true"
-        className="absolute bottom-0 -left-2 grid size-12 place-items-center rounded-full border-2 border-ink-900 bg-paper-50 shadow-stamp-xs"
+        className="absolute bottom-0 left-2.5 grid size-12 place-items-center rounded-full border-2 border-ink-900 bg-paper-50 shadow-stamp-xs"
       >
         <Emoji emoji={emoji} size="badge" />
       </span>
@@ -93,20 +93,21 @@ export function ListPhotoField({
           >
             {strings.replace}
           </Button>
-          <Button
-            variant="danger-outline"
-            size="medium"
-            icon="trash"
-            fullWidth
+          <button
+            type="button"
             disabled={sending}
             onClick={onRemove}
+            className="min-h-14 cursor-pointer rounded-m px-3 text-body font-bold text-brick underline decoration-2 underline-offset-4 disabled:cursor-not-allowed disabled:text-disabled-text"
           >
             {strings.remove}
-          </Button>
+          </button>
         </div>
       )}
       {choosing && (
-        <div className="flex flex-col items-center gap-2.5 rounded-xl border-2 border-dashed border-ink-500 bg-paper-50 px-3 py-4 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-ink-500 bg-paper-50 px-3 py-4 text-center">
+          <span className="grid size-16 place-items-center rounded-full border-2 border-ink-900 bg-butter-200 text-ink-900">
+            <Icon name="camera" size={32} strokeWidth={2.2} />
+          </span>
           <p className="text-detail text-ink-800">{strings.accepted}</p>
           <div className="flex w-full flex-col gap-2.5 tablet:flex-row">
             {pick.takePhoto !== undefined && (

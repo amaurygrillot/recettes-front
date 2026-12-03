@@ -174,6 +174,7 @@ export function ListFormDialog({
       returnFocusTo={returnFocusTo}
       fallbackFocusRef={fallbackFocusRef}
       closingFocus={closingFocus}
+      locked={form.busy}
       actions={
         picking ? undefined : (
           <ListFormActions

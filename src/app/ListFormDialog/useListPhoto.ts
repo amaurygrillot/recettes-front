@@ -11,7 +11,7 @@ import {
 } from '../../api/lists'
 import { logger } from '../../lib/logger'
 import { useObjectUrl } from '../../lib/useObjectUrl'
-import { problemWithFile, type UploadProblem } from '../photos/photoFiles'
+import { problemFromFailure, problemWithFile, type UploadProblem } from '../photos/photoFiles'
 import { usePhotoUploads } from '../photos/usePhotoUploads'
 
 export interface ListPhotoOptions {
@@ -57,7 +57,9 @@ export function useListPhoto({
   const [chosen, setChosen] = useState<File | undefined>(undefined)
   const [checked, setChecked] = useState<UploadProblem | undefined>(undefined)
   const [saved, setSaved] = useState(false)
-  const [removal, setRemoval] = useState<'asking' | 'sending' | 'failed' | undefined>(undefined)
+  const [removal, setRemoval] = useState<
+    'asking' | 'sending' | { failed: UploadProblem } | undefined
+  >(undefined)
   const [refusedBySession, setRefusedBySession] = useState<RefusedBySession | undefined>(undefined)
 
   async function reread(id: string): Promise<RecipeList | undefined> {
@@ -82,15 +84,24 @@ export function useListPhoto({
         return
       }
       if (failure.kind === 'not-found') {
+        // The list is gone: the form says so, and the photo says nothing more.
+        dropUploads()
         onGone()
         return
       }
-      if (mayHaveChanged(failure) && listId.current !== undefined) void reread(listId.current)
-      if (newList.current !== undefined && sent.current !== undefined) {
-        onNewListRefused(newList.current, failure, sent.current)
-      }
+      void settleRefused(failure)
     },
   })
+
+  /** A refused send: what the server holds is read first, since a send that seemed lost may have arrived. */
+  async function settleRefused(failure: ApiFailure) {
+    const id = listId.current
+    const read = mayHaveChanged(failure) && id !== undefined ? await reread(id) : undefined
+    const made = newList.current
+    if (made === undefined || sent.current === undefined) return
+    if (read !== undefined && read.coverVersion !== null) onNewListStored(read)
+    else onNewListRefused(made, failure, sent.current)
+  }
 
   const dropUploads = () => {
     uploads.pending.forEach(({ id }) => {
@@ -146,7 +157,7 @@ export function useListPhoto({
       uploads.add([chosen])
     },
     retry: () => {
-      if (removal === 'failed') void remove()
+      if (typeof removal === 'object') void remove()
       else if (refused !== undefined) uploads.retry(refused.id)
     },
     /** Gives the send up, and answers the list as the server then holds it. */
@@ -192,8 +203,9 @@ export function useListPhoto({
         onGone()
       } else {
         logger.warn('The photo of a list could not be removed', { kind: failure.kind })
-        setRemoval('failed')
-        if (mayHaveChanged(failure)) await reread(id)
+        const read = mayHaveChanged(failure) ? await reread(id) : undefined
+        // A removal that seemed lost may have arrived: then there is nothing to say.
+        if (read?.coverVersion !== null) setRemoval({ failed: problemFromFailure(failure) })
       }
     }
   }

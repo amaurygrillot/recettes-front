@@ -1,9 +1,10 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
+import { takeFailedPhoto } from '../../app/ListFormDialog/failedPhoto'
 import { MEMBER, signInAsMember, useListsBackend } from '../../app/listsBackend.testkit'
 import { fakeToken } from '../../test/fakeToken'
 import { holdCoverUploads } from '../../test/holdCoverUploads'
@@ -135,8 +136,27 @@ describe('« Nouvelle liste » with a photo', () => {
       expect(router.state.location.pathname).toBe('/mes-listes/new-0')
     })
     expect(backend.uploaded).toEqual([])
-    const state: unknown = router.state.location.state
-    expect(state).toMatchObject({ failedPhoto: { retry: true } })
+    // The file is handed over in memory: the history entry holds nothing of it.
+    expect(router.state.location.state).toEqual({ focusTitle: true })
+    expect(takeFailedPhoto('new-0')).toMatchObject({ retry: true })
+  })
+
+  it('opens the list as made with its photo when a send that seemed lost had arrived', async () => {
+    const backend = useListsBackend([])
+    server.use(
+      http.put(COVER, () => {
+        backend.lists = backend.lists.map((list) => ({ ...list, coverVersion: 'v1' }))
+        return HttpResponse.error()
+      }),
+    )
+    const { user, router } = await openWithName()
+    await user.upload(gallery(), photo())
+    await user.click(create())
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mes-listes/new-0')
+    })
+    expect(takeFailedPhoto('new-0')).toBeUndefined()
   })
 
   it('keeps the name but not the file when the session ends before the list is made', async () => {

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useLists, type RecipeList } from '../../api/lists'
 import { failureIllustration } from '../../app/failureIllustration'
 import { FOCUS_TITLE_STATE, wantsTitleFocus } from '../../app/focusTitle'
-import { failedPhotoState } from '../../app/ListFormDialog/failedPhoto'
+import { failedPhotoOf, handOverFailedPhoto } from '../../app/ListFormDialog/failedPhoto'
 import { ListFormDialog } from '../../app/ListFormDialog/ListFormDialog'
 import { MAX_LISTS } from '../../app/listsWords'
 import { strings as formStrings } from '../../app/ListFormDialog/strings'
@@ -165,9 +165,8 @@ export function ListsScreen() {
           onClose={close}
           onPhotoRefused={(list, file, problem) => {
             close()
-            void navigate(paths.list(list.id), {
-              state: { ...FOCUS_TITLE_STATE, ...failedPhotoState(file, problem) },
-            })
+            handOverFailedPhoto(list.id, failedPhotoOf(file, problem))
+            void navigate(paths.list(list.id), { state: FOCUS_TITLE_STATE })
           }}
           onCreatedWithoutPhoto={(list, read) => {
             newTile.current = list.id
