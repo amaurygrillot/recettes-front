@@ -96,7 +96,8 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-4 bottom-28 z-60 flex flex-col gap-2 desktop:inset-x-auto desktop:right-8 desktop:bottom-8 desktop:w-105"
       >
         {notices.map((notice) => (
-          <div key={notice.id} className="pointer-events-auto">
+          // Marked itself: its cross takes it off the page before a dialog asks where the press was.
+          <div key={notice.id} data-toasts="" className="pointer-events-auto">
             {notice.tone !== 'error' ? (
               <TimedNotice
                 holdable={notice.action !== undefined}

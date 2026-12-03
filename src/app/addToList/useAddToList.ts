@@ -10,7 +10,7 @@ export function useAddToList(): OpenAddToList {
   return use(AddToListContext)
 }
 
-/** Whether the sheet is open: the page under it keeps what it shows until it closes. */
+/** Whether the sheet is open, or a change of its is on its way: the page under it keeps what it shows. */
 export const SheetOpenContext = createContext(false)
 
 export function useSheetOpen(): boolean {

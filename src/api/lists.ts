@@ -82,6 +82,18 @@ export async function isListGone(queryClient: QueryClient, listId: string): Prom
   }
 }
 
+/** The list as the back end has it now; what is cached of it when it cannot be read. */
+export async function readListNow(
+  queryClient: QueryClient,
+  listId: string,
+): Promise<RecipeList | undefined> {
+  try {
+    return await queryClient.query({ ...listQuery(listId), staleTime: 0, retry: false })
+  } catch {
+    return queryClient.getQueryData<RecipeList>(listKeys.detail(listId))
+  }
+}
+
 /**
  * The recipes of a list, read through the recipe search (`listId`) so that its sort, its search and
  * its pages are the library's own. Newest added first unless asked otherwise.
@@ -119,6 +131,7 @@ function refreshAfterRefusal(queryClient: QueryClient, error: ApiRequestError): 
   const { kind } = error.failure
   if (kind !== 'conflict' && kind !== 'not-found') return
   void queryClient.invalidateQueries({ queryKey: listKeys.mine })
+  void queryClient.invalidateQueries({ queryKey: listKeys.containingAny })
 }
 
 export function useCreateList() {

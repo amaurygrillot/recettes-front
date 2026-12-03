@@ -40,8 +40,10 @@ export interface AddToListSheetProps {
   onChange: (entry: ListEntry, holds: boolean, late: { recipeTitle: string } | undefined) => void
   /** A change that did not go through after the sheet had closed: no row is there to say it. */
   onLateFailure: (words: string) => void
-  /** « Terminé », the cross, Escape or the veil: everything is saved already. */
-  onClose: (recipeTitle: string) => void
+  /** A change refused by a lost session after the sheet had closed: the sheet has to come back. */
+  onLateRefusal: (recipeTitle: string) => void
+  /** « Terminé », the cross, Escape or the veil; told which lists still have a change on its way. */
+  onClose: (recipeTitle: string, pending: ReadonlySet<string>) => void
   onRecipeGone: (late: boolean) => void
 }
 
@@ -82,6 +84,7 @@ export function AddToListSheet({
   closingFocus,
   onChange,
   onLateFailure,
+  onLateRefusal,
   onClose,
   onRecipeGone,
 }: AddToListSheetProps) {
@@ -104,6 +107,9 @@ export function AddToListSheet({
     },
     onFailed: (words) => {
       if (closed.current) onLateFailure(words)
+    },
+    onRefused: () => {
+      if (closed.current) onLateRefusal(recipeTitle)
     },
     onRecipeGone: () => {
       onRecipeGone(closed.current)
@@ -294,7 +300,7 @@ export function AddToListSheet({
         <Button
           fullWidth
           onClick={() => {
-            onClose(recipeTitle)
+            onClose(recipeTitle, rows.pending)
           }}
         >
           {strings.done}
@@ -331,7 +337,7 @@ export function AddToListSheet({
       look="form"
       onOpenChange={(open) => {
         // A list on its way cannot be abandoned: a double press must not make two.
-        if (!open && !form.busy) onClose(recipeTitle)
+        if (!open && !form.busy) onClose(recipeTitle, rows.pending)
       }}
       title={inForm ? (picking?.title ?? strings.newList) : strings.title}
       back={

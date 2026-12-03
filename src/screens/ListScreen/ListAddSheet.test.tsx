@@ -106,6 +106,41 @@ describe('ListScreen: « Ajouter à une liste » from a card of the open list', 
     expect(screen.queryByText(/Recette 3 retirée/)).not.toBeInTheDocument()
   })
 
+  it('keeps its card under the sheet when it was the only one, though the list is read again', async () => {
+    useListsBackend([aList({ ...NOEL, recipeCount: 1 })])
+    const user = userEvent.setup()
+    const { client } = renderList()
+    await findCard('Recette 1')
+    await user.click(cardButton('Recette 1'))
+    await user.click(await screen.findByRole('checkbox', { name: 'Noël, 1 recette' }))
+    await screen.findByRole('checkbox', { name: 'Noël, aucune recette' })
+
+    await readAgain(client)
+
+    expect(screen.getByRole('link', { name: 'Recette 1', hidden: true })).toBeInTheDocument()
+    expect(screen.queryByText('Cette liste est vide')).not.toBeInTheDocument()
+  })
+
+  it('says nothing has left when the list is ticked again before the answer', async () => {
+    useListsBackend([NOEL])
+    const { user, box } = await openFrom('Recette 1')
+    await user.click(box)
+    const emptied = await screen.findByRole('checkbox', { name: 'Noël, 2 recettes' })
+    server.use(
+      http.put(url('/lists/:id/recipes/:recipeId'), async () => {
+        await delay(200)
+      }),
+    )
+
+    await user.click(emptied)
+    await user.click(screen.getByRole('button', { name: 'Terminé' }))
+
+    await waitFor(() => {
+      expect(cardButton('Recette 1')).toHaveFocus()
+    })
+    expect(screen.queryByText(/retirée de Noël\. Il reste/)).not.toBeInTheDocument()
+  })
+
   it('says nothing of this member to the next one', async () => {
     useListsBackend([NOEL])
     const { user, box } = await openFrom('Recette 1')

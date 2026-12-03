@@ -1,6 +1,7 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
+import { flushSync } from 'react-dom'
 import { Outlet } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
@@ -197,7 +198,17 @@ describe('« Ajouter à une liste »: the boxes', () => {
 
   it('greys a list another screen filled up, and says so', async () => {
     useListsBackend([BBQ])
-    server.use(http.put(ENTRY, () => problemConflict('recipe-list-full')))
+    server.use(
+      http.put(ENTRY, () => {
+        // From now on the back end counts it full too: the rows are read again after the refusal.
+        server.use(
+          http.get(url('/lists'), () =>
+            HttpResponse.json([{ ...BBQ, recipeCount: 200, containsRecipe: false }]),
+          ),
+        )
+        return problemConflict('recipe-list-full')
+      }),
+    )
     const { user } = await openSheet()
 
     await user.click(await box('Barbecue, aucune recette'))
@@ -275,6 +286,58 @@ describe('« Ajouter à une liste »: an answer that comes after the sheet has c
     expect(screen.getByRole('dialog')).toBeVisible()
   })
 
+  it('names the list in what it says late, whatever the server asked', async () => {
+    useListsBackend([BBQ])
+    server.use(
+      http.put(ENTRY, async () => {
+        await delay(150)
+        return problemResponse(429, 'Wait', { 'Retry-After': '12' })
+      }),
+    )
+
+    await closeAtOnce('Barbecue, aucune recette')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pas ajoutée à Barbecue')
+  })
+
+  it('comes back to the sheet when the session turns out to have ended', async () => {
+    useListsBackend([BBQ])
+    let first = true
+    server.use(
+      http.put(ENTRY, async () => {
+        if (!first) return
+        first = false
+        await delay(150)
+        return problemResponse(401)
+      }),
+    )
+    await closeAtOnce('Barbecue, aucune recette')
+    await screen.findByRole('alertdialog')
+
+    act(() => {
+      sessionStore.signOut()
+    })
+    act(() => {
+      expect(sessionStore.signIn(fakeToken(MEMBER))).toBe(true)
+    })
+
+    expect(await box('Barbecue, aucune recette')).not.toBeChecked()
+    expect(await screen.findByText('Reconnecté. Touche de nouveau la case.')).toBeVisible()
+  })
+
+  it('closes with the page when « back » is used', async () => {
+    useListsBackend([BBQ])
+    const user = userEvent.setup()
+    const { router } = renderPage('/ailleurs')
+    await act(() => router.navigate('/'))
+    await user.click(cardButton())
+    await sheet()
+
+    await act(() => router.navigate(-1))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it.each([
     [429, 'Tu vas un peu vite. Réessaie dans 12 secondes.'],
     [503, 'Le serveur est très sollicité. Réessaie dans 12 secondes.'],
@@ -289,8 +352,15 @@ describe('« Ajouter à une liste »: an answer that comes after the sheet has c
   })
 
   it('says in the form that fifty lists were reached meanwhile, with the way back only', async () => {
-    useListsBackend([BBQ])
-    server.use(http.post(url('/lists'), () => problemConflict('too-many-recipe-lists')))
+    const backend = useListsBackend([BBQ])
+    server.use(
+      http.post(url('/lists'), () => {
+        backend.lists = Array.from({ length: 50 }, (_unused, rank) =>
+          aList({ id: `l-${rank.toString()}`, name: `Liste ${rank.toString()}` }),
+        )
+        return problemConflict('too-many-recipe-lists')
+      }),
+    )
     const { user } = await openSheet()
     await box('Barbecue, aucune recette')
     await user.click(screen.getByRole('button', { name: 'Nouvelle liste' }))
@@ -300,7 +370,10 @@ describe('« Ajouter à une liste »: an answer that comes after the sheet has c
 
     expect(await screen.findByText(/Tu as atteint la limite de 50 listes/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Créer et ajouter' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Retour à tes listes' })).toBeVisible()
+    // The rows were read again: they hold the fifty, and say so in place of « Nouvelle liste » (L14).
+    await user.click(screen.getByRole('button', { name: 'Retour à tes listes' }))
+    expect(await box('Liste 0, aucune recette')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Nouvelle liste' })).not.toBeInTheDocument()
   })
 })
 
@@ -466,7 +539,7 @@ describe('« Ajouter à une liste »: a lost session', () => {
     server.events.removeAllListeners()
   })
 
-  it('is not closed by a touch on the notification over it', async () => {
+  it('is not closed by the cross of a notification over it', async () => {
     useListsBackend([BBQ])
     await refuseABox()
     act(() => {
@@ -475,10 +548,20 @@ describe('« Ajouter à une liste »: a lost session', () => {
     act(() => {
       expect(sessionStore.signIn(fakeToken(MEMBER))).toBe(true)
     })
-    const notice = await screen.findByText('Reconnecté. Touche de nouveau la case.')
+    await screen.findByText('Reconnecté. Touche de nouveau la case.')
+    // A browser commits what the cross did before the click reaches the document, where a dialog decides to
+    // close: the notification is already gone from the page by then.
+    const commit = () => {
+      flushSync(() => undefined)
+    }
+    document.body.addEventListener('click', commit)
+    // A modal dialog switches the pointer off outside itself; the notifications switch it back on in CSS.
+    const user = userEvent.setup({ pointerEventsCheck: 0 })
 
-    fireEvent.pointerDown(notice)
+    await user.click(screen.getByRole('button', { name: 'Fermer la notification', hidden: true }))
+    document.body.removeEventListener('click', commit)
 
+    expect(screen.queryByText('Reconnecté. Touche de nouveau la case.')).not.toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeVisible()
   })
 

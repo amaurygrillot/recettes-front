@@ -1,8 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { listKeys } from '../../api/listKeys'
-import { settleListChanges, type ListEntry, type RecipeList } from '../../api/lists'
+import { readListNow, settleListChanges, type ListEntry } from '../../api/lists'
 import { rereadGoneRecipe } from '../../api/recipes'
 import { getSession, useSession } from '../../api/session'
 import { logger } from '../../lib/logger'
@@ -12,7 +11,7 @@ import { useToasts } from '../useToasts'
 import { AddToListSheet } from './AddToListSheet'
 import { focusAfterSheet } from './focusAfterSheet'
 import { intentOf, withIntent } from './intent'
-import { clearSheetResume, readSheetResume, type SheetResume } from './sheetResume'
+import { clearSheetResume, readSheetResume, saveSheetResume, type SheetResume } from './sheetResume'
 import { strings } from './strings'
 import { AddToListContext, SheetOpenContext, type OpenAddToList } from './useAddToList'
 
@@ -45,6 +44,11 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
   /** What is said once the sheet has closed: to this member, on this page, and to nobody else. */
   const [said, setSaid] = useState<{ words: string; owner: string; pathname: string }>()
   const open = sheet !== undefined
+  /** Changes still on their way when the sheet closed: the page under it waits for them too. */
+  const [awaited, setAwaited] = useState(0)
+  const answered = () => {
+    setAwaited((count) => Math.max(0, count - 1))
+  }
   /** Whether anything went through since it opened, and the lists the recipe left. */
   const changed = useRef(false)
   const removed = useRef(new Map<string, ListEntry>())
@@ -81,9 +85,11 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
   }
   // Where the person is now, for an answer that comes after the sheet it was asked from.
   const pathnameRef = useRef(location.pathname)
+  const pageRef = useRef(`${location.pathname}${location.search}`)
   useEffect(() => {
     pathnameRef.current = location.pathname
-  }, [location.pathname])
+    pageRef.current = `${location.pathname}${location.search}`
+  }, [location.pathname, location.search])
 
   // What a lost session kept is for the page it was on: arriving anywhere else drops it.
   useEffect(() => {
@@ -144,20 +150,23 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
     [session, navigate, here, location.pathname],
   )
 
-  function close(recipeTitle: string) {
+  function close(recipeTitle: string, pending: ReadonlySet<string>) {
     if (sheet === undefined) return
+    // A list with a change still on its way is judged when it is answered.
+    pending.forEach((listId) => removed.current.delete(listId))
+    setAwaited((count) => count + pending.size)
     const listId = listIdOf(location.pathname)
     const leftHere = listId !== undefined && removed.current.has(listId)
     focusTarget.current = focusAfterSheet(sheet.opener, sheet.recipeId, leftHere)
     setSheet(undefined)
     settle()
-    if (leftHere) sayLeft(listId, recipeTitle, sheet.owner, location.pathname)
+    if (leftHere) void sayLeft(listId, recipeTitle, sheet.owner, location.pathname)
   }
 
-  /** A card has left the list on show: said, with what is left. */
-  function sayLeft(listId: string, recipeTitle: string, owner: string, pathname: string) {
-    const list = queryClient.getQueryData<RecipeList>(listKeys.detail(listId))
-    if (list === undefined) return
+  /** A card has left the list on show: said with what is left, as the back end counts it. */
+  async function sayLeft(listId: string, recipeTitle: string, owner: string, pathname: string) {
+    const list = await readListNow(queryClient, listId)
+    if (list === undefined || !stillTheirs(owner)) return
     setSaid({
       words: listsWords.leftList(recipeTitle, list.name, list.recipeCount),
       owner,
@@ -184,7 +193,7 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
     const next = leftHere && onTheCard ? focusAfterSheet(null, entry.recipeId, true) : null
     settleListChanges(queryClient, holds ? [] : [entry])
     next?.focus()
-    if (leftHere) sayLeft(entry.listId, recipeTitle, owner, pathname)
+    if (leftHere) void sayLeft(entry.listId, recipeTitle, owner, pathname)
   }
 
   function onRecipeGone(recipeId: string, late: boolean) {
@@ -198,7 +207,7 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
 
   return (
     <AddToListContext value={openSheet}>
-      <SheetOpenContext value={open}>{children}</SheetOpenContext>
+      <SheetOpenContext value={open || awaited > 0}>{children}</SheetOpenContext>
       <p role="status" className="sr-only">
         {said?.words}
       </p>
@@ -211,6 +220,7 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
           closingFocus={() => focusTarget.current}
           onChange={(entry, holds, late) => {
             if (late !== undefined) {
+              answered()
               settleLate(entry, holds, late.recipeTitle, sheet.owner)
               return
             }
@@ -219,10 +229,22 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
             else removed.current.set(entry.listId, entry)
           }}
           onLateFailure={(words) => {
+            answered()
             if (stillTheirs(sheet.owner)) toasts.failure({ message: words })
+          }}
+          onLateRefusal={(recipeTitle) => {
+            answered()
+            // The session dialog takes over; back on the page, the sheet opens and says it.
+            saveSheetResume(sheet.owner, {
+              path: pageRef.current,
+              recipeId: sheet.recipeId,
+              title: recipeTitle,
+              refused: true,
+            })
           }}
           onClose={close}
           onRecipeGone={(late) => {
+            if (late) answered()
             onRecipeGone(sheet.recipeId, late)
           }}
         />

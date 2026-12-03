@@ -1,5 +1,6 @@
 import { Dialog } from 'radix-ui'
 import type { ReactNode } from 'react'
+import { keepForNotices } from '../../lib/keepForNotices'
 import { classNames } from '../../lib/classNames'
 import type { LayoutKind } from '../../lib/useLayoutKind'
 import { Icon } from '../Icon/Icon'
@@ -59,6 +60,7 @@ export function WritingMode({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-ink-900/58" />
         <Dialog.Content
+          onPointerDownOutside={keepForNotices}
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => {
             // The text takes the focus itself once it is here (the editor puts its caret back); not a button of the strip.

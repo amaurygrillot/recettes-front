@@ -17,8 +17,10 @@ import { strings } from './strings'
 export interface ListRowsOptions {
   /** A change went through. */
   onChange: (entry: ListEntry, holds: boolean) => void
-  /** A change did not go through, with what the rows say of it. */
+  /** A change did not go through, with what to say of it where no row shows which list it was. */
   onFailed: (words: string) => void
+  /** A change was refused because the session had ended. */
+  onRefused: () => void
   /** The recipe was deleted meanwhile. */
   onRecipeGone: () => void
 }
@@ -41,7 +43,7 @@ export interface SheetMessage {
  */
 export function useListRows(
   recipeId: string,
-  { onChange, onFailed, onRecipeGone }: ListRowsOptions,
+  { onChange, onFailed, onRefused, onRecipeGone }: ListRowsOptions,
 ) {
   const queryClient = useQueryClient()
   const toggle = useRecipeListToggle(recipeId)
@@ -68,9 +70,10 @@ export function useListRows(
     })
   }
 
-  function sayFailure(listId: string, words: string) {
-    sayUnder(listId, words)
-    onFailed(words)
+  /** Under the row, and on its own, where it has to name the list itself. */
+  function sayFailure(listId: string, underTheRow: string, onItsOwn = underTheRow) {
+    sayUnder(listId, underTheRow)
+    onFailed(onItsOwn)
   }
 
   /** What the server asks to wait is said with its own delay; the rest as L14 words it. */
@@ -97,6 +100,7 @@ export function useListRows(
       if (failure.kind === 'unauthorized') {
         // The session dialog takes over: this is not sent again.
         setRefused(true)
+        onRefused()
         return false
       }
       logger.warn('A recipe could not be filed', { kind: failure.kind, holds })
@@ -113,7 +117,7 @@ export function useListRows(
         markListFull(queryClient, entry)
         sayFailure(list.id, strings.listFull(list.name))
       } else {
-        sayFailure(list.id, failureWords(failure, words))
+        sayFailure(list.id, failureWords(failure, words), words.failed)
       }
       return false
     } finally {
