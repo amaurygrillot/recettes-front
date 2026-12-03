@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
@@ -157,6 +157,30 @@ describe('« Nouvelle liste » with a photo', () => {
       expect(router.state.location.pathname).toBe('/mes-listes/new-0')
     })
     expect(takeFailedPhoto('new-0')).toBeUndefined()
+  })
+
+  it('stays where the member went when the page is left while a refused send is read', async () => {
+    useListsBackend([])
+    server.use(http.put(COVER, () => HttpResponse.error()))
+    const { user, router } = await openWithName()
+    await user.upload(gallery(), photo())
+    server.use(
+      http.get(url('/lists/new-0'), async () => {
+        await delay(150)
+      }),
+    )
+    await user.click(create())
+    await waitFor(() => {
+      expect(screen.getByText('Envoi de la photo…', { selector: 'p' })).toBeVisible()
+    })
+    // Nothing to press while the list is read to know what happened.
+    await act(() => delay(30))
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument()
+
+    await act(() => router.navigate('/'))
+    await act(() => delay(250))
+
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('keeps the name but not the file when the session ends before the list is made', async () => {

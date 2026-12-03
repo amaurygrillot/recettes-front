@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, configure, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -165,6 +165,8 @@ describe('« Modifier la liste »: the photo', () => {
       screen.queryByRole('button', { name: 'Choisir une autre photo' }),
     ).not.toBeInTheDocument()
     expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Galerie' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Prendre une photo' })).toBeDisabled()
   })
 
   it('asks before removing, the safe answer first, then removes', async () => {
@@ -291,6 +293,68 @@ describe('ListScreen: a list made without its photo', () => {
     await user.click(await screen.findByRole('button', { name: 'Choisir une autre photo' }))
 
     expect(await screen.findByRole('dialog', { name: 'Modifier la liste' })).toBeVisible()
+  })
+
+  it('keeps its notice under strict mode, which runs every effect twice', async () => {
+    configure({ reactStrictMode: true })
+    useListsBackend([NOEL])
+    handOverFailedPhoto('l-noel', { file: photo(), retry: true })
+    renderList()
+
+    expect(
+      await screen.findByText('Ta liste est créée, mais sa photo n’a pas pu être envoyée.'),
+    ).toBeVisible()
+    configure({ reactStrictMode: false })
+  })
+
+  it('shows the list gone when sending again finds it gone', async () => {
+    const backend = useListsBackend([NOEL])
+    const user = userEvent.setup()
+    handOverFailedPhoto('l-noel', { file: photo(), retry: true })
+    renderList()
+    await screen.findByText('Ta liste est créée, mais sa photo n’a pas pu être envoyée.')
+    backend.lists = []
+
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Cette liste n’existe plus' }),
+    ).toBeVisible()
+  })
+
+  it('says the photo is saved when sending again lost only its answer', async () => {
+    const backend = useListsBackend([NOEL])
+    server.use(
+      http.put(COVER, () => {
+        backend.lists = [aList({ ...NOEL, coverVersion: 'v1' })]
+        return HttpResponse.error()
+      }),
+    )
+    const user = userEvent.setup()
+    handOverFailedPhoto('l-noel', { file: photo(), retry: true })
+    renderList()
+    await screen.findByText('Ta liste est créée, mais sa photo n’a pas pu être envoyée.')
+
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }))
+
+    expect(await screen.findByText('Photo de la liste enregistrée.')).toBeVisible()
+    expect(
+      screen.queryByText('Ta liste est créée, mais sa photo n’a pas pu être envoyée.'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('drops its notice once the list has a photo given another way', async () => {
+    const backend = useListsBackend([NOEL])
+    handOverFailedPhoto('l-noel', { file: photo(), retry: true })
+    const { user } = await openEdit(backend)
+    const notice = 'Ta liste est créée, mais sa photo n’a pas pu être envoyée.'
+    expect(screen.getByText(notice)).toBeInTheDocument()
+
+    await user.upload(gallery(), photo())
+
+    await waitFor(() => {
+      expect(screen.queryByText(notice)).not.toBeInTheDocument()
+    })
   })
 
   it('forgets the photo once the page is left', async () => {

@@ -146,6 +146,7 @@ export function ListFormDialog({
     emoji,
     existing: target !== undefined && !sendingNew,
     lost: resumed?.photo === 'lost',
+    gone: form.outcome === 'gone',
     onCancelSend: () => void cancelSend(),
   })
   const { picking, body } = useListFormBody({

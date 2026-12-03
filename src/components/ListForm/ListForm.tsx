@@ -186,7 +186,11 @@ export function ListFormActions({
       className={classNames('flex flex-col', sendingRow ? 'grow-14 basis-0' : 'phone:grow-7')}
     >
       <Button type="submit" form={formId} fullWidth busy={busy || sendingRow}>
-        {sendingRow ? <span className="text-notice">{sendingPhoto}</span> : idle}
+        {sendingRow ? (
+          <span className="text-left text-notice leading-5">{sendingPhoto}</span>
+        ) : (
+          idle
+        )}
       </Button>
     </div>
   )

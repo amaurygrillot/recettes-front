@@ -26,6 +26,8 @@ export interface ListPhotoFieldProps {
   saved: boolean
   /** A photo chosen before a lost session was not kept. */
   lost: boolean
+  /** Nothing can be done to the photo any more: the list is gone. */
+  disabled?: boolean | undefined
   /** What happens with the photo: sent at creation, or saved as soon as chosen. */
   hint: string
   pick: PhotoPick
@@ -37,7 +39,7 @@ export interface ListPhotoFieldProps {
 function Preview({ url, emoji }: { url: string | undefined; emoji: string }) {
   return (
     <div className="relative w-40 self-start pb-6">
-      <div className="aspect-square overflow-hidden rounded-xl border-2 border-ink-900">
+      <div className="aspect-square overflow-hidden rounded-frame border-2 border-ink-900">
         {url === undefined ? (
           <Skeleton className="size-full" />
         ) : (
@@ -66,6 +68,7 @@ export function ListPhotoField({
   problem,
   saved,
   lost,
+  disabled = false,
   hint,
   pick,
   onRemove,
@@ -88,14 +91,14 @@ export function ListPhotoField({
             size="medium"
             icon="image"
             fullWidth
-            disabled={sending}
+            disabled={sending || disabled}
             onClick={pick.chooseFromGallery}
           >
             {strings.replace}
           </Button>
           <button
             type="button"
-            disabled={sending}
+            disabled={sending || disabled}
             onClick={onRemove}
             className="min-h-14 cursor-pointer rounded-m px-3 text-body font-bold text-brick underline decoration-2 underline-offset-4 disabled:cursor-not-allowed disabled:text-disabled-text"
           >
@@ -104,7 +107,7 @@ export function ListPhotoField({
         </div>
       )}
       {choosing && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-ink-500 bg-paper-50 px-3 py-4 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-frame border-2 border-dashed border-ink-500 bg-paper-50 p-4 text-center">
           <span className="grid size-16 place-items-center rounded-full border-2 border-ink-900 bg-butter-200 text-ink-900">
             <Icon name="camera" size={32} strokeWidth={2.2} />
           </span>
@@ -112,7 +115,13 @@ export function ListPhotoField({
           <div className="flex w-full flex-col gap-2.5 tablet:flex-row">
             {pick.takePhoto !== undefined && (
               <div className="tablet:min-w-0 tablet:flex-1">
-                <Button size="medium" icon="camera" fullWidth onClick={pick.takePhoto}>
+                <Button
+                  size="medium"
+                  icon="camera"
+                  fullWidth
+                  disabled={disabled}
+                  onClick={pick.takePhoto}
+                >
                   {strings.takePhoto}
                 </Button>
               </div>
@@ -123,6 +132,7 @@ export function ListPhotoField({
                 size="medium"
                 icon="image"
                 fullWidth
+                disabled={disabled}
                 onClick={pick.chooseFromGallery}
               >
                 {strings.gallery}

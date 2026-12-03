@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, type ReactNode } from 'react'
 import {
   ListPhotoField,
   type PhotoFieldProblem,
@@ -17,6 +17,8 @@ export interface ListPhotoFieldOptions {
   existing: boolean
   /** A photo chosen before a lost session was not kept. */
   lost: boolean
+  /** The list is gone: nothing can be done to its photo any more. */
+  gone: boolean
   onCancelSend: () => void
 }
 
@@ -24,10 +26,10 @@ export interface ListPhotoFieldOptions {
 function useRetryWait(problem: UploadProblem | undefined) {
   const seconds = problem?.kind === 'rate-limited' ? (problem.retryAfterSeconds ?? 0) : 0
   const { remaining, start } = useCountdown(seconds)
+  const restart = useEffectEvent(start)
+  // Once per refusal.
   useEffect(() => {
-    start()
-    // Once per refusal.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    restart()
   }, [problem])
   return remaining
 }
@@ -41,6 +43,7 @@ export function useListPhotoField({
   emoji,
   existing,
   lost,
+  gone,
   onCancelSend,
 }: ListPhotoFieldOptions): { field: ReactNode; inputs: ReactNode } {
   const { pick, inputs } = usePhotoPicker(photo.choose, {
@@ -82,6 +85,7 @@ export function useListPhotoField({
         problem={fieldProblem()}
         saved={photo.saved}
         lost={lost}
+        disabled={gone}
         hint={existing ? strings.photo.hintEdit : strings.photo.hintCreate}
         pick={pick}
         onRemove={photo.askRemoval}

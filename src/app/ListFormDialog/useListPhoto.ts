@@ -57,6 +57,15 @@ export function useListPhoto({
   const [chosen, setChosen] = useState<File | undefined>(undefined)
   const [checked, setChecked] = useState<UploadProblem | undefined>(undefined)
   const [saved, setSaved] = useState(false)
+  /** A refused send is being read about: the field still counts as sending. */
+  const [settling, setSettling] = useState(false)
+  const left = useRef(false)
+  useEffect(() => {
+    left.current = false
+    return () => {
+      left.current = true
+    }
+  }, [])
   const [removal, setRemoval] = useState<
     'asking' | 'sending' | { failed: UploadProblem } | undefined
   >(undefined)
@@ -96,9 +105,15 @@ export function useListPhoto({
   /** A refused send: what the server holds is read first, since a send that seemed lost may have arrived. */
   async function settleRefused(failure: ApiFailure) {
     const id = listId.current
-    const read = mayHaveChanged(failure) && id !== undefined ? await reread(id) : undefined
+    let read: RecipeList | undefined
+    if (mayHaveChanged(failure) && id !== undefined) {
+      setSettling(true)
+      read = await reread(id)
+      setSettling(false)
+    }
     const made = newList.current
-    if (made === undefined || sent.current === undefined) return
+    // Left meanwhile: nothing takes the member back.
+    if (left.current || made === undefined || sent.current === undefined) return
     if (read !== undefined && read.coverVersion !== null) onNewListStored(read)
     else onNewListRefused(made, failure, sent.current)
   }
@@ -111,8 +126,10 @@ export function useListPhoto({
 
   const cover = useListCover(list ?? { id: '', coverVersion: null }, 'thumbnail')
   const chosenUrl = useObjectUrl(chosen)
-  const sending = uploads.pending.some((picture) => picture.problem === undefined)
-  const refused = uploads.pending.find((picture) => picture.problem !== undefined)
+  const sending = settling || uploads.pending.some((picture) => picture.problem === undefined)
+  const refused = settling
+    ? undefined
+    : uploads.pending.find((picture) => picture.problem !== undefined)
 
   function preview() {
     if (chosen !== undefined) {
