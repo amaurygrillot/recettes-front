@@ -35,6 +35,8 @@ export interface ListFormFieldsProps {
   children?: ReactNode
   /** After the fields: what the sheet that holds the form adds. */
   note?: ReactNode
+  /** The third field, optional: the list's photo. Locked with the others while the list is sent. */
+  photo?: ReactNode
 }
 
 /** The name and the emoji of a list. The photo's field comes with the photo (part 5 of the lists). */
@@ -53,6 +55,7 @@ export function ListFormFields({
   emojiButtonRef,
   children,
   note,
+  photo,
 }: ListFormFieldsProps) {
   const emojiName = useEmojiName(emoji)
   return (
@@ -103,6 +106,7 @@ export function ListFormFields({
           </button>
           {children}
         </div>
+        {photo}
       </fieldset>
       {note}
     </form>
@@ -128,6 +132,8 @@ export interface ListFormActionsProps {
   onSeeLists: () => void
   /** The main button's words, when they are not those of the form itself: « Créer et ajouter ». */
   submitText?: string | undefined
+  /** The list is made and its photo is on its way: the sheet can be closed, the main button only says so. */
+  sendingPhoto?: string | undefined
 }
 
 /**
@@ -143,6 +149,7 @@ export function ListFormActions({
   onCancel,
   onSeeLists,
   submitText,
+  sendingPhoto,
 }: ListFormActionsProps) {
   const sideBySide = useMediaQuery(PHONE_QUERY)
   if (outcome === 'limit') {
@@ -168,8 +175,8 @@ export function ListFormActions({
   )
   const main = (
     <div key="main" className="flex flex-col phone:grow-7">
-      <Button type="submit" form={formId} fullWidth busy={busy}>
-        {submitText !== undefined && !busy ? submitText : submitLabel(mode, busy)}
+      <Button type="submit" form={formId} fullWidth busy={busy || sendingPhoto !== undefined}>
+        {sendingPhoto ?? (submitText !== undefined && !busy ? submitText : submitLabel(mode, busy))}
       </Button>
     </div>
   )

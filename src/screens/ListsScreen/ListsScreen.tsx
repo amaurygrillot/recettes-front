@@ -1,13 +1,16 @@
+import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useLists, type RecipeList } from '../../api/lists'
 import { failureIllustration } from '../../app/failureIllustration'
 import { FOCUS_TITLE_STATE, wantsTitleFocus } from '../../app/focusTitle'
+import { failedPhotoState } from '../../app/ListFormDialog/failedPhoto'
 import { ListFormDialog } from '../../app/ListFormDialog/ListFormDialog'
 import { MAX_LISTS } from '../../app/listsWords'
 import { strings as formStrings } from '../../app/ListFormDialog/strings'
 import { useListFormState } from '../../app/ListFormDialog/useListFormState'
 import { paths } from '../../app/paths'
 import { useSessionNotice } from '../../app/useSessionNotice'
+import { useToasts } from '../../app/useToasts'
 import { Button } from '../../components/Button/Button'
 import { CarnetSegments } from '../../components/CarnetSegments/CarnetSegments'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
@@ -57,6 +60,15 @@ export function ListsScreen() {
   const lists = useLists()
   const navigate = useNavigate()
   const { form, open, close } = useListFormState({ kind: 'create' })
+  const toasts = useToasts()
+  /** The tile the focus goes to when the sheet closes on a list just made. */
+  const newTile = useRef<string | undefined>(undefined)
+  // A session that ended while the photo of a list just made was on its way: the list exists, it is opened.
+  const madeId = form?.resumed?.photo === 'created' ? form.resumed.listId : undefined
+  useEffect(() => {
+    if (madeId === undefined) return
+    void navigate(paths.list(madeId), { replace: true, state: FOCUS_TITLE_STATE })
+  }, [madeId, navigate])
   // After a deletion, the focus is on the page's title.
   const titleRef = useFocusOnMount<HTMLHeadingElement>(wantsTitleFocus(useLocation().state))
   const wide = useMediaQuery(TABLET_QUERY)
@@ -140,12 +152,33 @@ export function ListsScreen() {
         )}
         {data !== undefined && !empty && <Lists lists={data} />}
       </div>
-      {form !== undefined && (
+      {form !== undefined && madeId === undefined && (
         <ListFormDialog
           edited={undefined}
           resumed={form.resumed}
           fallbackFocusRef={titleRef}
+          closingFocus={() =>
+            newTile.current === undefined
+              ? null
+              : document.querySelector<HTMLElement>(`a[href="${paths.list(newTile.current)}"]`)
+          }
           onClose={close}
+          onPhotoRefused={(list, file, problem) => {
+            close()
+            void navigate(paths.list(list.id), {
+              state: { ...FOCUS_TITLE_STATE, ...failedPhotoState(file, problem) },
+            })
+          }}
+          onCreatedWithoutPhoto={(list, read) => {
+            newTile.current = list.id
+            close()
+            void read.then((current) => {
+              // The send may have arrived all the same: then there is nothing to say.
+              if ((current?.coverVersion ?? null) === null) {
+                toasts.info(formStrings.photo.createdWithout(list.name))
+              }
+            })
+          }}
           onSaved={(list) => {
             close()
             void navigate(paths.list(list.id), { state: FOCUS_TITLE_STATE })

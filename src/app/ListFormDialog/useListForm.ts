@@ -92,6 +92,20 @@ export function useListForm({ edited, initial, onSaved, nameRef }: ListFormOptio
       update.reset()
     },
     busy,
+    /** The list turned out to be gone, from elsewhere than the form's own request (its photo). */
+    markGone: () => {
+      setProblem(
+        listFormProblem(
+          { kind: 'not-found', status: 404, detail: undefined },
+          {
+            mode,
+            name,
+            lists: lists.data,
+            editedId: edited?.id,
+          },
+        ),
+      )
+    },
     nameError: problem?.field ?? (tooLong ? strings.problems.nameTooLong : undefined),
     banner: problem?.banner,
     outcome: problem?.outcome ?? 'ask',

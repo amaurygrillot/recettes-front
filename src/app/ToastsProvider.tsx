@@ -44,12 +44,15 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
       info: (message) => {
         add({ tone: 'info', message })
       },
-      failure: ({ message, detail, retry }) => {
+      failure: ({ message, detail, retry, retryLabel, wait }) => {
         const id = add({
           tone: 'error',
           message,
           detail,
-          action: retry === undefined ? undefined : { label: strings.retry, run: retry },
+          action:
+            retry === undefined
+              ? undefined
+              : { label: retryLabel ?? strings.retry, run: retry, wait },
         })
         return () => {
           dismiss(id)
@@ -70,6 +73,7 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
             ? undefined
             : {
                 label: notice.action.label,
+                wait: notice.action.wait,
                 onAction: () => {
                   dismiss(notice.id)
                   notice.action?.run()

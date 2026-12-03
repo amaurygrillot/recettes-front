@@ -6,12 +6,17 @@ export interface FailureNotice {
   message: string
   detail?: string | undefined
   retry?: (() => void) | undefined
+  /** The button's words when they are not « Réessayer ». */
+  retryLabel?: string | undefined
+  /** The server asks to wait: the button is off meanwhile, its words counting down. */
+  wait?: { seconds: number; label: (remaining: number) => string } | undefined
 }
 
 /** A word in a notification that does something: « Annuler » after a removal. */
 export interface NoticeAction {
   label: string
   run: () => void
+  wait?: FailureNotice['wait']
 }
 
 export interface SuccessOptions {

@@ -31,6 +31,14 @@ export const strings = {
     notices: {
       'list-form':
         'Ta liste est gardée. Reconnecte-toi pour continuer : tu reviendras ici, avec le nom et l’émoji tels quels.',
+      'list-photo-lost':
+        'Ta liste est gardée, mais pas ta photo. Reconnecte-toi pour continuer : tu reviendras ici, avec le nom et l’émoji tels quels. Tu pourras choisir la photo de nouveau.',
+      'list-photo-created':
+        'Ta liste est créée, mais pas sa photo. Reconnecte-toi pour continuer : tu reviendras sur ta liste.',
+      'list-photo-upload':
+        'Reconnecte-toi pour continuer : tu reviendras ici. Ta photo n’a pas été envoyée : la photo de la liste est toujours la précédente.',
+      'list-photo-removal':
+        'Reconnecte-toi pour continuer : tu reviendras ici. La photo n’a pas été retirée.',
       lists: 'Reconnecte-toi pour continuer : tu reviendras sur Mes listes.',
       'add-to-list':
         'Reconnecte-toi pour continuer : tu reviendras sur la recette. La case que tu venais de toucher n’a pas été enregistrée.',

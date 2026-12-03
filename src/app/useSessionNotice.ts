@@ -1,7 +1,14 @@
 import { createContext, useContext, useEffect } from 'react'
 
 /** What a screen tells the session dialog about itself, so that the dialog can say what is kept (L17). */
-export type SessionNoticeKey = 'list-form' | 'lists' | 'add-to-list'
+export type SessionNoticeKey =
+  | 'list-form'
+  | 'list-photo-lost'
+  | 'list-photo-created'
+  | 'list-photo-upload'
+  | 'list-photo-removal'
+  | 'lists'
+  | 'add-to-list'
 
 export interface SessionNoticeSetter {
   notice: SessionNoticeKey | undefined

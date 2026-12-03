@@ -1,0 +1,166 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http } from 'msw'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { API_BASE_URL } from '../../api/apiConfig'
+import { sessionStore } from '../../api/sessionStore'
+import { MEMBER, signInAsMember, useListsBackend } from '../../app/listsBackend.testkit'
+import { fakeToken } from '../../test/fakeToken'
+import { holdCoverUploads } from '../../test/holdCoverUploads'
+import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
+import { problemResponse } from '../../test/problem'
+import { server } from '../../test/server'
+import { renderLists } from './lists.testkit'
+
+const url = (path: string) => `${API_BASE_URL}${path}`
+const COVER = url('/lists/:id/cover')
+
+const photo = (type = 'image/jpeg') => new File(['x'.repeat(100)], 'gateau.jpg', { type })
+
+beforeEach(() => {
+  installMatchMedia(390)
+  signInAsMember()
+})
+
+afterEach(() => {
+  removeMatchMedia()
+  window.localStorage.clear()
+  vi.restoreAllMocks()
+})
+
+const dialog = () => screen.findByRole('dialog', { name: 'Nouvelle liste' })
+const gallery = () => screen.getByLabelText('Photos à envoyer')
+
+async function openWithName() {
+  const user = userEvent.setup({ applyAccept: false })
+  const view = renderLists('/mes-listes')
+  await user.click(await screen.findByRole('button', { name: 'Créer ma première liste' }))
+  await user.type(
+    within(await dialog()).getByRole('textbox', { name: 'Nom de la liste' }),
+    'Mes gâteaux',
+  )
+  return { user, ...view }
+}
+
+const create = () => screen.getByRole('button', { name: 'Créer la liste' })
+
+describe('« Nouvelle liste » with a photo', () => {
+  it('keeps the photo in the page until the list is made, then sends it and opens the list', async () => {
+    const backend = useListsBackend([])
+    const { user, router } = await openWithName()
+
+    await user.upload(gallery(), photo())
+    expect(await screen.findByRole('img', { name: 'Photo de la liste' })).toBeVisible()
+    expect(screen.getByText('La photo sera envoyée quand tu créeras la liste.')).toBeVisible()
+    expect(backend.uploaded).toEqual([])
+    await user.click(create())
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mes-listes/new-0')
+    })
+    expect(backend.uploaded).toEqual(['new-0'])
+  })
+
+  it.each([
+    ['a format the server does not take', photo('image/heic'), 'JPEG ou PNG uniquement'],
+    [
+      'a file as big as the limit',
+      Object.defineProperty(photo(), 'size', { value: 8_387_584 }),
+      '8 Mo maximum',
+    ],
+  ])('refuses %s before anything is sent, and keeps nothing', async (_name, file, words) => {
+    useListsBackend([])
+    const { user } = await openWithName()
+
+    await user.upload(gallery(), file)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(words)
+    expect(screen.queryByRole('img', { name: 'Photo de la liste' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Choisir une autre photo' })).toBeVisible()
+  })
+
+  it('can be closed while the photo goes: the send is given up and the list says it has none', async () => {
+    useListsBackend([])
+    holdCoverUploads()
+    const { user, router } = await openWithName()
+    await user.upload(gallery(), photo())
+    await user.click(create())
+    await screen.findByRole('button', { name: 'Envoi de la photo…' })
+
+    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+
+    expect(
+      await screen.findByText(
+        'Liste Mes gâteaux créée, sans sa photo. Tu pourras l’ajouter en modifiant la liste.',
+      ),
+    ).toBeVisible()
+    expect(router.state.location.pathname).toBe('/mes-listes')
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Mes gâteaux, aucune recette' })).toHaveFocus()
+    })
+  })
+
+  it('stays on the list it made when the send is given up, so that it is not made twice', async () => {
+    const backend = useListsBackend([])
+    holdCoverUploads()
+    const { user } = await openWithName()
+    await user.upload(gallery(), photo())
+    await user.click(create())
+
+    await user.click(await screen.findByRole('button', { name: 'Annuler l’envoi' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Modifier la liste' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(backend.created).toHaveLength(1)
+  })
+
+  it('opens the list when its photo is refused, with the way to send it again', async () => {
+    const backend = useListsBackend([])
+    let first = true
+    server.use(
+      http.put(COVER, () => {
+        if (!first) return
+        first = false
+        return problemResponse(503, 'busy', { 'Retry-After': '10' })
+      }),
+    )
+    const { user, router } = await openWithName()
+    await user.upload(gallery(), photo())
+    await user.click(create())
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mes-listes/new-0')
+    })
+    expect(backend.uploaded).toEqual([])
+    const state: unknown = router.state.location.state
+    expect(state).toMatchObject({ failedPhoto: { retry: true } })
+  })
+
+  it('keeps the name but not the file when the session ends before the list is made', async () => {
+    useListsBackend([])
+    server.use(http.post(url('/lists'), () => problemResponse(401)))
+    const { user, unmount } = await openWithName()
+    await user.upload(gallery(), photo())
+    await user.click(create())
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(
+      'Ta liste est gardée, mais pas ta photo.',
+    )
+
+    // « Se reconnecter » leaves the page, and the login brings back to it.
+    unmount()
+    act(() => {
+      sessionStore.signOut()
+      expect(sessionStore.signIn(fakeToken(MEMBER))).toBe(true)
+    })
+    renderLists('/mes-listes')
+
+    expect(
+      await screen.findByText('Ta photo n’a pas pu être gardée. Choisis-la de nouveau.'),
+    ).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Nom de la liste' })).toHaveValue('Mes gâteaux')
+    expect(screen.queryByRole('img', { name: 'Photo de la liste' })).not.toBeInTheDocument()
+  })
+})
