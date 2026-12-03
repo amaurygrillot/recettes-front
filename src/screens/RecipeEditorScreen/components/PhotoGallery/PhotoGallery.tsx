@@ -1,18 +1,32 @@
 import { useState } from 'react'
 import { useFieldArray, useFormContext } from 'react-hook-form'
+import { ApiRequestError } from '../../../../api/failure'
+import { uploadMedia } from '../../../../api/media'
+import { ACCEPT } from '../../../../app/photos/photoFiles'
+import { strings as photoStrings } from '../../../../app/photos/strings'
+import { usePhotoUploads } from '../../../../app/photos/usePhotoUploads'
+import { usePhotoPicker } from '../../../../components/PhotoPicker/usePhotoPicker'
 import type { EditorValues, PhotoListName } from '../../editorModel'
 import { strings } from '../../strings'
-import { usePhotoUploads } from '../../usePhotoUploads'
 import { useFollowedMove } from '../../useFollowedMove'
 import { useReorder } from '../../useReorder'
+import { useUploadTracker } from '../../uploadTracker'
 import { AddPhotoSheet, AddPhotoTile, EmptyPhotos } from '../AddPhoto/AddPhoto'
 import { Item, ItemList } from '../ItemList/ItemList'
 import { PhotoProblemTile, SendingPhotoTile } from '../PendingPhotoTile/PendingPhotoTile'
-import { usePhotoPicker } from '../PhotoPicker/usePhotoPicker'
 import { PhotoTile } from '../PhotoTile/PhotoTile'
 import { PhotoAltText } from './PhotoAltText'
 
 const { photos } = strings
+
+/** A recipe's picture is a media: the form holds its id. */
+async function sendMedia(file: File, signal: AbortSignal): Promise<string> {
+  const media = await uploadMedia(file, signal)
+  if (media.id === undefined) {
+    throw new ApiRequestError({ kind: 'unexpected', status: undefined, detail: undefined })
+  }
+  return media.id
+}
 
 export interface PhotoGalleryProps {
   name: PhotoListName
@@ -29,10 +43,19 @@ export interface PhotoGalleryProps {
 export function PhotoGallery({ name, variant }: PhotoGalleryProps) {
   const { control } = useFormContext<EditorValues>()
   const { fields, append, remove, move } = useFieldArray({ control, name })
-  const uploads = usePhotoUploads((mediaId) => {
-    append({ mediaId, altText: '' })
+  const tracker = useUploadTracker()
+  const uploads = usePhotoUploads({
+    send: sendMedia,
+    onStored: (mediaId) => {
+      append({ mediaId, altText: '' })
+    },
+    begin: tracker.begin,
   })
-  const { pick, inputs } = usePhotoPicker(uploads.add)
+  const { pick, inputs } = usePhotoPicker(uploads.add, {
+    accept: ACCEPT,
+    multiple: true,
+    labels: { camera: photoStrings.cameraInput, gallery: photoStrings.galleryInput },
+  })
   const [choosing, setChoosing] = useState(false)
   const { moveItem, announcement } = useReorder({
     count: fields.length,

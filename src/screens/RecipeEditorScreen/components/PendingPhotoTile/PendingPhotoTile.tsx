@@ -3,7 +3,8 @@ import { Button } from '../../../../components/Button/Button'
 import { Icon } from '../../../../components/Icon/Icon'
 import { ProgressBar } from '../../../../components/ProgressBar/ProgressBar'
 import { useCountdown } from '../../../../lib/useCountdown'
-import { canRetry, problemText, type UploadProblem } from '../../photoUpload'
+import { canRetry, problemText, type UploadProblem } from '../../../../app/photos/photoFiles'
+import { strings as photoStrings } from '../../../../app/photos/strings'
 import { strings } from '../../strings'
 
 const { photos } = strings
@@ -76,7 +77,7 @@ export function PhotoProblemTile({ problem, onRetry, onGiveUp }: PhotoProblemTil
             disabled={remaining > 0}
             onClick={onRetry}
           >
-            {remaining > 0 ? photos.retryIn(remaining) : photos.retry}
+            {remaining > 0 ? photoStrings.retryIn(remaining) : photos.retry}
           </Button>
         )}
         <Button variant="quiet" size="medium" fullWidth onClick={onGiveUp}>

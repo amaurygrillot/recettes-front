@@ -6,5 +6,8 @@ export const TABLET_QUERY = '(min-width: 600px)'
 /** From a desktop: the bar at the top and the wide layouts (`--breakpoint-desktop`). */
 export const DESKTOP_QUERY = '(min-width: 1024px)'
 
+/** A finger rather than a mouse: what has a camera to take a photo with, whatever its width. */
+export const COARSE_POINTER_QUERY = '(pointer: coarse)'
+
 /** From the usual phone: only the narrowest ones are laid out differently (`--breakpoint-phone`). */
 export const PHONE_QUERY = '(min-width: 360px)'
