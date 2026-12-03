@@ -64,7 +64,8 @@ export function ListsScreen() {
   /** The tile the focus goes to when the sheet closes on a list just made. */
   const newTile = useRef<string | undefined>(undefined)
   // A session that ended while the photo of a list just made was on its way: the list exists, it is opened.
-  const madeId = form?.resumed?.photo === 'created' ? form.resumed.listId : undefined
+  const resumedId = form?.resumed?.listId
+  const madeId = form?.resumed?.photo === 'created' ? resumedId : undefined
   useEffect(() => {
     if (madeId === undefined) return
     void navigate(paths.list(madeId), { replace: true, state: FOCUS_TITLE_STATE })
@@ -75,6 +76,10 @@ export function ListsScreen() {
   useSessionNotice(form === undefined ? 'lists' : undefined)
 
   const data = lists.data
+  // The form had already made its list (a send given up): it comes back as that list's, never as
+  // « Nouvelle liste », which would make it a second time.
+  const resumedList = data?.find(({ id }) => id === resumedId)
+  const formReady = form !== undefined && madeId === undefined && resumedId === resumedList?.id
   const full = data !== undefined && data.length >= MAX_LISTS
   const empty = data?.length === 0
 
@@ -152,9 +157,9 @@ export function ListsScreen() {
         )}
         {data !== undefined && !empty && <Lists lists={data} />}
       </div>
-      {form !== undefined && madeId === undefined && (
+      {formReady && (
         <ListFormDialog
-          edited={undefined}
+          edited={resumedList}
           resumed={form.resumed}
           fallbackFocusRef={titleRef}
           closingFocus={() =>

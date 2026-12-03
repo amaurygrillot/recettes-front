@@ -183,6 +183,34 @@ describe('« Nouvelle liste » with a photo', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 
+  it('comes back to the list it made, never to « Nouvelle liste », after a lost session', async () => {
+    const backend = useListsBackend([])
+    const held = holdCoverUploads()
+    const { user, unmount } = await openWithName()
+    await user.upload(gallery(), photo())
+    await user.click(create())
+    await user.click(await screen.findByRole('button', { name: 'Annuler l’envoi' }))
+    await screen.findByRole('dialog', { name: 'Modifier la liste' })
+    held.mockRestore()
+    server.use(http.put(COVER, () => problemResponse(401)))
+    await user.upload(gallery(), photo())
+    await screen.findByRole('alertdialog')
+
+    unmount()
+    act(() => {
+      sessionStore.signOut()
+      expect(sessionStore.signIn(fakeToken(MEMBER))).toBe(true)
+    })
+    renderLists('/mes-listes')
+
+    const reopened = await screen.findByRole('dialog', { name: 'Modifier la liste' })
+    expect(within(reopened).getByRole('textbox', { name: 'Nom de la liste' })).toHaveValue(
+      'Mes gâteaux',
+    )
+    expect(screen.queryByRole('dialog', { name: 'Nouvelle liste' })).not.toBeInTheDocument()
+    expect(backend.created).toHaveLength(1)
+  })
+
   it('keeps the name but not the file when the session ends before the list is made', async () => {
     useListsBackend([])
     server.use(http.post(url('/lists'), () => problemResponse(401)))
