@@ -4,6 +4,7 @@ import { useLocation, useParams } from 'react-router'
 import { blockingFailure } from '../../api/blockingFailure'
 import { rereadLists, useList } from '../../api/lists'
 import { useCreateButtonMode } from '../../app/createButtonMode'
+import { useSheetOpen } from '../../app/addToList/useAddToList'
 import { wantsTitleFocus } from '../../app/focusTitle'
 import { LoadingRegion } from '../../components/LoadingRegion/LoadingRegion'
 import { RecipeCardSkeletons } from '../../components/RecipeCard/RecipeCardSkeletons'
@@ -52,7 +53,9 @@ function Loading() {
  */
 export function ListScreen() {
   const { id = '' } = useParams()
-  const list = useList(id)
+  // Under « Ajouter à une liste » the page keeps what it shows: a card never leaves under the sheet.
+  const held = useSheetOpen()
+  const list = useList(id, held)
   const titleFocus = wantsTitleFocus(useLocation().state)
   const retry = () => void list.refetch()
   const failure = blockingFailure(list)
@@ -73,6 +76,7 @@ export function ListScreen() {
           list={list.data}
           titleFocus={titleFocus}
           reread={list.refetch}
+          held={held}
         />
       </main>
     )

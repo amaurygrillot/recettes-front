@@ -12,13 +12,14 @@ import { logger } from '../../lib/logger'
  * the list itself is read again (`onGone`, which must not change from one render to the next), and the
  * page says what became of it.
  */
-export function useListSearch(list: RecipeList, onGone: () => unknown) {
+export function useListSearch(list: RecipeList, onGone: () => unknown, held: boolean) {
   const filters = useSearchFilters({ showAuthor: true })
-  const empty = list.recipeCount === 0
+  // Under « Ajouter à une liste » the cards stay, even if the list is found to hold none.
+  const empty = !held && list.recipeCount === 0
   const feed = useListFeed(
     list.id,
     toRecipeFilters(filters.criteria, { kind: 'list', listId: list.id }),
-    { enabled: !empty },
+    { enabled: !empty, held },
   )
   const failure = feed.status === 'failed' ? feed.failure : undefined
   const nextFailure = feed.status === 'ready' ? feed.moreFailure : undefined

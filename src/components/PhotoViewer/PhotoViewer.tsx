@@ -2,6 +2,7 @@ import { Dialog } from 'radix-ui'
 import { useSwipe } from '../../lib/useSwipe'
 import { Icon } from '../Icon/Icon'
 import { IconButton } from '../IconButton/IconButton'
+import { keepForNotices } from '../../lib/keepForNotices'
 import { strings } from './strings'
 
 export interface ViewerPhoto {
@@ -49,6 +50,7 @@ export function PhotoViewer({ photos, index, onIndexChange, onClose }: PhotoView
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-ink-900/90" />
         <Dialog.Content
+          onPointerDownOutside={keepForNotices}
           aria-describedby={undefined}
           onKeyDown={(event) => {
             if (total < 2) return

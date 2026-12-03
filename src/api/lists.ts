@@ -56,8 +56,12 @@ function listQuery(id: string) {
  * One list. Someone else's list and a list that does not exist are both a `404`. Without an id (a page
  * that is not a list's) nothing is asked.
  */
-export function useList(id: string | undefined) {
-  return useQuery({ ...listQuery(id ?? ''), enabled: id !== undefined })
+export function useList(id: string | undefined, held = false) {
+  return useQuery({
+    ...listQuery(id ?? ''),
+    // Held (a sheet is open over the page): what is shown stays; only what was never read is asked.
+    enabled: (query) => id !== undefined && !(held && query.state.data !== undefined),
+  })
 }
 
 /** « Mes listes » shows a list that is gone, or a count that is no longer true: it is read again. */
@@ -78,12 +82,33 @@ export async function isListGone(queryClient: QueryClient, listId: string): Prom
   }
 }
 
+/** The list as the back end has it now; what is cached of it when it cannot be read. */
+export async function readListNow(
+  queryClient: QueryClient,
+  listId: string,
+): Promise<RecipeList | undefined> {
+  try {
+    return await queryClient.query({ ...listQuery(listId), staleTime: 0, retry: false })
+  } catch {
+    return queryClient.getQueryData<RecipeList>(listKeys.detail(listId))
+  }
+}
+
 /**
  * The recipes of a list, read through the recipe search (`listId`) so that its sort, its search and
  * its pages are the library's own. Newest added first unless asked otherwise.
  */
-export function useListRecipes(listId: string, filters: ListContentFilters, enabled = true) {
-  return useRecipePages(listKeys.content(listId, filters), { ...filters, listId }, enabled)
+export function useListRecipes(
+  listId: string,
+  filters: ListContentFilters,
+  enabled = true,
+  held = false,
+) {
+  const queryClient = useQueryClient()
+  const key = listKeys.content(listId, filters)
+  // Held (a sheet is open over the page): what is shown stays; only what was never read is asked.
+  const kept = held && queryClient.getQueryData(key) !== undefined
+  return useRecipePages(key, { ...filters, listId }, enabled && !kept)
 }
 
 /** Marks everything about the lists stale: counts, mosaics, contents and « déjà dans cette liste ». */
@@ -106,6 +131,7 @@ function refreshAfterRefusal(queryClient: QueryClient, error: ApiRequestError): 
   const { kind } = error.failure
   if (kind !== 'conflict' && kind !== 'not-found') return
   void queryClient.invalidateQueries({ queryKey: listKeys.mine })
+  void queryClient.invalidateQueries({ queryKey: listKeys.containingAny })
 }
 
 export function useCreateList() {
@@ -174,6 +200,9 @@ export interface ListEntry {
   recipeId: string
 }
 
+/** How many recipes a list holds at most. */
+export const LIST_RECIPES_MAX = 200
+
 /**
  * Puts a recipe in a list; asking again changes nothing. A list of 200 recipes refuses another with a
  * `409` (`recipe-list-full`), a recipe that was deleted answers `404`.
@@ -202,10 +231,27 @@ export function useAddRecipeToList() {
  */
 function takeOutOfCache(
   queryClient: QueryClient,
-  { listId, recipeId }: ListEntry,
+  entry: ListEntry,
   /** When the list's count had last been read as the removal was sent. */
   countedAt: number | undefined,
 ): void {
+  const { listId } = entry
+  dropFromContent(queryClient, entry)
+  // A count read again since then may already be without the recipe: it is not lowered a second time.
+  const detail = listKeys.detail(listId)
+  if (countedAt === undefined) return
+  if (queryClient.getQueryState(detail)?.dataUpdatedAt !== countedAt) return
+  queryClient.setQueryData<RecipeList>(
+    detail,
+    (list) =>
+      list === undefined ? list : { ...list, recipeCount: Math.max(0, list.recipeCount - 1) },
+    // It keeps the date it was read at: another removal on its way has to lower it too.
+    { updatedAt: countedAt },
+  )
+}
+
+/** The recipe leaves the cards that are cached for the list. */
+function dropFromContent(queryClient: QueryClient, { listId, recipeId }: ListEntry): void {
   queryClient.setQueriesData<InfiniteData<RecipePage>>(
     { queryKey: listKeys.contentOf(listId) },
     (data) => {
@@ -220,17 +266,6 @@ function takeOutOfCache(
         })),
       }
     },
-  )
-  // A count read again since then may already be without the recipe: it is not lowered a second time.
-  const detail = listKeys.detail(listId)
-  if (countedAt === undefined) return
-  if (queryClient.getQueryState(detail)?.dataUpdatedAt !== countedAt) return
-  queryClient.setQueryData<RecipeList>(
-    detail,
-    (list) =>
-      list === undefined ? list : { ...list, recipeCount: Math.max(0, list.recipeCount - 1) },
-    // It keeps the date it was read at: another removal on its way has to lower it too.
-    { updatedAt: countedAt },
   )
 }
 
@@ -264,6 +299,92 @@ export function useRemoveRecipeFromList() {
       })
     },
   })
+}
+
+/** Changes one row of « Ajouter à une liste »; nothing happens while the rows are not there. */
+function changeRow(
+  queryClient: QueryClient,
+  { listId, recipeId }: ListEntry,
+  change: (row: RecipeList) => RecipeList,
+): void {
+  queryClient.setQueryData<RecipeList[]>(listKeys.containing(recipeId), (rows) =>
+    rows?.map((row) => (row.id === listId ? change(row) : row)),
+  )
+}
+
+/** A list just made, put among the rows where the server will sort it, without the recipe yet. */
+export function addListRow(queryClient: QueryClient, recipeId: string, list: RecipeList): void {
+  queryClient.setQueryData<RecipeList[]>(listKeys.containing(recipeId), (rows) =>
+    rows === undefined
+      ? rows
+      : [...rows.filter((row) => row.id !== list.id), { ...list, containsRecipe: false }].sort(
+          (one, other) => one.name.localeCompare(other.name, 'fr'),
+        ),
+  )
+}
+
+/** A list another screen filled up: its row says so. */
+export function markListFull(queryClient: QueryClient, entry: ListEntry): void {
+  changeRow(queryClient, entry, (row) => ({ ...row, recipeCount: LIST_RECIPES_MAX }))
+}
+
+/** A list that is gone leaves the rows. */
+export function dropListRow(queryClient: QueryClient, { listId, recipeId }: ListEntry): void {
+  queryClient.setQueryData<RecipeList[]>(listKeys.containing(recipeId), (rows) =>
+    rows?.filter((row) => row.id !== listId),
+  )
+}
+
+/**
+ * « Ajouter à une liste »: puts the recipe in a list (`holds`) or takes it out, and writes the answer into
+ * the rows. The pages under the sheet are only marked stale: `settleListChanges` reads them again when
+ * the sheet closes, so that a card never leaves under it.
+ */
+export function useRecipeListToggle(recipeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ listId, holds }: { listId: string; holds: boolean }) => {
+      const options = { params: { path: { id: listId, recipeId } } }
+      return unwrapEmpty(
+        holds
+          ? api.PUT('/lists/{id}/recipes/{recipeId}', options)
+          : api.DELETE('/lists/{id}/recipes/{recipeId}', options),
+      )
+    },
+    // A read of the rows on its way could answer without this change, after it was written.
+    onMutate: () => queryClient.cancelQueries({ queryKey: listKeys.containing(recipeId) }),
+    onSuccess: async (_nothing, { listId, holds }) => {
+      logger.info(holds ? 'A recipe was added to a list' : 'A recipe was removed from a list')
+      await queryClient.invalidateQueries({ queryKey: listKeys.all, refetchType: 'none' })
+      changeRow(queryClient, { listId, recipeId }, (row) =>
+        row.containsRecipe === holds
+          ? row
+          : { ...row, containsRecipe: holds, recipeCount: row.recipeCount + (holds ? 1 : -1) },
+      )
+    },
+    onError: (error) => {
+      refreshAfterRefusal(queryClient, error)
+    },
+  })
+}
+
+/**
+ * The sheet has closed: what it took out of a list leaves what is on the page at once, with the count its
+ * row ended on (the page may have been read again meanwhile: nothing is subtracted twice), and everything
+ * about the lists is read again.
+ */
+export function settleListChanges(queryClient: QueryClient, removed: readonly ListEntry[]): void {
+  removed.forEach((entry) => {
+    dropFromContent(queryClient, entry)
+    const row = queryClient
+      .getQueryData<RecipeList[]>(listKeys.containing(entry.recipeId))
+      ?.find(({ id }) => id === entry.listId)
+    if (row === undefined) return
+    queryClient.setQueryData<RecipeList>(listKeys.detail(entry.listId), (list) =>
+      list === undefined ? list : { ...list, recipeCount: row.recipeCount },
+    )
+  })
+  invalidateLists(queryClient)
 }
 
 export interface ListCoverUpload {

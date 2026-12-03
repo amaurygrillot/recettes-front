@@ -19,9 +19,12 @@ import {
   useListsContaining,
   useRemoveListCover,
   isListGone,
+  settleListChanges,
+  useRecipeListToggle,
   useRemoveRecipeFromList,
   useSetListCover,
   useUpdateList,
+  type RecipeList,
 } from './lists'
 import { sessionStore } from './sessionStore'
 
@@ -629,5 +632,75 @@ describe('the photo of a list', () => {
     })
 
     expect(failureOf(await rejectionOf(result.current.mutateAsync('l-1'))).kind).toBe(kind)
+  })
+})
+
+describe('useRecipeListToggle, from « Ajouter à une liste »', () => {
+  const entryUrl = url('/lists/:id/recipes/r-1')
+
+  function setUp() {
+    const { client, wrapper } = createQueryWrapper()
+    client.setQueryData(listKeys.containing('r-1'), [
+      aList({ id: 'n', recipeCount: 12, containsRecipe: false }),
+      aList({ id: 'a', recipeCount: 3, containsRecipe: true }),
+    ])
+    client.setQueryData(listKeys.detail('a'), aList({ id: 'a', recipeCount: 3 }))
+    const { result } = renderHook(() => useRecipeListToggle('r-1'), { wrapper })
+    const rows = () =>
+      client
+        .getQueryData<RecipeList[]>(listKeys.containing('r-1'))
+        ?.map(({ id, recipeCount, containsRecipe }) => [id, recipeCount, containsRecipe])
+    return { client, result, rows }
+  }
+
+  it.each([
+    ['puts it in', 'n', true, ['n', 13, true], 'PUT'],
+    ['takes it out', 'a', false, ['a', 2, false], 'DELETE'],
+  ])('%s, and writes the answer into the rows', async (_name, listId, holds, row, method) => {
+    const asked: string[] = []
+    server.use(
+      http.all(entryUrl, ({ request }) => {
+        asked.push(request.method)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const { result, rows } = setUp()
+
+    await act(() => result.current.mutateAsync({ listId, holds }))
+
+    expect(asked).toEqual([method])
+    expect(rows()).toContainEqual(row)
+  })
+
+  it('only marks the pages stale: they are read again when the sheet closes', async () => {
+    server.use(http.delete(entryUrl, () => new HttpResponse(null, { status: 204 })))
+    const { client, result } = setUp()
+
+    await act(() => result.current.mutateAsync({ listId: 'a', holds: false }))
+
+    expect(client.getQueryState(listKeys.detail('a'))?.isInvalidated).toBe(true)
+    expect(client.getQueryData<RecipeList>(listKeys.detail('a'))?.recipeCount).toBe(3)
+  })
+
+  it('leaves the rows as they were when the list refuses', async () => {
+    server.use(http.put(entryUrl, () => typedConflict('recipe-list-full')))
+    const { result, rows } = setUp()
+
+    const error = await rejectionOf(result.current.mutateAsync({ listId: 'n', holds: true }))
+
+    expect(failureOf(error)).toMatchObject({ kind: 'conflict', reason: 'recipe-list-full' })
+    expect(rows()).toContainEqual(['n', 12, false])
+  })
+
+  it('gives the page the count of the rows as the sheet closes, however often it was read meanwhile', async () => {
+    server.use(http.delete(entryUrl, () => new HttpResponse(null, { status: 204 })))
+    const { client, result } = setUp()
+    await act(() => result.current.mutateAsync({ listId: 'a', holds: false }))
+    // Read again meanwhile, already without the recipe.
+    client.setQueryData(listKeys.detail('a'), aList({ id: 'a', recipeCount: 2 }))
+
+    settleListChanges(client, [{ listId: 'a', recipeId: 'r-1' }])
+
+    expect(client.getQueryData<RecipeList>(listKeys.detail('a'))?.recipeCount).toBe(2)
   })
 })

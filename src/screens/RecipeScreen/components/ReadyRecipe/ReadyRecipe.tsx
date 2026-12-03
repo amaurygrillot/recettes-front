@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useSession } from '../../../../api/session'
+import { AddToListPageButton } from '../../../../app/addToList/AddToListPageButton'
 import { canManageRecipe } from '../../../../app/navigation'
 import { useRecipeDeletion } from '../../../../app/useRecipeDeletion'
 import { AdviceNote } from '../../../../components/AdviceNote/AdviceNote'
@@ -85,6 +86,7 @@ export function ReadyRecipe({ recipe, backButton }: ReadyRecipeProps) {
               <IngredientsSection groups={recipe.ingredientGroups} />
             )}
             <CookingEntry recipeId={recipe.id} stepCount={recipe.steps.length} />
+            <AddToListPageButton recipe={recipe} />
           </div>
           <div className="max-w-reading desktop:col-span-7">
             <StepsSection steps={recipe.steps} />

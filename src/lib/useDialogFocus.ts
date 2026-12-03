@@ -1,4 +1,5 @@
 import { useRef, type RefObject } from 'react'
+import { keepForNotices } from './keepForNotices'
 
 /**
  * Where the focus goes for a dialog opened by a button elsewhere (not a `Dialog.Trigger`, so Radix cannot give it
@@ -12,6 +13,8 @@ export function useDialogFocus(
   initialFocusRef: RefObject<HTMLElement | null> | undefined,
   returnFocusTo: HTMLElement | null | undefined,
   fallbackFocusRef?: RefObject<HTMLElement | null>,
+  /** Asked as it closes, when where the focus belongs has changed since it opened; wins over the opener. */
+  closingFocus?: () => HTMLElement | null,
 ) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -30,11 +33,17 @@ export function useDialogFocus(
       },
       onCloseAutoFocus: (event: Event): void => {
         event.preventDefault()
+        const asked = closingFocus?.()
+        if (asked?.isConnected === true) {
+          asked.focus()
+          return
+        }
         const back = opener.current
         const gone = back === null || back === document.body || !back.isConnected
         if (gone) fallbackFocusRef?.current?.focus()
         else back.focus()
       },
+      onPointerDownOutside: keepForNotices,
       onEscapeKeyDown: (event: KeyboardEvent): void => {
         const { target } = event
         if (!(target instanceof HTMLInputElement) || target.getAttribute('role') !== 'combobox')

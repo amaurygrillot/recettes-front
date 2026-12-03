@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { ApiRequestError } from '../../api/failure'
+import { requestFailureOf } from '../../api/failure'
 import { listKeys } from '../../api/listKeys'
 import {
   isListGone,
@@ -37,12 +37,6 @@ export interface RemovalSteps {
   onPuttingBack: () => void
   /** The recipe is in the list again. */
   onReturned: (recipeId: string) => void
-}
-
-/** The failure of a request of this page, or the error itself when it is not one. */
-function failureOf(error: unknown) {
-  if (error instanceof ApiRequestError) return error.failure
-  throw error
 }
 
 /**
@@ -117,7 +111,7 @@ export function useRecipeRemoval(list: RecipeList, follow: RemovalSteps) {
       setAnnouncement(manage.returned(recipe.title, list.name))
       follow.onReturned(recipe.id)
     } catch (error) {
-      const failure = failureOf(error)
+      const failure = requestFailureOf(error)
       if (failure.kind === 'unauthorized') {
         if (userId !== undefined) keepRefusedChange(userId, list.id, 'return')
         return
@@ -156,7 +150,7 @@ export function useRecipeRemoval(list: RecipeList, follow: RemovalSteps) {
       })
     } catch (error) {
       follow.onFailed(recipe.id)
-      const failure = failureOf(error)
+      const failure = requestFailureOf(error)
       if (failure.kind === 'unauthorized') {
         // The session dialog takes over: this is not sent again.
         if (userId !== undefined) keepRefusedChange(userId, list.id, 'removal')

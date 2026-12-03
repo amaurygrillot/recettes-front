@@ -33,6 +33,8 @@ export interface ListFormFieldsProps {
   emojiButtonRef: RefObject<HTMLButtonElement | null>
   /** Under the emoji button: the picker's panel, from a tablet. */
   children?: ReactNode
+  /** After the fields: what the sheet that holds the form adds. */
+  note?: ReactNode
 }
 
 /** The name and the emoji of a list. The photo's field comes with the photo (part 5 of the lists). */
@@ -50,6 +52,7 @@ export function ListFormFields({
   nameRef,
   emojiButtonRef,
   children,
+  note,
 }: ListFormFieldsProps) {
   const emojiName = useEmojiName(emoji)
   return (
@@ -101,6 +104,7 @@ export function ListFormFields({
           {children}
         </div>
       </fieldset>
+      {note}
     </form>
   )
 }
@@ -122,6 +126,8 @@ export interface ListFormActionsProps {
   outcome: 'ask' | 'limit' | 'gone'
   onCancel: () => void
   onSeeLists: () => void
+  /** The main button's words, when they are not those of the form itself: « Créer et ajouter ». */
+  submitText?: string | undefined
 }
 
 /**
@@ -136,6 +142,7 @@ export function ListFormActions({
   outcome,
   onCancel,
   onSeeLists,
+  submitText,
 }: ListFormActionsProps) {
   const sideBySide = useMediaQuery(PHONE_QUERY)
   if (outcome === 'limit') {
@@ -162,7 +169,7 @@ export function ListFormActions({
   const main = (
     <div key="main" className="flex flex-col phone:grow-7">
       <Button type="submit" form={formId} fullWidth busy={busy}>
-        {submitLabel(mode, busy)}
+        {submitText !== undefined && !busy ? submitText : submitLabel(mode, busy)}
       </Button>
     </div>
   )

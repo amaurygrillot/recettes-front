@@ -35,10 +35,12 @@ export interface OpenListProps {
   titleFocus: boolean
   /** Reads the list again; the same from one render to the next. */
   reread: () => unknown
+  /** A sheet is open over the page: its recipes are not read again meanwhile. */
+  held: boolean
 }
 
 /** A list that has arrived: its header and its recipes, which can be searched, sorted and taken out. */
-export function OpenList({ list, titleFocus, reread }: OpenListProps) {
+export function OpenList({ list, titleFocus, reread, held }: OpenListProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const navigate = useNavigate()
   const toasts = useToasts()
@@ -46,7 +48,7 @@ export function OpenList({ list, titleFocus, reread }: OpenListProps) {
   const { form, open, close } = useListFormState({ kind: 'edit', listId: list.id })
   const deletion = useListDeletion(list)
   const cover = bannerOf(useListCover(list, 'full'))
-  const search = useListSearch(list, reread)
+  const search = useListSearch(list, reread, held)
   const manage = useManageMode(titleRef, !search.empty, shownRecipes(search.feed))
   const removal = useRecipeRemoval(list, {
     onSending: manage.expectRemoval,

@@ -60,12 +60,13 @@ export function useRecipeFeed(filters: RecipeSearchFilters, { enabled = true } =
 export function useListFeed(
   listId: string,
   filters: ListContentFilters,
-  { enabled = true } = {},
+  { enabled = true, held = false } = {},
 ): RecipeFeed {
   const query = useListRecipes(
     listId,
     { sortBy: 'ADDED_AT', direction: 'DESC', ...filters, size: FEED_PAGE_SIZE },
     enabled,
+    held,
   )
   return useFeedOf(query)
 }

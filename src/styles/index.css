@@ -200,6 +200,8 @@
   --radius-s: 0.5rem;
   --radius-m: 0.75rem;
   --radius-l: 1rem;
+  /* 10 px: the box of a list's row in « Ajouter à une liste » (L13). */
+  --radius-box: 0.625rem;
   /* 14 px: the notice of a managed list (L7). */
   --radius-notice: 0.875rem;
   /* 18 px: the carnet's segments (L1) and the floating emoji panel (L15). */
@@ -216,6 +218,8 @@
   --shadow-stamp: 4px 4px 0 var(--color-ink-900);
   --shadow-stamp-sm: 3px 3px 0 var(--color-ink-900);
   --shadow-stamp-xs: 2px 2px 0 var(--color-ink-900);
+  /* Under the button of a card, laid on its photo (L22). */
+  --shadow-pin: 0 2px 0 rgb(43 29 18 / 0.35);
   --shadow-sheet: 0 16px 36px rgb(43 29 18 / 0.26);
   /* A menu or a panel that floats over the page (L19, L15). */
   --shadow-menu: 0 8px 20px rgb(43 29 18 / 0.22);

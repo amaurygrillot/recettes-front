@@ -22,6 +22,8 @@ export interface BottomSheetProps {
   returnFocusTo?: HTMLElement | null | undefined
   /** What gets the focus back when nothing opened the sheet (it reopened by itself). */
   fallbackFocusRef?: RefObject<HTMLElement | null> | undefined
+  /** Asked as the sheet closes, when where the focus belongs has changed while it was open. */
+  closingFocus?: (() => HTMLElement | null) | undefined
   /** A way back to the left of the title (« Retour au formulaire »): the sheet then shows another content in place of its own. */
   back?: { label: string; onBack: () => void } | undefined
   /** Under the title and fixed: the section pills of a long sheet. */
@@ -91,6 +93,7 @@ export function BottomSheet({
   returnFocusTo,
   look = 'default',
   fallbackFocusRef,
+  closingFocus,
   back,
   toolbar,
   children,
@@ -101,6 +104,7 @@ export function BottomSheet({
     initialFocusRef,
     returnFocusTo,
     fallbackFocusRef,
+    closingFocus,
   )
   const styles = sheetStyles(look, back !== undefined)
 

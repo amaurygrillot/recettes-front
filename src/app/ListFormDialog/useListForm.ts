@@ -83,6 +83,14 @@ export function useListForm({ edited, initial, onSaved, nameRef }: ListFormOptio
     },
     emoji,
     setEmoji,
+    /** Starts again from these values, for a form that is shown several times. */
+    reset: (values: { name: string; emoji: string }) => {
+      setName(values.name)
+      setEmoji(values.emoji)
+      setProblem(undefined)
+      create.reset()
+      update.reset()
+    },
     busy,
     nameError: problem?.field ?? (tooLong ? strings.problems.nameTooLong : undefined),
     banner: problem?.banner,
