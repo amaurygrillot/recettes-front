@@ -29,6 +29,8 @@ export interface ListRowsOptions {
 export interface ChangeWords {
   done: string
   failed: string
+  /** What did not happen, naming the list: before the server's own sentence, where no row is there. */
+  named: string
 }
 
 export interface SheetMessage {
@@ -77,9 +79,13 @@ export function useListRows(
   }
 
   /** What the server asks to wait is said with its own delay; the rest as L14 words it. */
-  function failureWords(failure: ApiFailure, words: ChangeWords): string {
-    const asksToWait = failure.kind === 'rate-limited' || failure.kind === 'unavailable'
-    return asksToWait ? failureMessage(failure) : words.failed
+  function sayRefusal(listId: string, failure: ApiFailure, words: ChangeWords) {
+    if (failure.kind !== 'rate-limited' && failure.kind !== 'unavailable') {
+      sayFailure(listId, words.failed)
+      return
+    }
+    const wait = failureMessage(failure)
+    sayFailure(listId, wait, `${words.named} ${wait}`)
   }
 
   /** Answers whether the change went through. */
@@ -117,7 +123,7 @@ export function useListRows(
         markListFull(queryClient, entry)
         sayFailure(list.id, strings.listFull(list.name))
       } else {
-        sayFailure(list.id, failureWords(failure, words), words.failed)
+        sayRefusal(list.id, failure, words)
       }
       return false
     } finally {

@@ -21,6 +21,9 @@ export const strings = {
     `Pas ajoutée à ${list} : impossible de joindre le serveur. Vérifie ta connexion, puis réessaie.`,
   removeFailed: (list: string) =>
     `Pas retirée de ${list} : impossible de joindre le serveur. Vérifie ta connexion, puis réessaie.`,
+  /** Where no row shows which list it was, before what the server asks (429, 503). */
+  notAdded: (list: string) => `Pas ajoutée à ${list}.`,
+  notRemoved: (list: string) => `Pas retirée de ${list}.`,
   listGone: (list: string) => `La liste «\u00a0${list}\u00a0» n’existe plus.`,
   listFull: (list: string) =>
     `${list} est pleine : 200 recettes au plus. Cette recette n’y est pas.`,

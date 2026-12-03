@@ -209,6 +209,7 @@ export function AddToListSheet({
     const filed = await rows.change({ ...list, containsRecipe: false }, true, {
       done: strings.created(list.name),
       failed: strings.createdEmpty(list.name),
+      named: strings.notAdded(list.name),
     })
     if (filed) rows.setMessage({ words: strings.created(list.name), tone: 'success' })
   }
@@ -218,6 +219,7 @@ export function AddToListSheet({
     void rows.change(list, holds, {
       done: holds ? strings.added(recipeTitle, list.name) : strings.removed(recipeTitle, list.name),
       failed: holds ? strings.addFailed(list.name) : strings.removeFailed(list.name),
+      named: holds ? strings.notAdded(list.name) : strings.notRemoved(list.name),
     })
   }
 

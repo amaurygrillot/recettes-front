@@ -232,6 +232,24 @@ describe('« Ajouter à une liste »: the boxes', () => {
     expect(screen.queryByRole('checkbox', { name: /Noël/ })).not.toBeInTheDocument()
   })
 
+  it('says a recipe is gone once, though the rows say it too', async () => {
+    useListsBackend([BBQ])
+    server.use(
+      http.put(ENTRY, () => {
+        // The recipe is gone for the rows as well, which are read again after the refusal.
+        server.use(http.get(url('/lists'), () => problemResponse(404)))
+        return problemResponse(404)
+      }),
+    )
+    const { user } = await openSheet()
+
+    await user.click(await box('Barbecue, aucune recette'))
+    await screen.findByText('Cette recette n’existe plus.')
+    await act(() => delay(100))
+
+    expect(screen.getAllByText('Cette recette n’existe plus.')).toHaveLength(1)
+  })
+
   it('closes and says the recipe is gone when it was deleted meanwhile', async () => {
     useListsBackend([BBQ])
     server.use(http.put(ENTRY, () => problemResponse(404)))
@@ -297,7 +315,9 @@ describe('« Ajouter à une liste »: an answer that comes after the sheet has c
 
     await closeAtOnce('Barbecue, aucune recette')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Pas ajoutée à Barbecue')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Pas ajoutée à Barbecue. Tu vas un peu vite. Réessaie dans 12 secondes.',
+    )
   })
 
   it('comes back to the sheet when the session turns out to have ended', async () => {

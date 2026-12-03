@@ -138,6 +138,7 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
       }
       logger.debug('Opening « Ajouter à une liste »')
       setSaid(undefined)
+      toldGone.current = undefined
       setSheet({
         recipeId: recipe.id,
         title: recipe.title,
@@ -196,7 +197,12 @@ export function AddToListProvider({ children }: { children: ReactNode }) {
     if (leftHere) void sayLeft(entry.listId, recipeTitle, owner, pathname)
   }
 
+  /** The recipe already said to be gone: the box and the rows can both find it out. */
+  const toldGone = useRef<string | undefined>(undefined)
+
   function onRecipeGone(recipeId: string, late: boolean) {
+    if (toldGone.current === recipeId) return
+    toldGone.current = recipeId
     logger.warn('The recipe to file is not there any more')
     // Only its own sheet closes with it: another may be open by now.
     if (!late) setSheet(undefined)
