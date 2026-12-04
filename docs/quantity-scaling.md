@@ -14,7 +14,7 @@ It is on the recipe page, in the step-by-step mode and in the recipe editor.
 | `lib/scaleQuantity.ts` | One amount multiplied, rounded and written |
 | `lib/readTypedQuantity.ts` | What is being typed in a bounded number field |
 | `lib/exactProduct.ts` | A product without the machine's last digit, for amounts and yields |
-| `lib/formatDecimal.ts`, `lib/formatYield.ts` | The French number, « 6 personnes », « × 1,5 » |
+| `lib/formatDecimal.ts`, `lib/formatYield.ts` | The French number (`formatAmount` for ingredient amounts), « 6 personnes », « × 1,5 » |
 | `app/quantityMemory.ts` | The setting kept in `localStorage` |
 | `app/useQuantitySetting.ts` | The setting of a recipe, shared by the recipe page and the step-by-step mode |
 | `app/recipeView.ts` | `baseYield` (`count`, `word`) from the contract's `recipeYield` |
@@ -36,14 +36,20 @@ It is on the recipe page, in the step-by-step mode and in the recipe editor.
 
 ## Rounding
 
-Only when the factor is not 1; at × 1 the stored amount is shown. No unit is converted.
+Only when the factor is not 1; at × 1 the stored amount is shown, up to the three decimals the back end stores. No unit
+is converted. Amounts are written as decimals with the French comma, never as fractions.
 
-| Units, as the line shows them | Rounded to | Never under (our addition) |
+These rules are the user's (4 December 2026): the first ones, from the boards (multiples of 5 from 100 g, quarters for
+whatever is counted), were too coarse to cook with. **The Q3 board still shows the old ones.**
+
+| Units, as the line shows them | Decimals kept | For example |
 |---|---|---|
-| `g`, `ml`, `cl`, `gramme`, `millilitre`, `centilitre` | 5 from 100, the unit from 10, the half under 10 | ½ (« 0,5 ») |
-| `kg`, `l`, `kilo`, `kilogramme`, `litre` | two decimals | 0,01 |
-| anything else, and no unit | the nearest quarter, as a fraction (« 1 ½ ») | ¼ (on the boards) |
+| `g`, `ml`, `cl`, `gramme`, `millilitre`, `centilitre` | as many as the quantity was written with, and one at least when the result is under 10 | 125 g × 1,5 → 188 g; 3 g × ½ → 1,5 g |
+| `kg`, `l`, `kilo`, `kilogramme`, `litre` | three: the gram, the millilitre | 1,5 l × 1,15 → 1,725 l |
+| anything else (spoons, pinches…), no unit, and the hidden « pièce » | one more than the quantity was written with | 1 œuf × 1,3 → 1,3; 0,5 citron × 1,3 → 0,65 |
 
+- Halves round up, whatever the unit (1 œuf × 1,25 → 1,3).
+- Never more than three decimals, and never down to nothing: one step of the last decimal at least.
 - Units are typed by an administrator: they are recognised by the abbreviation or name shown, whatever the case, plural
   forms included. A unit not listed (`dl`, `mg`, `gousse`…) is counted like pieces.
 - A zero stays zero. A line with no quantity does not change.
@@ -152,6 +158,8 @@ The sheet (phone) and the panel (from a tablet) show the same amounts and are no
   the panel of the step-by-step mode, the editor's field and its refusal. With the real back end: all 53 recipes adapted
   at × ½ and × 3, and two given a yield (« 4 personnes », « 10 crêpes ») followed from the card to the step-by-step list,
   back, reloaded and reset. Nothing found in this feature. The editor's save was exercised by hand.
+- **4 December 2026, the finer rounding**, with the real back end at 375 px: « Sablés de Noël à la cannelle » at × 1,3
+  and × 1,5 (grams, spoons, eggs). Nothing found.
 - **Seen, not part of this feature**: a long web address in a recipe's introduction widens its page past the screen, and
   the title of the step-by-step mode is crushed at 768 px beside the open panel.
 - **Open**: a note that quotes an amount (« soit 4 à 6 c. à s. ») is not adapted, and the warning does not speak of

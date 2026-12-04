@@ -51,8 +51,8 @@ describe('IngredientText', () => {
         1.5,
       )
 
-      expect(shown.line()).toBe("4 ½ c. à soupe d'eau froide")
-      expect(shown.marked()).toBe('4 ½ c. à soupe')
+      expect(shown.line()).toBe("4,5 c. à soupe d'eau froide")
+      expect(shown.marked()).toBe('4,5 c. à soupe')
     })
 
     // The name stays as its author typed it, whatever the amount.

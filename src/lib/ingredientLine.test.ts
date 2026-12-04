@@ -56,8 +56,8 @@ describe('ingredientLine', () => {
     expect(ingredientLine({ name: 'beurre', note: null }).note).toBeUndefined()
   })
 
-  it('writes big quantities with the French separators, and no more than two decimals', () => {
-    expect(ingredientLine({ name: 'sucre', quantity: 0.333333 }).quantity).toBe('0,33')
+  it('writes big quantities with the French separators, and no more than three decimals', () => {
+    expect(ingredientLine({ name: 'sucre', quantity: 0.333333 }).quantity).toBe('0,333')
     expect(ingredientLine({ name: 'eau', quantity: 1000 }).quantity).toMatch(/^1\s?000$/)
   })
 

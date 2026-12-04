@@ -1,4 +1,4 @@
-import { formatDecimal } from './formatDecimal'
+import { formatAmount } from './formatDecimal'
 
 /** The parts of an ingredient line as the design sets them: « **250** g de farine » and a quieter note. */
 export interface IngredientLine {
@@ -69,7 +69,7 @@ export function ingredientLine({
       ? undefined
       : { quantity, unit: unitText, abbreviated: abbreviated && unitText !== undefined }
   return {
-    quantity: stored && formatDecimal(stored.quantity),
+    quantity: stored && formatAmount(stored.quantity),
     unit: unitText && joinedTo(unitText, name),
     name,
     note: blankToUndefined(note),
