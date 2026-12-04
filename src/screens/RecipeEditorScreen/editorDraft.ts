@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { logger } from '../../lib/logger'
 import { memberKey } from '../../lib/memberStorage'
 import { sameValues, type EditorValues } from './editorModel'
 import { draftValuesSchema } from './editorSchema'
@@ -31,8 +32,11 @@ export interface Draft {
 
 const storedSchema = z.object({ savedAt: z.number(), values: draftValuesSchema })
 
+/** A draft as the device holds it: an old one has no yield. */
+type StoredDraft = z.infer<typeof storedSchema>
+
 /** The draft kept under `key`, or nothing when there is none or what is there is not a draft. */
-export function loadDraft(key: string): Draft | undefined {
+export function loadDraft(key: string): StoredDraft | undefined {
   try {
     const stored = window.localStorage.getItem(key)
     if (stored === null) return undefined
@@ -107,7 +111,15 @@ export interface Beginning {
  * draft that holds what the recipe holds already is not a draft.
  */
 export function readBeginning(key: string, initial: EditorValues): Beginning {
-  const draft = loadDraft(key)
+  const stored = loadDraft(key)
+  // A draft with no yield never knew about it: what the recipe makes is not for it to remove.
+  if (stored && stored.values.recipeYield === undefined) {
+    logger.debug('A draft with no yield takes the recipe’s own')
+  }
+  const draft: Draft | undefined = stored && {
+    savedAt: stored.savedAt,
+    values: { ...stored.values, recipeYield: stored.values.recipeYield ?? initial.recipeYield },
+  }
   if (draft === undefined || sameValues(draft.values, initial)) {
     return { values: initial, offered: undefined, resumed: false }
   }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { paths } from '../../../../app/paths'
 import type { RecipeView } from '../../../../app/recipeView'
+import { useQuantitySetting } from '../../../../app/useQuantitySetting'
 import { Button } from '../../../../components/Button/Button'
 import { PhotoViewer } from '../../../../components/PhotoViewer/PhotoViewer'
 import { DESKTOP_QUERY, TABLET_QUERY } from '../../../../lib/breakpoints'
@@ -12,6 +13,7 @@ import { useMediaQuery } from '../../../../lib/useMediaQuery'
 import { useSwipe } from '../../../../lib/useSwipe'
 import { useWakeLock } from '../../../../lib/useWakeLock'
 import { strings } from '../../strings'
+import { quantityWords } from '../../quantityWords'
 import { useCookingProgress } from '../../useCookingProgress'
 import { useIngredientChecks } from '../../useIngredientChecks'
 import { useStepKeys } from '../../useStepKeys'
@@ -44,6 +46,9 @@ export function Cooking({ recipe }: CookingProps) {
   const total = recipe.steps.length
   const progress = useCookingProgress(recipe.id, total)
   const checks = useIngredientChecks(recipe.ingredientGroups)
+  // The setting of the recipe page: it is changed there, and only read here.
+  const { setting, factor } = useQuantitySetting(recipe.id, recipe.baseYield?.count)
+  const amounts = { factor, ...quantityWords(recipe.baseYield, setting) }
   const hint = useSwipeHint()
   const tabletOrMore = useMediaQuery(TABLET_QUERY)
   const desktop = useMediaQuery(DESKTOP_QUERY)
@@ -195,6 +200,7 @@ export function Cooking({ recipe }: CookingProps) {
         <IngredientsPanel
           groups={recipe.ingredientGroups}
           checks={checks}
+          amounts={amounts}
           onClose={() => {
             setIngredientsOpen(false)
           }}
@@ -205,6 +211,7 @@ export function Cooking({ recipe }: CookingProps) {
           open={ingredientsOpen}
           groups={recipe.ingredientGroups}
           checks={checks}
+          amounts={amounts}
           onClose={() => {
             setIngredientsOpen(false)
           }}

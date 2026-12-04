@@ -38,6 +38,12 @@ export interface StepValue {
   photos: PhotoValue[]
 }
 
+/** What the recipe makes, as typed: with no number, the author did not say. */
+export interface YieldValue {
+  quantity: string
+  label: string
+}
+
 /** Everything the form edits: the whole recipe, in the shape the form needs it in. */
 export interface EditorValues {
   title: string
@@ -50,6 +56,8 @@ export interface EditorValues {
   steps: StepValue[]
   /** The cook's tip: HTML, `''` for none. */
   advice: string
+  /** Last on purpose: a draft written before it existed gets it at its end (see `editorDraft`). */
+  recipeYield: YieldValue
 }
 
 export function emptyLine(): LineValue {
@@ -75,6 +83,7 @@ export function emptyValues(): EditorValues {
     groups: [],
     steps: [],
     advice: '',
+    recipeYield: { quantity: '', label: '' },
   }
 }
 
@@ -138,6 +147,10 @@ export function valuesFromRecipe(
       photos: photosOf(step.pictures),
     })),
     advice: recipe.recommendations ?? '',
+    recipeYield: {
+      quantity: recipe.recipeYield ? String(recipe.recipeYield.quantity) : '',
+      label: recipe.recipeYield?.label ?? '',
+    },
   }
 }
 

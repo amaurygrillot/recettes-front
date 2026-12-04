@@ -160,6 +160,7 @@ describe('RecipeEditorScreen: the draft', () => {
           { html: '<p>Fais cuire.</p>', photos: [] },
         ],
         advice: '<p>Prépare la pâte la veille.</p>',
+        recipeYield: { quantity: '', label: '' },
       })
       renderEditor('/recettes/r-1/modifier')
       await findForm()

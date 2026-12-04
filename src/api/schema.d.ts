@@ -145,7 +145,7 @@ export interface paths {
         get: operations["getRecipe"];
         /**
          * Update a recipe
-         * @description A **partial** update: an absent field is left alone, and a present collection replaces the whole collection. `categoryIds`, `ingredientGroups` and `steps` may not be supplied empty (400); `tagIds` and `coverPictures` may. To remove the introduction, send `{"introduction": {"text": ""}}`.
+         * @description A **partial** update: an absent field is left alone, and a present collection replaces the whole collection. `categoryIds`, `ingredientGroups` and `steps` may not be supplied empty (400); `tagIds` and `coverPictures` may. To remove the introduction, send `{"introduction": {"text": ""}}`; to remove the yield, send `{"recipeYield": {}}`.
          *
          *     Only the author or an admin may edit: that depends on a database row, so it is decided by the service rather than by a URL rule, and any authenticated caller gets as far as that check.
          */
@@ -742,10 +742,21 @@ export interface components {
             instruction: string;
             pictures?: components["schemas"]["RecipePictureRequest"][];
         };
+        /** @description How much the recipe makes: a number and a word, such as 12 `biscuits`. The whole object is replaced. Without `quantity` and `label` (`{}`) it means no yield: nothing is stored on a create, and the stored one is removed on an update. A `label` without a `quantity` is a 400, and so is any other key. */
+        RecipeYieldRequest: {
+            /**
+             * Format: int32
+             * @description A JSON integer: `12.5`, `12.0` and `"12"` are a 400.
+             */
+            quantity?: number;
+            /** @description Free text, trimmed before it is measured and stored. The length counts UTF-16 units, so most emoji count for two or more. Absent or blank beside a `quantity`, it is stored as `personnes`. */
+            label?: string;
+        };
         CreateRecipeRequest: {
             title: string;
             introduction?: components["schemas"]["RecipeIntroductionRequest"];
             recommendations?: string;
+            recipeYield?: components["schemas"]["RecipeYieldRequest"];
             /** @description At least one. */
             categoryIds: string[];
             tagIds?: string[];
@@ -760,6 +771,7 @@ export interface components {
             title?: string;
             introduction?: components["schemas"]["RecipeIntroductionRequest"];
             recommendations?: string;
+            recipeYield?: components["schemas"]["RecipeYieldRequest"];
             categoryIds?: string[];
             tagIds?: string[];
             coverPictures?: components["schemas"]["RecipePictureRequest"][];
@@ -773,6 +785,12 @@ export interface components {
         RecipeIntroductionResponse: {
             id?: string;
             text?: string;
+        };
+        RecipeYieldResponse: {
+            /** Format: int32 */
+            quantity: number;
+            /** @description Never blank. */
+            label: string;
         };
         RecipePictureResponse: {
             mediaId?: string;
@@ -797,6 +815,8 @@ export interface components {
             title?: string;
             introduction?: components["schemas"]["RecipeIntroductionResponse"];
             recommendations?: string | null;
+            /** @description How much the recipe makes; `null` when its author did not say. */
+            recipeYield: components["schemas"]["RecipeYieldResponse"] | null;
             author?: components["schemas"]["RecipeAuthorResponse"];
             categories?: components["schemas"]["CategoryResponse"][];
             tags?: components["schemas"]["TagResponse"][];

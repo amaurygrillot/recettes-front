@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { logger } from '../../lib/logger'
 import { validValues } from './editorFixtures'
 import {
   clearDraft,
@@ -6,6 +7,7 @@ import {
   loadDraft,
   forgetInterrupted,
   markInterrupted,
+  readBeginning,
   saveDraft,
   wasInterrupted,
 } from './editorDraft'
@@ -61,6 +63,44 @@ describe('the draft of a recipe', () => {
     window.localStorage.setItem('k', stored)
 
     expect(loadDraft('k')).toBeUndefined()
+  })
+
+  describe('written before a recipe could say what it makes', () => {
+    const stored = { ...validValues(), recipeYield: { quantity: '6', label: 'parts' } }
+    const keepWithoutYield = (title: string) => {
+      const values = { ...stored, title }
+      window.localStorage.setItem(
+        'k',
+        JSON.stringify({ savedAt: 1, values }, (key, value: unknown) =>
+          key === 'recipeYield' ? undefined : value,
+        ),
+      )
+    }
+
+    it('is still a draft, and keeps what the recipe makes now', () => {
+      keepWithoutYield('Un autre titre')
+
+      const { offered } = readBeginning('k', stored)
+
+      expect(offered?.values.title).toBe('Un autre titre')
+      // Saved as it is, it must not remove a yield it never knew about.
+      expect(offered?.values.recipeYield).toEqual({ quantity: '6', label: 'parts' })
+    })
+
+    it('says in the log that the draft took the recipe’s yield', () => {
+      const debug = vi.spyOn(logger, 'debug')
+      keepWithoutYield('Un autre titre')
+
+      readBeginning('k', stored)
+
+      expect(debug).toHaveBeenCalledWith(expect.stringContaining('no yield'))
+    })
+
+    it('is not offered when it holds what the recipe holds already', () => {
+      keepWithoutYield(stored.title)
+
+      expect(readBeginning('k', stored).offered).toBeUndefined()
+    })
   })
 
   it('forgets a draft', () => {

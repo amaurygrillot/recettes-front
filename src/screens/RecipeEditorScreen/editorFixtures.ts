@@ -32,5 +32,6 @@ export function validValues(): EditorValues {
       { html: '<p>Fais cuire.</p>', photos: [] },
     ],
     advice: '<p>Prépare la pâte la veille.</p>',
+    recipeYield: { quantity: '', label: '' },
   }
 }

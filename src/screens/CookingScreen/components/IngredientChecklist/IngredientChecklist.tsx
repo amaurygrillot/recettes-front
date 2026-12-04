@@ -1,10 +1,13 @@
 import { Icon } from '../../../../components/Icon/Icon'
+import { IngredientText } from '../../../../components/IngredientText/IngredientText'
 import { classNames } from '../../../../lib/classNames'
 import type { IngredientGroupView } from '../../../../app/recipeView'
 import type { IngredientChecks } from '../../useIngredientChecks'
 
 export interface IngredientChecklistProps {
   groups: readonly IngredientGroupView[]
+  /** What the amounts are multiplied by, as chosen on the recipe page. */
+  factor: number
   checks: IngredientChecks
 }
 
@@ -13,7 +16,7 @@ export interface IngredientChecklistProps {
  * high, a 36 px box): a line that is ready is faded and struck through, which stays readable (6.9:1)
  * and is a second sign beside the yellow box.
  */
-export function IngredientChecklist({ groups, checks }: IngredientChecklistProps) {
+export function IngredientChecklist({ groups, factor, checks }: IngredientChecklistProps) {
   return (
     <div className="flex flex-col">
       {groups.map((group, groupIndex) => (
@@ -52,12 +55,7 @@ export function IngredientChecklist({ groups, checks }: IngredientChecklistProps
                     ready ? 'text-ink-700 line-through decoration-2' : 'text-ink-900',
                   )}
                 >
-                  {line.quantity !== undefined && <b>{line.quantity} </b>}
-                  {line.unit}
-                  {line.name}
-                  {line.note !== undefined && (
-                    <span className="text-body text-ink-800"> {line.note}</span>
-                  )}
+                  <IngredientText line={line} factor={factor} place="checklist" />
                 </span>
               </label>
             )

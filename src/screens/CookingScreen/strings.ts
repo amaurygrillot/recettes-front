@@ -25,6 +25,16 @@ export const strings = {
     close: 'Fermer',
   },
 
+  // What the list says of its amounts, once the recipe page adapted them or knows what they make.
+  quantities: {
+    forWhom: (amount: string) => `Pour ${amount}`,
+    listSubtitle: (forWhom: string, ready: string) => `${forWhom} · ${ready}`,
+    byYield: (amount: string, times: string, base: number) =>
+      `Quantités pour ${amount} (${times}). Les consignes, elles, sont celles de la recette pour ${base}.`,
+    byRatio: (times: string) =>
+      `Quantités ${times}. Les consignes, elles, sont celles de la recette.`,
+  },
+
   quitDialog: {
     title: 'Quitter le pas à pas ?',
     text: 'Tu pourras reprendre là où tu t’es arrêté.',

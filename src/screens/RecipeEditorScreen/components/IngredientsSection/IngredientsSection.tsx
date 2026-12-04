@@ -11,6 +11,7 @@ import { useFollowedMove } from '../../useFollowedMove'
 import { useReorder } from '../../useReorder'
 import { EditorSection } from '../EditorSection/EditorSection'
 import { IngredientGroup } from '../IngredientGroup/IngredientGroup'
+import { YieldField } from '../YieldField/YieldField'
 
 const { ingredients } = strings
 
@@ -50,6 +51,7 @@ export function IngredientsSection() {
       title={strings.sections.ingredients}
       invalid={empty && error !== undefined}
     >
+      <YieldField />
       <div ref={ref} className="flex flex-col gap-5.5">
         {empty ? (
           <div className="flex flex-col items-center gap-3 rounded-l border-2 border-dashed border-ink-500 bg-paper-50 px-4 py-4.5 text-center">

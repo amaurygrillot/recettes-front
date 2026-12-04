@@ -242,6 +242,7 @@ describe('RecipeEditorScreen: sending', () => {
         coverPictures: [],
         ingredientGroups: [{ ingredients: [{ ingredientId: 'i-farine' }] }],
         steps: [{ instruction: '<p>Mélange tout.</p>' }],
+        recipeYield: {},
       },
     ])
     expect(screen.getByRole('status')).toHaveTextContent('Recette enregistrée.')

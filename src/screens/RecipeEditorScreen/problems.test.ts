@@ -12,6 +12,52 @@ function messagesAt(values: ReturnType<typeof validValues>, first: string): stri
     .map((issue) => issue.message)
 }
 
+const making = (quantity: string, label = '') => ({
+  ...validValues(),
+  recipeYield: { quantity, label },
+})
+
+describe('what the recipe makes', () => {
+  it.each(['', '  ', '1', ' 4 ', '999'])('accepts « %s » as a number', (quantity) => {
+    expect(editorSchema.safeParse(making(quantity)).success).toBe(true)
+  })
+
+  it.each(['0', '1000', '12,5', '12.5', '-2', 'quatre'])('refuses « %s »', (quantity) => {
+    expect(messagesAt(making(quantity), 'recipeYield')).toEqual([
+      'Un nombre de 1 à 999, ou laisse vide.',
+    ])
+  })
+
+  it('takes a word of 30 characters at most, spaces around apart', () => {
+    expect(editorSchema.safeParse(making('4', `  ${'a'.repeat(30)}  `)).success).toBe(true)
+    expect(messagesAt(making('4', 'a'.repeat(31)), 'recipeYield')).toEqual([
+      'Trop long : 30 caractères au plus.',
+    ])
+  })
+
+  it('is one thing to correct, counted with the ingredients, with a way of its own', () => {
+    const values = making('0', 'a'.repeat(31))
+
+    expect(problemsOf(values)).toEqual([
+      expect.objectContaining({
+        anchor: 'yield',
+        label: 'ce que donne la recette',
+        link: 'Aller à ce que donne la recette',
+      }),
+    ])
+    expect(summaryText(problemsOf(values))).toBe(
+      'Il reste 1 chose à corriger : ce que donne la recette.',
+    )
+    expect(problemCounts(values)).toEqual({ ingredients: 1 })
+  })
+
+  it('is named before a missing ingredient, since it is higher on the page', () => {
+    const values = { ...making('0'), groups: [] }
+
+    expect(problemsOf(values).map(({ anchor }) => anchor)).toEqual(['yield', 'ingredients'])
+  })
+})
+
 describe('the rules of a recipe', () => {
   it('accepts a complete recipe', () => {
     expect(editorSchema.safeParse(validValues()).success).toBe(true)

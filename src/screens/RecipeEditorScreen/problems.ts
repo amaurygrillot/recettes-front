@@ -3,7 +3,7 @@ import { editorSchema } from './editorSchema'
 import { strings } from './strings'
 
 /** Where a problem is found: the part of the page to go to when its link in the summary is pressed. */
-export type ProblemAnchor = 'title' | 'categories' | 'ingredients' | 'steps' | 'fields'
+export type ProblemAnchor = 'title' | 'categories' | 'yield' | 'ingredients' | 'steps' | 'fields'
 
 /** `missing`: something required is absent. `fix`: something is there but cannot be accepted. */
 export interface Problem {
@@ -41,6 +41,13 @@ const INGREDIENT_TO_FIX: Problem = {
   kind: 'fix',
   label: summary.ingredientToFix,
 }
+// With the ingredients, but with a way of its own: it is above them, and optional.
+const YIELD_TO_FIX: Problem = {
+  anchor: 'yield',
+  kind: 'fix',
+  label: summary.yieldToFix,
+  link: summary.goTo.yield,
+}
 const MISSING_STEP: Problem = {
   anchor: 'steps',
   kind: 'missing',
@@ -61,6 +68,7 @@ function problemAt(path: readonly PropertyKey[], message: string): Problem {
   if (section === 'title')
     return message === strings.errors.titleRequired ? MISSING_TITLE : LONG_TITLE
   if (section === 'categories') return MISSING_CATEGORY
+  if (section === 'recipeYield') return YIELD_TO_FIX
   if (section === 'groups') {
     // No group at all, or a group without a line: an ingredient is missing.
     if (path.length <= 1 || (part === 'lines' && path.length === 3)) return MISSING_INGREDIENT
@@ -82,6 +90,7 @@ function sectionOf(path: readonly PropertyKey[]): SectionId {
     case 'photos':
       return 'photos'
     case 'groups':
+    case 'recipeYield':
       return 'ingredients'
     case 'steps':
       return 'steps'
@@ -96,6 +105,7 @@ const PAGE_ORDER: readonly ProblemAnchor[] = [
   'title',
   'categories',
   'fields',
+  'yield',
   'ingredients',
   'steps',
 ]

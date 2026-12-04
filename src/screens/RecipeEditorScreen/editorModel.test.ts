@@ -51,6 +51,7 @@ describe('emptyValues', () => {
       groups: [],
       steps: [],
       advice: '',
+      recipeYield: { quantity: '', label: '' },
     })
   })
 })
@@ -61,6 +62,7 @@ describe('valuesFromRecipe', () => {
     title: 'Tarte fine',
     introduction: { id: 'i', text: '<p>Intro</p>' },
     recommendations: '<p>Conseil</p>',
+    recipeYield: null,
     categories: [{ id: 'tartes', name: 'Tartes', parentCategoryId: 'desserts' }],
     tags: [{ id: 't-1', name: 'Fruits' }],
     coverPictures: [
@@ -87,6 +89,13 @@ describe('valuesFromRecipe', () => {
       { instruction: '<p>Deux</p>' },
     ],
   }
+
+  it('takes what the recipe makes into its two fields', () => {
+    const made = { ...recipe, recipeYield: { quantity: 12, label: 'biscuits' } }
+
+    expect(valuesFromRecipe(made, label).recipeYield).toEqual({ quantity: '12', label: 'biscuits' })
+    expect(valuesFromRecipe(recipe, label).recipeYield).toEqual({ quantity: '', label: '' })
+  })
 
   it('takes the whole recipe into the form, in the form’s own shape', () => {
     expect(valuesFromRecipe(recipe, label)).toEqual({
@@ -121,16 +130,18 @@ describe('valuesFromRecipe', () => {
         { html: '<p>Deux</p>', photos: [] },
       ],
       advice: '<p>Conseil</p>',
+      recipeYield: { quantity: '', label: '' },
     })
   })
 
   it('gives an empty form for a recipe with nothing in it, without failing', () => {
-    expect(valuesFromRecipe({}, label)).toEqual(emptyValues())
+    expect(valuesFromRecipe({ recipeYield: null }, label)).toEqual(emptyValues())
   })
 
   it('leaves out what has no id: it could not be sent back', () => {
     const values = valuesFromRecipe(
       {
+        recipeYield: null,
         categories: [{ name: 'Sans id' }],
         coverPictures: [{ altText: 'sans media' }],
         ingredientGroups: [{ ingredients: [{ quantity: 2 }] }],
