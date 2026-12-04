@@ -9,21 +9,30 @@ import { PasswordField } from '../../components/PasswordField/PasswordField'
 import { SubmitButton } from '../../components/SubmitButton/SubmitButton'
 import { TextField } from '../../components/TextField/TextField'
 import { strings } from './strings'
+import { LoginHeader } from './components/LoginHeader/LoginHeader'
 import { useLoginForm } from './useLoginForm'
 
 const { auth } = appStrings
 
 /**
- * Logs in, then returns to the page that asked for it. A task of its own: the happy mascot on a butter
- * band (beside the form on a desktop), no tabs, and one message on top when the login is refused.
+ * Logs in, then returns to the page that asked for it. A task of its own: Mijotine welcomes (beside the form on a
+ * desktop), no tabs, and one message on top when the login is refused.
  */
 export function LoginScreen() {
   const { register, errors, isPending, failureText, rejected, submit } = useLoginForm()
   const [search] = useSearchParams()
 
   return (
-    <AuthFrame layout="login" emblem="mascot" onSubmit={(event) => void submit(event)}>
-      <h1 className="font-title text-page-title-lg desktop:text-auth-title-lg">{strings.title}</h1>
+    <AuthFrame
+      layout="login"
+      emblem="mascot"
+      header={<LoginHeader />}
+      onSubmit={(event) => void submit(event)}
+    >
+      {/* On a phone the welcome sentence is the title the eye reads; the card of a larger screen has its own. */}
+      <h1 className="sr-only font-title text-page-title-lg tablet:not-sr-only desktop:text-auth-title-lg">
+        {strings.title}
+      </h1>
       <LoginIntentNote returnPath={returnPathFrom(search)} />
       {failureText && <ErrorBanner message={failureText} />}
       <TextField
