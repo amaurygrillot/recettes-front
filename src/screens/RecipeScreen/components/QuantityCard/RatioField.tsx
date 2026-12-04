@@ -3,6 +3,7 @@ import { Icon } from '../../../../components/Icon/Icon'
 import { FIELD_BORDERS } from '../../../../components/TextField/fieldStatus'
 import { classNames } from '../../../../lib/classNames'
 import { formatDecimal } from '../../../../lib/formatDecimal'
+import { formatTimes } from '../../../../lib/formatYield'
 import {
   MAX_FACTOR,
   MIN_FACTOR,
@@ -58,7 +59,7 @@ export function RatioField({ factor, onChange }: RatioFieldProps) {
         </div>
         <FieldRefusal
           id={refusalId}
-          message={refused ? strings.ratio.refused(written) : undefined}
+          message={refused ? strings.ratio.refused(formatTimes(factor)) : undefined}
         />
       </div>
       <div

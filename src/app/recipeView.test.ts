@@ -7,6 +7,7 @@ const FULL = {
   title: 'Tarte fine aux pommes',
   introduction: { id: 'i', text: '<p>La tarte de tous les dimanches.</p>' },
   recommendations: '<p>Prépare la pâte la veille.</p>',
+  recipeYield: null,
   author: { id: 'u-1', username: 'Hugo' },
   categories: [{ id: 'c', name: 'Dessert', categoryType: 'MAIN' as const }],
   tags: [
@@ -81,7 +82,7 @@ describe('toRecipeView', () => {
     const [group] = toRecipeView(FULL)?.ingredientGroups ?? []
 
     expect(group?.title).toBe('Pour la pâte')
-    expect(group?.lines).toEqual([
+    expect(group?.lines).toMatchObject([
       { quantity: '250', unit: 'g de ', name: 'farine', note: undefined },
       { quantity: '1', unit: undefined, name: 'œuf', note: undefined },
       { quantity: undefined, unit: undefined, name: 'sel', note: 'selon le goût' },
@@ -135,7 +136,8 @@ describe('toRecipeView', () => {
   it('shows no « modifiée le » when the recipe was changed the day it was added, or never', () => {
     expect(toRecipeView({ ...FULL, updatedAt: '2026-10-12T18:00:00Z' })?.modifiedOn).toBeUndefined()
     expect(
-      toRecipeView({ id: 'r-1', title: 'Tarte', createdAt: FULL.createdAt })?.modifiedOn,
+      toRecipeView({ id: 'r-1', title: 'Tarte', createdAt: FULL.createdAt, recipeYield: null })
+        ?.modifiedOn,
     ).toBeUndefined()
   })
 
@@ -183,6 +185,26 @@ describe('toRecipeView', () => {
     expect(view?.ingredientGroups[0]?.lines[0]?.unit).toBe('pincée de ')
   })
 
+  it('says what the recipe makes, when its author said it', () => {
+    const made = toRecipeView({ ...FULL, recipeYield: { quantity: 12, label: 'biscuits' } })
+
+    expect(made?.baseYield).toEqual({ count: 12, word: 'biscuits' })
+    expect(toRecipeView(FULL)?.baseYield).toBeUndefined()
+  })
+
+  it.each([
+    ['an abbreviation', { name: 'gramme', abbreviation: 'g' }, true],
+    ['a word written in full', { name: 'pincée', abbreviation: 'pincée' }, false],
+    ['a unit with no abbreviation', { name: 'gousse' }, false],
+  ])('tells %s from the other units', (_what, unit, abbreviated) => {
+    const made = toRecipeView({
+      ...FULL,
+      ingredientGroups: [{ ingredients: [{ ingredient: { name: 'ail' }, quantity: 2, unit }] }],
+    })
+
+    expect(made?.ingredientGroups[0]?.lines[0]?.stored?.abbreviated).toBe(abbreviated)
+  })
+
   it('leaves a hidden unit out of the line', () => {
     const view = toRecipeView({
       ...FULL,
@@ -211,11 +233,11 @@ describe('toRecipeView', () => {
     ['a title', { id: 'r-1' }],
     ['a title that is empty', { id: 'r-1', title: '' }],
   ])('gives no page for a recipe without %s', (_what, recipe) => {
-    expect(toRecipeView(recipe)).toBeUndefined()
+    expect(toRecipeView({ recipeYield: null, ...recipe })).toBeUndefined()
   })
 
   it('copes with a recipe that has nothing but an id and a title', () => {
-    expect(toRecipeView({ id: 'r-1', title: 'Tarte' })).toMatchObject({
+    expect(toRecipeView({ id: 'r-1', title: 'Tarte', recipeYield: null })).toMatchObject({
       categories: [],
       tags: [],
       photos: [],

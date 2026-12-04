@@ -96,6 +96,94 @@ describe('CookingScreen', () => {
     Reflect.deleteProperty(navigator, 'wakeLock')
   })
 
+  describe('the quantities adapted on the recipe page', () => {
+    const forFour = () => recipe({ recipeYield: { quantity: 4, label: 'personnes' } })
+    const keep = (setting: string) => {
+      window.localStorage.setItem('recettes.quantities.42', setting)
+    }
+    const read = (element: Element) => element.textContent.replace(/\s+/g, ' ').trim()
+
+    async function openList(body: object) {
+      const user = userEvent.setup()
+      renderCooking(body)
+      await user.click(await screen.findByRole('button', { name: 'Ingrédients' }))
+      return within(await screen.findByRole('dialog', { name: 'Ingrédients' }))
+    }
+
+    it('follows the same setting in the sheet, and says for how many', async () => {
+      keep('{"kind":"count","count":6}')
+
+      const sheet = await openList(forFour())
+
+      expect(sheet.getByText('Pour 6 personnes · 0 sur 6 prêts')).toBeVisible()
+      expect(
+        sheet.getByText(
+          'Quantités pour 6 personnes (× 1,5). Les consignes, elles, sont celles de la recette pour 4.',
+        ),
+      ).toBeVisible()
+      const flour = sheet.getByRole('checkbox', { name: /farine/ })
+      expect(read(flour.closest('label') ?? flour)).toBe('375 g de farine')
+    })
+
+    it('says for how many the recipe is when nothing is adapted, with no note', async () => {
+      const sheet = await openList(forFour())
+
+      expect(sheet.getByText('Pour 4 personnes · 0 sur 6 prêts')).toBeVisible()
+      expect(sheet.queryByText(/Les consignes/)).not.toBeInTheDocument()
+    })
+
+    it('speaks of the ratio for a recipe with no yield', async () => {
+      keep('{"kind":"ratio","ratio":2}')
+
+      const sheet = await openList(recipe())
+
+      expect(sheet.getByText('× 2 · 0 sur 6 prêts')).toBeVisible()
+      expect(
+        sheet.getByText('Quantités × 2. Les consignes, elles, sont celles de la recette.'),
+      ).toBeVisible()
+      const flour = sheet.getByRole('checkbox', { name: /farine/ })
+      expect(read(flour.closest('label') ?? flour)).toBe('500 g de farine')
+    })
+
+    it('follows it in the panel of a tablet too', async () => {
+      installMatchMedia(768)
+      keep('{"kind":"count","count":6}')
+      const user = userEvent.setup()
+      renderCooking(forFour())
+
+      await user.click(await screen.findByRole('button', { name: /^Ingrédients/ }))
+
+      const panel = within(screen.getByRole('complementary', { name: 'Ingrédients' }))
+      expect(panel.getByText('Pour 6 personnes · 0 sur 6 prêts')).toBeVisible()
+      expect(panel.getByText(/Les consignes, elles/)).toBeVisible()
+      const flour = panel.getByRole('checkbox', { name: /farine/ })
+      expect(read(flour.closest('label') ?? flour)).toBe('375 g de farine')
+    })
+
+    it('lists a line whose unit is null, as the back end sends a bare count', async () => {
+      const sheet = await openList(
+        recipe({
+          ingredientGroups: [
+            { ingredients: [{ ingredient: { id: 'o', name: 'œufs' }, quantity: 3, unit: null }] },
+          ],
+        }),
+      )
+
+      const eggs = sheet.getByRole('checkbox', { name: /œufs/ })
+      expect(read(eggs.closest('label') ?? eggs)).toBe('3 œufs')
+    })
+
+    it('shows the recipe as written when the kept yield no longer applies', async () => {
+      keep('{"kind":"count","count":6}')
+
+      const sheet = await openList(recipe())
+
+      expect(sheet.getByText('0 sur 6 prêts')).toBeVisible()
+      const flour = sheet.getByRole('checkbox', { name: /farine/ })
+      expect(read(flour.closest('label') ?? flour)).toBe('250 g de farine')
+    })
+  })
+
   describe('before the first step', () => {
     it('shows a wait', async () => {
       server.use(

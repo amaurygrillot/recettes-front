@@ -18,7 +18,8 @@ export function FilterChip({ selected, type = 'button', children, ...rest }: Fil
       type={type}
       aria-pressed={selected}
       className={classNames(
-        'inline-flex min-h-13 cursor-pointer items-center gap-2 rounded-pill border-2 border-ink-900 px-5 text-body font-bold text-ink-900',
+        // Centred for where a chip is stretched to its column (the editor's quick choices).
+        'inline-flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-pill border-2 border-ink-900 px-5 text-body font-bold text-ink-900',
         selected ? 'bg-butter-300 pl-3.5 shadow-stamp-sm' : 'bg-paper-50',
         'disabled-look',
       )}

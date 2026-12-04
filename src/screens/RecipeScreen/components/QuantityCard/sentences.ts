@@ -1,4 +1,5 @@
 import { formatDecimal } from '../../../../lib/formatDecimal'
+import { formatTimes, formatYield } from '../../../../lib/formatYield'
 import {
   factorOf,
   yieldCount,
@@ -14,11 +15,11 @@ export function summaryOf(
   setting: QuantitySetting,
   tab: QuantityTab,
 ): string {
-  const factor = formatDecimal(factorOf(setting, recipeYield?.count))
-  if (recipeYield === undefined) return strings.summary.withoutYield(factor)
-  if (tab === 'count') return strings.summary.byYield(recipeYield, factor)
+  const times = formatTimes(factorOf(setting, recipeYield?.count))
+  if (recipeYield === undefined) return strings.summary.withoutYield(times)
+  if (tab === 'count') return strings.summary.byYield(recipeYield, times)
   const { count, exact } = yieldCount(setting, recipeYield.count)
-  return strings.summary.byRatio(factor, count, exact, recipeYield.word)
+  return strings.summary.byRatio(times, formatYield(count, exact, recipeYield.word))
 }
 
 /** What is said to a screen reader as the amounts change, after the way they were chosen. */
@@ -28,7 +29,7 @@ export function announcementOf(
 ): string {
   if (setting.kind === 'original') return strings.announcement.original
   if (setting.kind === 'count' && recipeYield !== undefined) {
-    return strings.announcement.forYield(setting.count, recipeYield.word)
+    return strings.announcement.forYield(formatYield(setting.count, true, recipeYield.word))
   }
   return strings.announcement.byRatio(formatDecimal(factorOf(setting, recipeYield?.count)))
 }

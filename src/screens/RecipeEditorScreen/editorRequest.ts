@@ -1,5 +1,5 @@
 import type { components } from '../../api/schema'
-import type { EditorValues, PhotoValue } from './editorModel'
+import type { EditorValues, PhotoValue, YieldValue } from './editorModel'
 import { readQuantity } from './quantity'
 
 type Schemas = components['schemas']
@@ -38,6 +38,17 @@ function steps(values: EditorValues): Schemas['RecipeStepRequest'][] {
   }))
 }
 
+/**
+ * The yield travels as one object that replaces what is stored: `{}` says there is none. A word
+ * with no number would be refused, and a number with no word is called « personnes » by the back end.
+ */
+function yieldRequest({ quantity, label }: YieldValue): Schemas['RecipeYieldRequest'] {
+  const number = quantity.trim()
+  if (number === '') return {}
+  const word = label.trim()
+  return word === '' ? { quantity: Number(number) } : { quantity: Number(number), label: word }
+}
+
 /** What the back end is sent to create the recipe: the optional texts only when something is written. */
 export function createRequestFrom(values: EditorValues): Schemas['CreateRecipeRequest'] {
   return {
@@ -49,6 +60,7 @@ export function createRequestFrom(values: EditorValues): Schemas['CreateRecipeRe
     coverPictures: values.photos.map(pictureRequest),
     ingredientGroups: ingredientGroups(values),
     steps: steps(values),
+    recipeYield: yieldRequest(values.recipeYield),
   }
 }
 
@@ -67,5 +79,6 @@ export function updateRequestFrom(values: EditorValues): Schemas['UpdateRecipeRe
     coverPictures: values.photos.map(pictureRequest),
     ingredientGroups: ingredientGroups(values),
     steps: steps(values),
+    recipeYield: yieldRequest(values.recipeYield),
   }
 }

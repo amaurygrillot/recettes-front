@@ -1,15 +1,10 @@
 # Adapting ingredient quantities (« adapter les quantités »)
 
-How the front end multiplies the amounts of a recipe, and the decisions behind it (November 2026). Sources: the boards of
-the canvas's « Quantités » page (`Quantites-A-dans-la-page` Q1, `Quantites-partout` Q2, `Quantites-comparer` Q3) and the
-back end's `docs/recipe-quantity-scaling.md`, read on the branch of its pull request 17 (not yet on `master`).
+How the front end multiplies the amounts of a recipe, and the decisions behind it (November and December 2026). Sources:
+the boards of the canvas's « Quantités » page (`Quantites-A-dans-la-page` Q1, `Quantites-partout` Q2, `Quantites-comparer`
+Q3), the contract (`recipeYield`) and the back end's `docs/recipe-quantity-scaling.md`.
 
-## Where it stands
-
-| Lot | What | State |
-|---|---|---|
-| 1 | Factor, rounding, fractions, memory per recipe, the setting card, their tests | Written. **Not wired**: no screen shows it yet |
-| 2 | Recipe page, step-by-step mode, editor | Waits for parts 4 and 5 of the recipe lists on `main`, and for the back end's `recipeYield` on `master` |
+It is on the recipe page, in the step-by-step mode and in the recipe editor.
 
 ## Where the code is
 
@@ -19,10 +14,15 @@ back end's `docs/recipe-quantity-scaling.md`, read on the branch of its pull req
 | `lib/scaleQuantity.ts` | One amount multiplied, rounded and written |
 | `lib/readTypedQuantity.ts` | What is being typed in a bounded number field |
 | `lib/exactProduct.ts` | A product without the machine's last digit, for amounts and yields |
-| `lib/formatDecimal.ts` | The French number (lot 2: `lib/ingredientLine.ts` uses it too, instead of its own formatter) |
+| `lib/formatDecimal.ts`, `lib/formatYield.ts` | The French number, « 6 personnes », « × 1,5 » |
 | `app/quantityMemory.ts` | The setting kept in `localStorage` |
 | `app/useQuantitySetting.ts` | The setting of a recipe, shared by the recipe page and the step-by-step mode |
-| `screens/RecipeScreen/components/QuantityCard/` | The card (presentational: yield, setting and « kept » in, the chosen setting out) |
+| `app/recipeView.ts` | `baseYield` (`count`, `word`) from the contract's `recipeYield` |
+| `components/IngredientText/` | A line, adapted and highlighted or not, for both screens |
+| `components/InfoNote/` (`size="plain"`) | The butter note of adapted amounts, for both screens: the lists' note, not bold |
+| `screens/RecipeScreen/components/QuantityCard/` | The setting card (yield, setting and « kept » in, the chosen setting out) |
+| `screens/CookingScreen/quantityWords.ts` | What the list to tick says about its amounts |
+| `screens/RecipeEditorScreen/components/YieldField/` | « La recette donne combien ? » |
 
 ## The factor
 
@@ -50,7 +50,7 @@ Only when the factor is not 1; at × 1 the stored amount is shown. No unit is co
 - Products are cut to six decimals before rounding, amounts and yields alike: `45 × 0.7` is `31.499999999999996` for the
   machine, and is 32 g.
 
-## Typing
+## Typing in the card
 
 A value is applied as soon as it is a number within the bounds; otherwise the amounts keep the last valid one (typing
 « 25 » applies × 2, then refuses × 25).
@@ -73,10 +73,10 @@ A value is applied as soon as it is a number within the bounds; otherwise the am
   visitors have it too.
 - The recipe as written leaves nothing behind. Anything unreadable counts as nothing kept.
 - A count that no longer applies (out of bounds for a new base, base removed, equal to the new base) is dropped for
-  good. A ratio stays whatever becomes of the base. `useQuantitySetting` is called once the recipe is loaded, or a count would be
-  dropped for lack of a base.
+  good. A ratio stays whatever becomes of the base. `useQuantitySetting` is called once the recipe is loaded, or a count
+  would be dropped for lack of a base. **A back end that does not send `recipeYield` yet therefore drops kept counts.**
 - Blocked storage: the recipe opens at × 1 with nothing said on screen (a `warn` in the log). The setting then lives only
-  as long as the page that made it.
+  as long as the page that made it, so the step-by-step mode shows the recipe as written.
 - « Réglage gardé de ta dernière visite. » shows **as long as the recipe stays adapted**: taking it away at the first
   touch moved « + » and « Revenir » under the finger, where a second tap could reset the recipe. It does not show on
   coming back, within the same page load, to a recipe set there (from the step-by-step mode).
@@ -87,6 +87,44 @@ The request left the choice between Q3's proposal (the front end adds the « s �
 no answer, **names are shown as their author typed them**: « 1 œuf » doubled reads « 2 œuf ». The Q1 frames draw the
 other choice (« 2 œufs », « 2 pincées de sel »). The same holds for the yield's word: « soit 1 personnes » can appear
 (a recipe for 4 at × ¼). Changing this is front end only.
+
+## A line with no unit
+
+The back end writes `"unit": null` for a bare count (« 3 œufs », « Sel »), but the contract does not mark `unit` as
+nullable, so the types do not warn: `app/recipeView.ts` accepts it, and a test sends it. The contract should say so.
+
+## The recipe page
+
+- The card sits between « Les ingrédients » and the first line, in the same column as the list (sticky on a desktop). A
+  recipe with no ingredient to show has none.
+- An adapted amount is highlighted (`<mark>`, `butter-200`): the number, and its unit when that is an abbreviation
+  (« 375 g »), not a unit written in full (« 2 pincée »), as drawn. « Abbreviation » means one that differs from the
+  unit's name (`pincée` is its own).
+
+## The step-by-step mode
+
+The sheet (phone) and the panel (from a tablet) show the same amounts and are not where they are changed.
+
+- Beside « 3 sur 10 prêts »: « Pour 6 personnes » for a recipe that says what it makes, adapted or not (Q3: the sheet
+  says for how many the quantities are). A recipe with no yield says « × 2 » once adapted, nothing otherwise.
+- The note above the list, only when adapted: « Quantités pour 6 personnes (× 1,5). Les consignes, elles, sont celles de
+  la recette pour 4. », or without a yield « Quantités × 2. Les consignes, elles, sont celles de la recette. » (not drawn).
+
+## The editor
+
+- « La recette donne combien ? » (facultatif) at the head of the ingredients: a number and a word, with the choices
+  « personnes » and « parts ». It is the form's `recipeYield`, both fields as typed. As drawn, the question is the
+  visible label of the two fields together; each has only its accessible name and a placeholder (« 4 », « personnes »),
+  an exception to « a visible label on every input ».
+- A number from 1 to 999 or nothing (« Un nombre de 1 à 999, ou laisse vide. »); a word of 30 characters at most once
+  trimmed (« Trop long : 30 caractères au plus. », not drawn); both refusals are said when both are wrong. In the
+  summary it is « ce que donne la recette », with its own link (« Aller à ce que donne la recette », not drawn); the
+  ingredients' link passes over this optional field (`data-optional`).
+- **Sent whole, on a create and on an update**: `{ quantity, label }`, `{ quantity }` with no word (stored as
+  « personnes »), and `{}` with no number, a word alone included (the back end would refuse it), which removes a stored
+  yield.
+- **Drafts**: the field is in the draft. A draft written before it existed has no `recipeYield`: it is still offered, and
+  takes what the recipe makes now, so that saving it does not remove a yield it never knew about.
 
 ## The card: what differs from the boards
 
@@ -105,25 +143,18 @@ other choice (« 2 œufs », « 2 pincées de sel »). The same holds for the yi
   announced as it appears, and the visible warning is not a second announcement. The card takes the focus after
   « Revenir », whose button disappears.
 
-## The visual review (30 November 2026)
+## Visual checks
 
-No screen shows the card yet, so it was looked at on a temporary page (not committed) that put it in the recipe page's
-columns, in headless Chrome at 320, 390, 768, 1024 and 1280 px, beside the Q1 and Q2 frames, with real taps and typing.
-It found two things, now fixed: the ratio field's own default width made the page 340 px wide on a 320 px screen (hence
-its `w-0`: keep it), and the summary and « Revenir » broke onto two lines where the boards draw one. **Still to check**:
-the card inside the real page (lot 2), and a real iPhone and Android phone (keyboard, selection on focus).
-
-## Lot 2: what is left
-
-- **Recipe page**: map `recipeYield` (`quantity`, `label`) to `BaseYield` (`count`, `word`) in `app/recipeView.ts`; put the
-  card between « Les ingrédients » and the first line, `key`ed by the recipe id; scale the lines and highlight the adapted
-  quantities (`butter-200`; the boards highlight the number and an abbreviated unit, not a unit written in full).
-- **Step-by-step mode**: the sheet and the panel follow the same hook, say « Pour 6 personnes · 0 sur 10 prêts » and
-  « Quantités pour 6 personnes (× 1,5). Les consignes, elles, sont celles de la recette pour 4. » (the card's warning box
-  becomes a shared component then).
-- **Editor** (Q2): « La recette donne combien ? » (facultatif) at the head of the ingredients: a number from 1 to 999 and
-  a word of 30 characters at most, with the choices « personnes » and « parts ». The object sent replaces everything; an
-  empty number sends `{}` (a word alone is a `400`). The local draft keeps the field. Refusal: « Un nombre de 1 à 999,
-  ou laisse vide. »
-- Tests with MSW for the statuses of the calls it touches; `CLAUDE.md` (the line saying there are no servings, and the
-  « Status »), `design-boards.md`.
+- **30 November 2026, the card alone**, on a temporary page (not committed) in headless Chrome at 320 to 1280 px beside
+  Q1 and Q2. Found and fixed: the ratio field's own default width made a 320 px page 340 px wide (hence its `w-0`: keep
+  it, and the editor's word field has it for the same reason), and the summary and « Revenir » broke onto two lines.
+- **4 December 2026, in the application**, at 320, 390, 768 and 1280 px. With simulated data: the page, the sheet and
+  the panel of the step-by-step mode, the editor's field and its refusal. With the real back end: all 53 recipes adapted
+  at × ½ and × 3, and two given a yield (« 4 personnes », « 10 crêpes ») followed from the card to the step-by-step list,
+  back, reloaded and reset. Nothing found in this feature. The editor's save was exercised by hand.
+- **Seen, not part of this feature**: a long web address in a recipe's introduction widens its page past the screen, and
+  the title of the step-by-step mode is crushed at 768 px beside the open panel.
+- **Open**: a note that quotes an amount (« soit 4 à 6 c. à s. ») is not adapted, and the warning does not speak of
+  notes.
+- **Still to check**: the editor on a phone with real data, and an iPhone and an Android phone (keyboard, selection on
+  focus).

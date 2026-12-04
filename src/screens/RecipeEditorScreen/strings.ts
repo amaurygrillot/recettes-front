@@ -76,6 +76,18 @@ export const strings = {
     stepPhotos: 'Photos de l’étape',
   },
 
+  // At the head of the ingredients: how much the recipe makes.
+  recipeYield: {
+    legend: 'La recette donne combien ?',
+    number: 'Nombre',
+    numberExample: '4',
+    word: 'De quoi',
+    wordExample: 'personnes',
+    choices: 'Choix rapides',
+    words: ['personnes', 'parts'],
+    hint: 'Les quantités ci-dessous sont pour ce nombre. Sans lui, la fiche ne propose qu’un ratio.',
+  },
+
   // The ingredient groups and their lines.
   ingredients: {
     empty: 'Aucun ingrédient pour l’instant',
@@ -201,6 +213,8 @@ export const strings = {
     noteTooLong: 'La note est trop longue : 200 caractères au plus.',
     stepEmpty: 'Écris au moins une phrase pour cette étape.',
     stepsRequired: 'Ajoute au moins une étape.',
+    yieldQuantity: 'Un nombre de 1 à 999, ou laisse vide.',
+    yieldLabelTooLong: 'Trop long : 30 caractères au plus.',
   },
 
   // The summary under the bar after « Enregistrer »: what is missing, with a link to each.
@@ -216,11 +230,13 @@ export const strings = {
     longTitle: 'un titre plus court',
     ingredientToFix: 'un ingrédient à compléter',
     stepToWrite: 'une étape à écrire',
+    yieldToFix: 'ce que donne la recette',
     fieldToFix: 'un champ à corriger',
     close: 'Fermer le message',
     goTo: {
       title: 'Aller au titre',
       categories: 'Aller aux catégories',
+      yield: 'Aller à ce que donne la recette',
       ingredients: 'Aller aux ingrédients',
       steps: 'Aller aux étapes',
       fields: 'Aller aux champs à corriger',

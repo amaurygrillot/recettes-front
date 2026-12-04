@@ -117,13 +117,15 @@ Public: the content is the same for a visitor, a member and the author; only the
 - **Data**: `GET /recipes/{id}` (`useRecipe`), turned into what the page shows by `recipeView.ts`: it drops what cannot be shown (a
   response with no id or title, an ingredient line with no name, an ingredient group with no line) and what says nothing (an introduction
   or tip that is only `<p></p>` or `&nbsp;`; a step with neither words nor a picture). A step that is only pictures stays. Nothing the
-  API lacks is drawn: no time, servings, difficulty, rating, favorite or sharing; the byline is « Par … · ajoutée le … », with
+  API lacks is drawn: no time, difficulty, rating, favorite or sharing (a yield exists since the quantities, below); the byline is « Par … · ajoutée le … », with
   « modifiée le … » only when it is another day.
 - **Layout**: a phone has the 4:3 gallery over the whole width (the way back as a cream disc top-left, the author's « ⋯ » menu top-right,
   arrows, the « 1 / 4 » counter bottom-right, dots and thumbnails under it), then the title block, the ingredients, « Cuisiner pas à pas »,
   the preparation and the cook's tip. A tablet is the same in a 640 px column. A desktop is a 12-column grid: gallery (7) beside the title
   block (5, with « Modifier » and « Supprimer » for who may), then the ingredients (5, sticky at 24 px, with the cooking button) beside the
   steps (7, 653 px of text at most). `PhotoSlider` is the shared gallery: one photo shows no controls, none shows the « no photo yet » mascot (R4).
+- **Adapting the quantities** (the « Quantités » boards, Q1 and Q2): the setting card between « Les ingrédients » and the
+  first line, adapted amounts highlighted. Decisions and differences: [quantity-scaling.md](quantity-scaling.md).
 - **Ingredients**: groups with their title, quantity in bold, `ingredientLine` adds « de » or « d' » between the unit and the name (silent
   or aspirated h: the short list of aspirated words is in `lib/ingredientLine.ts`) and writes quantities with the French comma.
 - **Steps**: numbered consecutively (`StepNumber`, the brick stamp), text in `RichTextView`; one photo shows large, several as a row of
@@ -258,6 +260,8 @@ endpoint it calls, including `POST /media` and `POST /ingredients`).
   empty line and one empty step already there (the boards draw no such start; asking for « Ajouter un groupe » then « Ajouter un ingrédient » on a
   phone for every recipe is friction the data model does not need). The rules are one Zod schema (`editorSchema`, limits of the contract: title 200,
   group title 200, note 200, picture description 500, quantity a decimal of zero or more); the server stays the authority and its `400` is shown.
+- **What the recipe makes** (the « Quantités » boards, Q2): « La recette donne combien ? » at the head of the ingredients
+  ([quantity-scaling.md](quantity-scaling.md#the-editor)).
 - **Saving is `POST /recipes` or `PUT /recipes/{id}` with the whole form**: an update replaces every collection it carries, so it always sends
   them all, and an emptied introduction or tip is `{ text: '' }` / `''` (an absent field would leave it). The button is `Enregistrer`, not a form
   submit: « Entrée » in a field ends the line and never sends a recipe from a phone's « Go » key. While it is on its way the button is busy, the
@@ -327,6 +331,8 @@ link (like the recipe, no login). Checked in the browser pane at 390, 768 and 12
   « Glisse pour changer d'étape » is told once per device (`localStorage`), disappears after six seconds or at the first change of step.
 - **Where the cook is** (`useCookingProgress`, `app/cookingProgress`): the step is remembered from the second one on, so that the recipe page says « Reprendre à l'étape 3 »; coming back to the first
   step or finishing forgets it; a remembered step past the last one (the recipe lost some) is clamped. Quitting keeps it.
+- **Quantities** (since the « Quantités » boards): the list to tick shows the amounts adapted on the recipe page, says for
+  how many they are and, when adapted, what did not change ([quantity-scaling.md](quantity-scaling.md#the-step-by-step-mode)).
 - **The ingredients to tick** (`useIngredientChecks`): a sheet from the bottom on a phone (`BottomSheet`), a panel on the right from a tablet (320 px, 420 px from a desktop; opened from the
   top bar, the step moves aside), the same checklist: lines of 64 px with a 36 px box, a ready line is yellow-ticked, struck through and in ink 700 (still 6.9:1). The ticks live as long
   as the recipe is open (nothing is stored: what was set out an hour ago says nothing about the next time); « 3 sur 10 prêts » is on the row, in the sheet and beside the top button.

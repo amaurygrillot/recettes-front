@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useSession } from '../../../../api/session'
 import { AddToListPageButton } from '../../../../app/addToList/AddToListPageButton'
 import { canManageRecipe } from '../../../../app/navigation'
+import { useQuantitySetting } from '../../../../app/useQuantitySetting'
 import { useRecipeDeletion } from '../../../../app/useRecipeDeletion'
 import { AdviceNote } from '../../../../components/AdviceNote/AdviceNote'
 import { DeleteRecipeDialog } from '../../../../components/DeleteRecipeDialog/DeleteRecipeDialog'
@@ -15,6 +16,7 @@ import type { RecipeView } from '../../../../app/recipeView'
 import { strings } from '../../strings'
 import { CookingEntry } from '../CookingEntry/CookingEntry'
 import { IngredientsSection } from '../IngredientsSection/IngredientsSection'
+import { QuantityCard } from '../QuantityCard/QuantityCard'
 import { ManageButtons } from '../ManageRecipe/ManageButtons'
 import { ManageMenu } from '../ManageRecipe/ManageMenu'
 import { RecipeHeading } from '../RecipeHeading/RecipeHeading'
@@ -35,6 +37,7 @@ export function ReadyRecipe({ recipe, backButton }: ReadyRecipeProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const mayManage = canManageRecipe(useSession(), recipe.authorId)
   const deletion = useRecipeDeletion(recipe.id)
+  const quantities = useQuantitySetting(recipe.id, recipe.baseYield?.count)
 
   return (
     <>
@@ -83,7 +86,19 @@ export function ReadyRecipe({ recipe, backButton }: ReadyRecipeProps) {
         <div className="grid gap-5.5 desktop:grid-cols-12 desktop:gap-x-6">
           <div className="flex flex-col gap-4.5 desktop:sticky desktop:top-6 desktop:col-span-5 desktop:self-start">
             {recipe.ingredientGroups.length > 0 && (
-              <IngredientsSection groups={recipe.ingredientGroups} />
+              <IngredientsSection
+                groups={recipe.ingredientGroups}
+                factor={quantities.factor}
+                adjustment={
+                  <QuantityCard
+                    key={recipe.id}
+                    recipeYield={recipe.baseYield}
+                    setting={quantities.setting}
+                    restored={quantities.restored}
+                    onChange={quantities.choose}
+                  />
+                }
+              />
             )}
             <CookingEntry recipeId={recipe.id} stepCount={recipe.steps.length} />
             <AddToListPageButton recipe={recipe} />

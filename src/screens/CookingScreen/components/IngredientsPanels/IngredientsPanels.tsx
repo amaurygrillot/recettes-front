@@ -1,16 +1,40 @@
 import { BottomSheet } from '../../../../components/BottomSheet/BottomSheet'
 import { Button } from '../../../../components/Button/Button'
 import { Icon } from '../../../../components/Icon/Icon'
+import { InfoNote } from '../../../../components/InfoNote/InfoNote'
 import type { IngredientGroupView } from '../../../../app/recipeView'
+import type { QuantityWords } from '../../quantityWords'
 import { strings } from '../../strings'
 import type { IngredientChecks } from '../../useIngredientChecks'
 import { IngredientChecklist } from '../IngredientChecklist/IngredientChecklist'
 
-const { ingredients } = strings
+const { ingredients, quantities } = strings
 
 interface IngredientsProps {
   groups: readonly IngredientGroupView[]
   checks: IngredientChecks
+  /** What the amounts are multiplied by, and what is said about them. */
+  amounts: QuantityWords & { factor: number }
+}
+
+/** « Pour 6 personnes · 0 sur 10 prêts », or only what is ready when there is nothing to say. */
+function subtitle({ forWhom }: QuantityWords, checks: IngredientChecks): string {
+  const ready = ingredients.ready(checks.ready, checks.total)
+  return forWhom === undefined ? ready : quantities.listSubtitle(forWhom, ready)
+}
+
+/** The list itself, under the note of adapted amounts. */
+function AmountsList({ groups, checks, amounts }: IngredientsProps) {
+  return (
+    <>
+      {amounts.note !== undefined && (
+        <div className="pb-1">
+          <InfoNote size="plain">{amounts.note}</InfoNote>
+        </div>
+      )}
+      <IngredientChecklist groups={groups} factor={amounts.factor} checks={checks} />
+    </>
+  )
 }
 
 export interface IngredientsButtonProps {
@@ -47,7 +71,7 @@ export interface IngredientsSheetProps extends IngredientsProps {
  * The list of a phone: the sheet of the system, from the bottom. The step stays under it (nothing
  * is left), Escape or a touch on the page closes it and the focus goes back to its button.
  */
-export function IngredientsSheet({ open, onClose, groups, checks }: IngredientsSheetProps) {
+export function IngredientsSheet({ open, onClose, ...list }: IngredientsSheetProps) {
   return (
     <BottomSheet
       open={open}
@@ -56,8 +80,9 @@ export function IngredientsSheet({ open, onClose, groups, checks }: IngredientsS
       }}
       title={ingredients.title}
       toolbar={
-        <p className="px-5 pb-1 text-detail text-ink-800">
-          {ingredients.ready(checks.ready, checks.total)}
+        // A long word of the author's breaks rather than widening the sheet.
+        <p className="px-5 pb-1 text-detail wrap-anywhere text-ink-800">
+          {subtitle(list.amounts, list.checks)}
         </p>
       }
       actions={
@@ -66,7 +91,7 @@ export function IngredientsSheet({ open, onClose, groups, checks }: IngredientsS
         </Button>
       }
     >
-      <IngredientChecklist groups={groups} checks={checks} />
+      <AmountsList {...list} />
     </BottomSheet>
   )
 }
@@ -76,17 +101,17 @@ export interface IngredientsPanelProps extends IngredientsProps {
 }
 
 /** The list of a tablet or a desktop: a panel on the right (the step moves aside, it does not narrow), closed by its cross. */
-export function IngredientsPanel({ groups, checks, onClose }: IngredientsPanelProps) {
+export function IngredientsPanel({ onClose, ...list }: IngredientsPanelProps) {
   return (
     <aside
       aria-label={ingredients.title}
       className="flex h-dvh w-80 shrink-0 flex-col border-l-2 border-ink-900 bg-paper-50 desktop:w-105"
     >
       <div className="flex items-center justify-between gap-3 pt-5 pr-4 pb-2 pl-6">
-        <div>
+        <div className="min-w-0">
           <h2 className="font-title text-page-title">{ingredients.title}</h2>
-          <p className="mt-0.5 text-detail text-ink-800">
-            {ingredients.ready(checks.ready, checks.total)}
+          <p className="mt-0.5 text-detail wrap-anywhere text-ink-800">
+            {subtitle(list.amounts, list.checks)}
           </p>
         </div>
         <button
@@ -99,7 +124,7 @@ export function IngredientsPanel({ groups, checks, onClose }: IngredientsPanelPr
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
-        <IngredientChecklist groups={groups} checks={checks} />
+        <AmountsList {...list} />
       </div>
     </aside>
   )

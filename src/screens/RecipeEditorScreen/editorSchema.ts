@@ -9,6 +9,7 @@ export const LIMITS = {
   note: 200,
   altText: 500,
   ingredientName: 100,
+  yieldLabel: 30,
 } as const
 
 const choiceSchema = z.object({ id: z.string().min(1), label: z.string() })
@@ -44,6 +45,20 @@ const stepSchema = z.object({
   photos: z.array(photoSchema),
 })
 
+/** Nothing, or a whole number from 1 to 999: what the contract takes. */
+function isYieldQuantity(typed: string): boolean {
+  const written = typed.trim()
+  return written === '' || (/^\d{1,3}$/.test(written) && Number(written) > 0)
+}
+
+const yieldSchema = z.object({
+  quantity: z.string().refine(isYieldQuantity, strings.errors.yieldQuantity),
+  // Measured once trimmed, in UTF-16 units, as the back end does.
+  label: z
+    .string()
+    .refine((typed) => typed.trim().length <= LIMITS.yieldLabel, strings.errors.yieldLabelTooLong),
+})
+
 /** Everything that makes a recipe acceptable, with what to say when it is not. */
 export const editorSchema = z.object({
   title: z.string().superRefine((typed, context) => {
@@ -60,6 +75,7 @@ export const editorSchema = z.object({
   groups: z.array(groupSchema).min(1, strings.errors.groupsRequired),
   steps: z.array(stepSchema).min(1, strings.errors.stepsRequired),
   advice: z.string(),
+  recipeYield: yieldSchema,
 })
 
 /**
@@ -93,4 +109,6 @@ export const draftValuesSchema = z.object({
     }),
   ),
   advice: z.string(),
+  // Absent from the drafts written before a recipe could say what it makes.
+  recipeYield: z.object({ quantity: z.string(), label: z.string() }).optional(),
 })

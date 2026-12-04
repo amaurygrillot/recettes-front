@@ -24,6 +24,7 @@ describe('createRequestFrom', () => {
         { instruction: '<p>Mélange tout.</p>', pictures: [{ mediaId: 'm-2' }] },
         { instruction: '<p>Fais cuire.</p>' },
       ],
+      recipeYield: {},
     })
   })
 
@@ -88,6 +89,26 @@ describe('createRequestFrom', () => {
   })
 })
 
+describe('the yield sent', () => {
+  // The object replaces what is stored: `{}` says there is none, and a word alone would be a 400.
+  it.each([
+    [
+      'a number and a word, without the spaces around',
+      ' 12 ',
+      ' biscuits ',
+      { quantity: 12, label: 'biscuits' },
+    ],
+    ['a number alone, which the back end calls « personnes »', '4', '  ', { quantity: 4 }],
+    ['nothing at all', '', '', {}],
+    ['no number, whatever the word', '  ', 'parts', {}],
+  ])('is %s', (_what, quantity, label, sent) => {
+    const values = { ...validValues(), recipeYield: { quantity, label } }
+
+    expect(createRequestFrom(values).recipeYield).toEqual(sent)
+    expect(updateRequestFrom(values).recipeYield).toEqual(sent)
+  })
+})
+
 describe('updateRequestFrom', () => {
   it('sends everything, since an update replaces each collection it carries', () => {
     const request = updateRequestFrom(validValues())
@@ -97,6 +118,7 @@ describe('updateRequestFrom', () => {
       'coverPictures',
       'ingredientGroups',
       'introduction',
+      'recipeYield',
       'recommendations',
       'steps',
       'tagIds',

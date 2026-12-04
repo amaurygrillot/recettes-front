@@ -4,6 +4,7 @@ import type { SliderPhoto } from '../components/PhotoSlider/PhotoSlider'
 import type { ViewerPhoto } from '../components/PhotoViewer/PhotoViewer'
 import { formatLongDate } from '../lib/formatLongDate'
 import { ingredientLine, type IngredientLine } from '../lib/ingredientLine'
+import type { BaseYield } from '../lib/quantityFactor'
 
 type Schemas = components['schemas']
 
@@ -39,6 +40,8 @@ export interface RecipeView {
   modifiedOn: string | undefined
   introduction: string | undefined
   photos: readonly SliderPhoto[]
+  /** What the recipe makes, when its author said it: what its amounts can be adapted to. */
+  baseYield: BaseYield | undefined
   ingredientGroups: readonly IngredientGroupView[]
   steps: readonly StepView[]
   advice: string | undefined
@@ -75,6 +78,20 @@ function photosOf(pictures: readonly Schemas['RecipePictureResponse'][] | undefi
   )
 }
 
+/**
+ * The unit as a line shows it: its abbreviation (« g »), else its name; nothing for a hidden one,
+ * nor for a bare count, which the back end sends as `null` though the contract does not say so.
+ */
+function shownUnit(unit: Schemas['UnitResponse'] | null | undefined) {
+  if (!unit || unit.hidden) return { unit: undefined }
+  const { abbreviation, name } = unit
+  return {
+    unit: abbreviation ?? name,
+    // « pincée » is its own abbreviation: it is a word like any other.
+    abbreviated: Boolean(abbreviation) && abbreviation !== name,
+  }
+}
+
 function groupOf(group: Schemas['RecipeIngredientGroupResponse']): IngredientGroupView {
   const lines = (group.ingredients ?? []).flatMap((line) =>
     line.ingredient?.name
@@ -82,7 +99,7 @@ function groupOf(group: Schemas['RecipeIngredientGroupResponse']): IngredientGro
           ingredientLine({
             name: line.ingredient.name,
             quantity: line.quantity,
-            unit: line.unit?.hidden ? undefined : (line.unit?.abbreviation ?? line.unit?.name),
+            ...shownUnit(line.unit),
             note: line.note,
           }),
         ]
@@ -111,6 +128,10 @@ export function toRecipeView(recipe: Schemas['RecipeResponse']): RecipeView | un
     modifiedOn: changedOn !== undefined && changedOn !== addedOn ? changedOn : undefined,
     introduction: hasText(introduction) ? introduction : undefined,
     photos: photosOf(recipe.coverPictures),
+    // An older back end sends no field at all, which is the same as a recipe that does not say.
+    baseYield: recipe.recipeYield
+      ? { count: recipe.recipeYield.quantity, word: recipe.recipeYield.label }
+      : undefined,
     ingredientGroups: (recipe.ingredientGroups ?? [])
       .map(groupOf)
       .filter((group) => group.lines.length > 0),

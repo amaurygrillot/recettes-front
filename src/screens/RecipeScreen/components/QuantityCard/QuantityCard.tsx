@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button } from '../../../../components/Button/Button'
 import { Icon } from '../../../../components/Icon/Icon'
+import { InfoNote } from '../../../../components/InfoNote/InfoNote'
 import { classNames } from '../../../../lib/classNames'
 import {
   factorOf,
@@ -106,12 +107,7 @@ export function QuantityCard({ recipeYield, setting, restored, onChange }: Quant
           </div>
         )}
       </div>
-      {adapted && (
-        <div className="flex items-start gap-2.5 rounded-m border-2 border-ink-900 bg-butter-100 px-3 py-2.5 text-detail">
-          <Icon name="info" size={22} />
-          <p className="min-w-0 flex-1">{strings.warning}</p>
-        </div>
-      )}
+      {adapted && <InfoNote size="plain">{strings.warning}</InfoNote>}
     </div>
   )
 }

@@ -61,6 +61,19 @@ describe('ingredientLine', () => {
     expect(ingredientLine({ name: 'eau', quantity: 1000 }).quantity).toMatch(/^1\s?000$/)
   })
 
+  it('keeps what adapting the amount needs, only when there is an amount', () => {
+    const flour = { name: 'farine', quantity: 250, unit: 'g', abbreviated: true }
+
+    expect(ingredientLine(flour).stored).toEqual({ quantity: 250, unit: 'g', abbreviated: true })
+    expect(ingredientLine({ name: 'œuf', quantity: 1 }).stored).toEqual({
+      quantity: 1,
+      unit: undefined,
+      abbreviated: false,
+    })
+    expect(ingredientLine({ name: 'Sel et poivre' }).stored).toBeUndefined()
+    expect(ingredientLine({ name: 'sel', quantity: null, unit: 'pincée' }).stored).toBeUndefined()
+  })
+
   it('ignores a unit that is blank', () => {
     expect(ingredientLine({ name: 'sel', quantity: 1, unit: '  ' }).unit).toBeUndefined()
   })

@@ -210,8 +210,8 @@ out, 48 px in empty states. Names in the canvas (49): home, search, book, user, 
 check, edit, trash, share, filter, upload, refresh, grip, chef-hat, bold, italic, list-bullet, list-number (redrawn by R6: taller, thinner digits), undo, redo,
 chevron-left/right/up/down, warning, alert, check-circle, info, clock, users, image, camera, lock, eye, eye-off, cutlery, grid,
 leaf, plate, cake, soup, bread, **mail, more**, and the four of R3: **text-size, underline, strike, expand**.
-**`heart`, `share`, `clock` and `users` exist in the set but their features do not exist yet** (favorites, sharing,
-prep time, servings): do not wire them to anything.
+**`heart`, `share` and `users` exist in the set but their features do not exist yet** (favorites, sharing): do not
+wire them to anything. `clock` marks a quantity setting kept from an earlier visit; there is still no prep time.
 
 The paths are copied from the canvas's `Icones` board into `src/components/Icon/iconShapes.tsx`, rendered by `Icon`.
 

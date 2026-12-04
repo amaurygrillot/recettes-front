@@ -1,14 +1,8 @@
+import { formatYield } from '../../../../lib/formatYield'
 import { ingredientLine } from '../../../../lib/ingredientLine'
 import type { BaseYield } from '../../../../lib/quantityFactor'
 
-// « × 2 » is never cut in two by the end of a line of text.
-const times = (factor: string) => `×\u{a0}${factor}`
-
 const isPeople = (word: string) => word.trim().toLowerCase() === 'personnes'
-
-// The author's word is written as it was typed, whatever the number (see docs/quantity-scaling.md).
-const amount = (count: number, exact: boolean, word: string) =>
-  `${exact ? '' : 'environ '}${count} ${word}`
 
 export const strings = {
   card: 'Adapter les quantités',
@@ -30,7 +24,7 @@ export const strings = {
     /** The word beside the number, where room is short. */
     word: (word: string) => (isPeople(word) ? 'pers.' : word),
     refused: (min: number, max: number, count: number, exact: boolean, word: string) =>
-      `De ${min} à ${max}. Les quantités restent pour ${amount(count, exact, word)}.`,
+      `De ${min} à ${max}. Les quantités restent pour ${formatYield(count, exact, word)}.`,
   },
   ratio: {
     label: 'Multiplier les quantités par',
@@ -42,17 +36,13 @@ export const strings = {
       { ratio: 2, label: '× 2' },
       { ratio: 3, label: '× 3' },
     ],
-    refused: (factor: string) =>
-      `De ${times('¼')} à ${times('10')}. Les quantités restent à ${times(factor)}.`,
+    refused: (times: string) => `De ×\u{a0}¼ à ×\u{a0}10. Les quantités restent à ${times}.`,
   },
   summary: {
-    byYield: ({ count, word }: BaseYield, factor: string) =>
-      isPeople(word)
-        ? `Prévue pour ${count} · ${times(factor)}`
-        : `Base : ${count} ${word} · ${times(factor)}`,
-    byRatio: (factor: string, count: number, exact: boolean, word: string) =>
-      `${times(factor)} · soit ${amount(count, exact, word)}`,
-    withoutYield: (factor: string) => `Quantités ${times(factor)}`,
+    byYield: ({ count, word }: BaseYield, times: string) =>
+      isPeople(word) ? `Prévue pour ${count} · ${times}` : `Base : ${count} ${word} · ${times}`,
+    byRatio: (times: string, amount: string) => `${times} · soit ${amount}`,
+    withoutYield: (times: string) => `Quantités ${times}`,
   },
   reset: (baseCount: number | undefined) =>
     baseCount === undefined ? 'Revenir à × 1' : `Revenir à ${baseCount}`,
@@ -60,8 +50,7 @@ export const strings = {
   warning: 'Les étapes, les temps de cuisson et la taille du moule ne sont pas adaptés.',
   announcement: {
     original: "Quantités d'origine.",
-    forYield: (count: number, word: string) =>
-      `Quantités adaptées pour ${amount(count, true, word)}.`,
+    forYield: (amount: string) => `Quantités adaptées pour ${amount}.`,
     byRatio: (factor: string) => `Quantités multipliées par ${factor}.`,
   },
 }

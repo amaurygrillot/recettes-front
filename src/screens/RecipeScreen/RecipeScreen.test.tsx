@@ -71,7 +71,11 @@ const RECIPE = {
   ],
   createdAt: '2026-10-12T12:00:00Z',
   updatedAt: '2026-10-18T12:00:00Z',
+  recipeYield: null,
 }
+
+const FOR_FOUR = { ...RECIPE, recipeYield: { quantity: 4, label: 'personnes' } }
+const WARNING = 'Les étapes, les temps de cuisson et la taille du moule ne sont pas adaptés.'
 
 function serveRecipe(recipe: object = RECIPE) {
   server.use(http.get(recipeUrl, () => HttpResponse.json(recipe)))
@@ -107,6 +111,115 @@ describe('RecipeScreen', () => {
   afterEach(() => {
     removeMatchMedia()
     window.localStorage.clear()
+  })
+
+  describe('adapting the quantities', () => {
+    const ingredientLines = () =>
+      screen.getAllByRole('listitem').map((item) => item.textContent.replace(/\s+/g, ' ').trim())
+    const card = () => screen.findByRole('group', { name: 'Adapter les quantités' })
+
+    it('puts the setting between the title of the ingredients and their first line', async () => {
+      serveRecipe()
+      renderRecipe()
+
+      const setting = await card()
+      const title = screen.getByRole('heading', { level: 2, name: 'Les ingrédients' })
+      const group = screen.getByRole('heading', { level: 3, name: 'Pour la pâte' })
+      expect(title.compareDocumentPosition(setting)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      expect(setting.compareDocumentPosition(group)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+
+    it('adapts the lines to the yield chosen, and says what is not adapted', async () => {
+      serveRecipe(FOR_FOUR)
+      const user = userEvent.setup()
+      renderRecipe()
+      await card()
+
+      await user.click(screen.getByRole('button', { name: 'Un de plus' }))
+      await user.click(screen.getByRole('button', { name: 'Un de plus' }))
+
+      expect(ingredientLines()).toEqual(
+        expect.arrayContaining([
+          '375 g de farine',
+          '190 g de beurre froid coupé en dés',
+          'sel selon le goût',
+          '6 pommes type golden',
+        ]),
+      )
+      expect(screen.getByText('Prévue pour 4 · × 1,5')).toBeVisible()
+      expect(screen.getByText(WARNING)).toBeVisible()
+
+      await user.click(screen.getByRole('button', { name: 'Revenir à 4' }))
+
+      expect(ingredientLines()).toContain('250 g de farine')
+      expect(screen.queryByText(WARNING)).not.toBeInTheDocument()
+    })
+
+    it('offers the ratio alone for a recipe that does not say what it makes', async () => {
+      serveRecipe()
+      const user = userEvent.setup()
+      renderRecipe()
+      await card()
+      expect(screen.queryByRole('group', { name: 'Adapter par' })).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: '× 2' }))
+
+      expect(ingredientLines()).toContain('500 g de farine')
+      expect(screen.getByRole('button', { name: 'Revenir à × 1' })).toBeVisible()
+    })
+
+    // A recipe of its own: the hook remembers what was set since the page was loaded.
+    it('brings back what was chosen for this recipe on an earlier visit, and says so', async () => {
+      window.localStorage.setItem('recettes.quantities.r-kept', '{"kind":"count","count":6}')
+      server.use(
+        http.get(`${API_BASE_URL}/recipes/r-kept`, () =>
+          HttpResponse.json({ ...FOR_FOUR, id: 'r-kept' }),
+        ),
+      )
+      renderRoutes([{ path: '/recettes/:id', element: <RecipeScreen /> }], '/recettes/r-kept')
+
+      expect(await screen.findByText('Réglage gardé de ta dernière visite.')).toBeVisible()
+      expect(screen.getByRole('textbox', { name: 'Nombre de personnes' })).toHaveValue('6')
+      expect(ingredientLines()).toContain('375 g de farine')
+    })
+
+    // The back end writes `"unit": null` for a bare count, though the contract does not say it may.
+    it('reads a line whose unit is null, as the back end sends a bare count', async () => {
+      serveRecipe({
+        ...FOR_FOUR,
+        ingredientGroups: [
+          {
+            title: null,
+            ingredients: [
+              { ingredient: { id: 'o', name: 'œufs' }, quantity: 3, unit: null, note: null },
+              { ingredient: { id: 's', name: 'Sel' }, quantity: null, unit: null, note: null },
+            ],
+          },
+        ],
+      })
+      renderRecipe()
+      await card()
+
+      expect(ingredientLines()).toEqual(expect.arrayContaining(['3 œufs', 'Sel']))
+    })
+
+    it('has no setting for a recipe with no ingredient to show', async () => {
+      serveRecipe({ ...FOR_FOUR, ingredientGroups: [] })
+      renderRecipe()
+      await screen.findByRole('heading', { level: 1, name: 'Tarte fine aux pommes' })
+
+      expect(screen.queryByRole('group', { name: 'Adapter les quantités' })).not.toBeInTheDocument()
+    })
+
+    it('has no accessibility violation once adapted', async () => {
+      serveRecipe(FOR_FOUR)
+      const user = userEvent.setup()
+      const { container } = renderRecipe()
+      await card()
+      await user.click(screen.getByRole('button', { name: 'Un de plus' }))
+
+      await expectNoAccessibilityViolations(container)
+    })
   })
 
   describe('the recipe', () => {
