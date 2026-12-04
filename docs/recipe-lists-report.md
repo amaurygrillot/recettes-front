@@ -1,14 +1,15 @@
 # Recipe lists: report
 
-Written 2026-12-03, once the five parts were merged. The decisions of each part are in
-[design-boards.md](design-boards.md), « Listes »; each pull request holds its checklist and review log.
+Written 2026-12-03, once the five parts were merged; updated 2026-12-04, once the test data was removed. The
+decisions of each part are in [design-boards.md](design-boards.md), « Listes »; each pull request holds its checklist
+and review log.
 
 ## To do first
 
 - **Check parts 3, 4 and 5 against the real back end.** It was not running on `:8080` from part 3 on: their manual
   flows, and the final pass, ran against an in-page stand-in of the API. Part 2 was checked on the real one; part 1
-  had no real back end either (`:8080` answered another service then).
-- **Delete the test data** (see « Test accounts »).
+  had no real back end either (`:8080` answered another service then). The checks need new test accounts: the first
+  ones are gone (see « Test accounts and data »).
 
 ## Final pass on `main`
 
@@ -105,7 +106,8 @@ Nothing.
 
 ## Test accounts and data
 
-`listes-test-1` and `listes-test-2` (`@example.test`) were created on the local back end; their passwords are only in
-the git-ignored `.test-accounts.local`. The back end has no account deletion: remove them by hand, and delete that
-file. Their lists have names starting with « test », their recipes titles starting with « [test] »; they could not
-be deleted through the app because the back end was not running. Delete them there (deleting a list deletes its photo).
+`listes-test-1` and `listes-test-2` (`@example.test`) were created on the local back end for the checks, with lists
+named « test … » and recipes titled « [test] … ». **All removed on 2026-12-04**: the accounts and what they owned by
+an SQL script run by hand (the back end has no account deletion), then their picture files and the git-ignored
+`.test-accounts.local`, which held the passwords, moved to the Recycle Bin. The pictures had to be removed by hand
+because nothing in the back end sweeps unreferenced media: do the same for any later test accounts.
