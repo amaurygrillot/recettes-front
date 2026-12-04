@@ -16,7 +16,7 @@ values are in [design-tokens.md](design-tokens.md); the canvas remains the sourc
 | Auth screens | `Marque-ecrans` (sign-in) · `Compte-inscription` · `Compte-mot-de-passe-oublie` · `Compte-nouveau-mot-de-passe` · `Compte-public-grands-ecrans` |
 | AccountScreen | `Compte-page` · `Compte-etats` · `Compte-grands-ecrans` |
 | Listes (the canvas page « Listes », 25 boards, see [Listes](#listes-recipe-lists)) | `Listes-carnet` · `-mes-listes` · `-tuile` · `-nom-long` · `-ouverte` · `-recherche` · `-gerer` · `-ouverte-etats` · `-formulaire` · `-formulaire-erreurs` · `-emojis` · `-emojis-rendu` · `-ajouter` · `-ajouter-etats` · `-carte-bouton` · `-carte-ecrans` · `-tablette` · `-ordinateur` · `-session` · `-photo-cadrage` · `-photo-entete` · `-photo-formulaire` · `-photo-erreurs` · `-textes` · `-a-valider` |
-| Retouches (the canvas page « Retouches ») | R1 `Retouche-1-principe` · `Retouche-1-mobile` · `Retouche-1-grands-ecrans` · `Retouche-1-resultats`; R2 `Retouche-2-cocotte`; R3 `Retouche-3-texte-riche-mobile` · `Retouche-3-texte-riche-grands-ecrans`; R4 `Retouche-4-mascotte` · `Retouche-4-situations` · `Retouche-4-logo-en-situation`; R5 `Retouche-5-etape-sans-badge` · `Retouche-5-fin-sans-badge` · `Retouche-5-etats-sans-badge` · `Retouche-5-grands-ecrans-sans-badge`; R6 `Retouche-6-icone-liste`; R7 `Retouche-7-photos` · `Retouche-7-ingredients` · `Retouche-7-etapes` · `Retouche-7-grands-ecrans`; R8 `Retouche-8-miniatures-slider` |
+| Retouches (the canvas page « Retouches ») | R1 `Retouche-1-principe` · `Retouche-1-mobile` · `Retouche-1-grands-ecrans` · `Retouche-1-resultats`; R2 `Retouche-2-cocotte`; R3 `Retouche-3-texte-riche-mobile` · `Retouche-3-texte-riche-grands-ecrans`; R4 `Retouche-4-mascotte` · `Retouche-4-situations` · `Retouche-4-logo-en-situation`; R5 `Retouche-5-etape-sans-badge` · `Retouche-5-fin-sans-badge` · `Retouche-5-etats-sans-badge` · `Retouche-5-grands-ecrans-sans-badge`; R6 `Retouche-6-icone-liste`; R7 `Retouche-7-photos` · `Retouche-7-ingredients` · `Retouche-7-etapes` · `Retouche-7-grands-ecrans`; R8 `Retouche-8-miniatures-slider`; R9 `Retouche-9-mijotine-a-table` |
 
 The **Retouches** boards are design changes applied on top of the screens above; where they name an older board (« ce qui change »),
 the newer board wins, and the older one is marked with « replaced by R… » as each retouche is built (see [Retouches](#retouches)).
@@ -155,8 +155,8 @@ Public: the content is the same for a visitor, a member and the author; only the
 
 Built from `Marque-ecrans` (sign-in), `Compte-inscription`, `Compte-mot-de-passe-oublie`, `Compte-nouveau-mot-de-passe` and
 `Compte-public-grands-ecrans` (the tablet and desktop versions of the three last), checked at 390, 768 and 1280 px. They are
-full-screen pages (no tabs, no top bar) built on one `AuthFrame`: a butter band with the logo (232 px high, 160 px logo; the sign-in
-250 / 196; the welcome 280 / 196) and the way back, « Retour », as a 52 px pill in its corner. From 600 px the band disappears into a
+full-screen pages (no tabs, no top bar) built on one `AuthFrame`: a butter band with the logo (232 px high, 160 px logo; the welcome 280 / 196; the sign-in has no
+band but Mijotine, see [R9 and the sign-in](#r9--mijotine--à-table--and-the-sign-in-retouche-9-mijotine-a-table-retouche-4-situations)) and the way back, « Retour », as a 52 px pill in its corner. From 600 px the band disappears into a
 calm striped background (`bg-calm-stripes`, the two palest butters), the logo sits above a centred 520 px card (radius 24, 28 / 32
 padding). **The sign-in is the exception from 1024 px**: a 960 px card with the butter panel (300 px logo) beside the form, on the plain
 page, as `Marque-ecrans` draws it. The routes are lazy: an entry screen costs nothing to the pages everybody opens.
@@ -337,7 +337,7 @@ link (like the recipe, no login). Checked in the browser pane at 390, 768 and 12
   top bar, the step moves aside), the same checklist: lines of 64 px with a 36 px box, a ready line is yellow-ticked, struck through and in ink 700 (still 6.9:1). The ticks live as long
   as the recipe is open (nothing is stored: what was set out an hour ago says nothing about the next time); « 3 sur 10 prêts » is on the row, in the sheet and beside the top button.
 - **Leaving asks** (`QuitDialog`): « Quitter le pas à pas ? » with « Rester » (secondary, first, focused) and « Quitter » (primary: nothing is lost, so no brick).
-- **The end** (`FinishScreen`): « Bon appétit ! » (focused), the brick stamp laid on the cover photo (or alone without one), what was cooked (« l'unique étape » in the singular), the cook's
+- **The end** (`FinishScreen`): « Bon appétit ! » (focused), ``the brick stamp laid on the cover photo`` (**replaced by R9**: Mijotine « À table »), what was cooked (« l'unique étape » in the singular), the cook's
   tip in the stitched frame (`AdviceNote`, promoted to a shared component, titled « le petit conseil » here as on the board; the recipe page says « le conseil de la cuisinière ») only when the recipe has one, and
   « Revenir à la recette » (primary) / « Retour aux recettes ».
 - **The photos** reuse `PhotoViewer`, which gained the counter pill (« 2 / 3 ») and a swipe from the board; one photo is a 4:3 frame with 24 px corners, several a row of thumbnails.
@@ -366,7 +366,7 @@ boards show the ingredients sheet, the end screen, the limit cases and the table
   is short (the reading area is a column whose text fills it, so the hint's sticky row ends at the bottom).
 - **Built in `StepContent`**, which no longer has a `showStamp` (it had one while the stamp stayed on a tablet): the instruction, then the photos.
   `StepNumber` lost its `word` variant, the 104 px stamp, and is only the 64 px number of a step of the recipe page; the `stamp` string is gone.
-- **Stays**: the « bon appétit ! » stamp of the end screen (another stamp: it repeats nothing).
+- ``**Stays**: the « bon appétit ! » stamp of the end screen`` (R9 has since replaced it with Mijotine).
 - **The six states of the board** (no photo, one photo, several, first with its swipe hint, last with « Terminer », very long step) are the
   existing states of the screen. The first version's fourth « ce qui change » (a 32 px « ÉTAPE 3 » pill, « si tu préfères le garder ») was an
   alternative offered to the user and is not built.
@@ -406,7 +406,7 @@ The logo's cocotte, grown, with a name (Mijotine), seven moods and four sizes, p
 - **Small sizes**: the board's prose says the steam and the accessories disappear at 64 px and under, but its own drawings at 64 and 40 px are
   the same symbols simply scaled. No smaller drawings exist, so the same drawing is scaled (the most conservative reading: nothing is invented).
 - **Where each mood is used** (the situations of `Retouche-4-situations` that exist in the app):
-  - **happy**: the sign-in (instead of the logo, with the board's welcome sentence instead of the name), the first-visit empty feed, an empty
+  - **happy**: the sign-in (Mijotine and the board's welcome sentence, see R9 and the sign-in below), the first-visit empty feed, an empty
     « Mes recettes » (and the empty member feed).
   - **dejected**: a recipe card and a recipe page with no photo (« Pas encore de photo »); for the author the page adds « Ajouter une photo »,
     which leads to the editor.
@@ -424,13 +424,13 @@ The logo's cocotte, grown, with a name (Mijotine), seven moods and four sizes, p
   lockup but shows the compact mark (no name) under 360 px; the entry pages show the large logo with its cocotte at 190 px, except the
   screens that have a « Retour » pill (registration, forgotten password), which keep 160 px since the pill would cover the steam of a larger logo; the favicon and icons are R2's.
 
-R4, as built: every empty and error block, `regular` or `compact`, holds the `xl` mascot (the board draws 215 to 260 px: snapped to the four sizes); the sign-in band holds the `large` one (the band is 250 px high, the board draws it on a paper page instead); a cover without a photo the `large` one too, with its caption pulled into the drawing's empty margin so both stay whole in the narrowest cards. On the yellow band the mascot takes the `on-butter` tone, like the logo. The recipe page forgets `justPublished` from its history entry at once (`useJustPublished`), so going back to it never celebrates twice. `ErrorState` takes an
+R4, as built: every empty and error block, `regular` or `compact`, holds the `xl` mascot (the board draws 215 to 260 px: snapped to the four sizes); a cover without a photo the `large` one too, with its caption pulled into the drawing's empty margin so both stay whole in the narrowest cards. The recipe page forgets `justPublished` from its history entry at once (`useJustPublished`), so going back to it never celebrates twice. `ErrorState` takes an
 `illustration` in place of its badge (the sleeping mascot for « no connection », through `app/failureIllustration`), `AlertDialog` an
 `illustration` in place of its icon badge (the celebration), and `AuthFrame` an `emblem` (`logo` or `mascot`). A recipe card or gallery with no photo is
 the shared `NoPhoto` (dejected mascot, « Pas encore de photo », on paper stripes); a photo that exists but cannot be loaded keeps the butter stripes
 and the cutlery. The words of the **lost** states and of an empty « Mes recettes » are the board's (« Je n’ai rien trouvé… », « Ajoute ta première
-recette »); the sentence under « Je n’ai rien trouvé… » names the text searched, and says to remove a filter only when there is one. **À valider**:
-on the sign-in the happy mascot and « Qu’est-ce qu’on mijote aujourd’hui ? » replace the name of the application (as the board draws it).
+recette »); the sentence under « Je n’ai rien trouvé… » names the text searched, and says to remove a filter only when there is one. The sign-in was first
+built with a white-bodied mascot on a butter band; it now follows the board (below).
 
 ### R3 · rich text: three more tools and the writing mode (`Retouche-3-texte-riche-mobile`, `-grands-ecrans`)
 
@@ -628,6 +628,31 @@ A recipe with **several photos** shows them on its card as a small slider; with 
 - **Differences from the board**: the arrows show on the **card's** hover, not only the photo's; the counter's text is 15 px (the `caption` token)
   where the board has 14; the arrows' shadow is a new `stamp-xs` token (2 px). Until the back end that sends `coverMediaIds` runs, the card falls back
   to the first photo.
+
+### R9 · Mijotine « À table » and the sign-in (`Retouche-9-mijotine-a-table`, `Retouche-4-situations`)
+
+**The end of the step-by-step mode.** The « bon appétit ! » stamp is replaced by Mijotine in an eighth mood, `hungry` (« à table » : eyes squeezed
+with appetite, a tongue out from behind the smile, a little drool, three threads of steam). It also updates `Pas-a-pas-fin`.
+
+- `Mascot` gained the `sticker` prop: a cream outline 3.5 units wide round her (an SVG filter with an id per instance). The tongue is the
+  `party-pink` token and the drool two new ones, `drool` and `drool-shine`.
+- **Phone and tablet**: « Bon / appétit ! » on two lines, Mijotine to its right, tilted 6° (158 px wide on a phone, 180 from a tablet), over the top
+  of the cover photo, which is 3:2 there. Under 360 px she is 112 px wide, so that the title and she still hold side by side. Title 40/46 on a phone, 44 px from a tablet (`text-finish`), the sentence 20/30 from a tablet.
+- **Desktop**: the photo (4:3) beside the words; Mijotine (140 px, 5°) before the title, on one line.
+- **The ways out**: at the foot of the screen on a phone, one under the other; from a tablet after the tip, side by side, as the board draws them.
+  Without a cover there is no overlap and no empty frame. Nothing moves.
+- The mascot stays decorative (`aria-hidden`): the board names her « Mijotine : à table ! », the title already says it. The board's overlap is
+  built as its drawing does it (34 px less the 16 px gap), not as its prose says (34 px of her over the photo).
+
+**The sign-in** (`Retouche-4-situations`, « Connexion »): Mijotine in her own yellow, 240 px (the board draws 250), on the page and no longer
+white on a butter band, the welcome sentence in 28/34 under her, and **on a phone** the header the board draws: the logo with its name (the
+sentence stands in for the name) and a round search button that opens the search over the page. « Se connecter » stays the page's `h1`, for
+assistive technology only on a phone. From a tablet she is 160 px high above the card, in colour. **On a desktop** the board has nothing: she
+stays beside the form on the butter panel, in the `on-butter` tone (a yellow body would melt into it).
+
+- **Not changed** from the mock, which is only an illustration: the field stays « Nom d'utilisateur » (settled), the button « Se connecter », and
+  the password field, « Mot de passe oublié ? » and « Créer un compte » stay.
+- **À valider**: the desktop panel (white-bodied there); the search button on the sign-in.
 
 ## Narrow phones (320 px): nothing wider than the screen
 
