@@ -141,7 +141,7 @@ describe('RecipeScreen', () => {
       expect(ingredientLines()).toEqual(
         expect.arrayContaining([
           '375 g de farine',
-          '190 g de beurre froid coupé en dés',
+          '188 g de beurre froid coupé en dés',
           'sel selon le goût',
           '6 pommes type golden',
         ]),

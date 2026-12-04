@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { scaleQuantity } from './scaleQuantity'
 
-/** The no-break spaces French writes in « 1 ½ » and « 1 500 » read as plain spaces here. */
-const readable = (text: string) => text.replace(/\s/g, ' ')
+/** The no-break space French writes in « 1 500 » reads as a plain space here. */
 const scaled = (quantity: number, unit: string | undefined, factor: number) =>
-  readable(scaleQuantity(quantity, unit, factor))
+  scaleQuantity(quantity, unit, factor).replace(/\s/g, ' ')
 
 describe('scaleQuantity', () => {
   describe('at × 1', () => {
     it.each([
       [125, 'g', '125'],
       [23, 'g', '23'],
-      [0.333, 'c. à s.', '0,33'],
+      [0.125, 'l', '0,125'],
+      [0.333, 'c. à s.', '0,333'],
       [1.2, undefined, '1,2'],
       [1500, 'g', '1 500'],
     ])('shows %s %s as it is stored, without rounding', (quantity, unit, written) => {
@@ -23,42 +23,50 @@ describe('scaleQuantity', () => {
     'in « %s »',
     (unit) => {
       it.each([
-        // From 100: the multiple of 5.
-        [125, 1.5, '190'],
-        [250, 1.25, '315'],
-        [250, 0.75, '190'],
-        [101, 1.01, '100'],
-        // From 10 to 99: the unit.
+        [125, 1.5, '188'],
+        [125, 1.3, '163'],
+        [290, 1.3, '377'],
+        [101, 1.01, '102'],
         [30, 0.75, '23'],
-        [125, 0.75, '94'],
-        [30, 1.25, '38'],
         [10, 9.94, '99'],
-        // Under 10: the half, written with the comma.
-        [5, 0.5, '2,5'],
-        [3, 1.4, '4'],
-        [2.2, 2, '4,5'],
-      ])('rounds %s × %s to %s', (quantity, factor, written) => {
+        [12.5, 1.5, '18,8'],
+        [2.25, 5, '11,25'],
+      ])(
+        'from 10, rounds %s × %s as finely as the amount was written: %s',
+        (quantity, factor, written) => {
+          expect(scaled(quantity, unit, factor)).toBe(written)
+        },
+      )
+
+      it.each([
+        [3, 0.5, '1,5'],
+        [1, 0.25, '0,3'],
+        [3, 1.4, '4,2'],
+        [2.2, 2, '4,4'],
+        [2.25, 1.5, '3,38'],
+      ])('under 10, keeps one decimal at least: %s × %s is %s', (quantity, factor, written) => {
         expect(scaled(quantity, unit, factor)).toBe(written)
       })
 
       it('never rounds an amount down to nothing', () => {
-        expect(scaled(0.5, unit, 0.25)).toBe('0,5')
+        expect(scaled(0.1, unit, 0.25)).toBe('0,1')
       })
     },
   )
 
   describe.each(['kg', 'l', 'L', 'kilogramme', 'litres', 'kilo'])('in « %s »', (unit) => {
     it.each([
-      [1, 0.75, '0,75'],
+      [1, 1.3, '1,3'],
+      [1, 1.333, '1,333'],
+      [1.5, 1.15, '1,725'],
+      [0.75, 1.5, '1,125'],
       [1, 2, '2'],
-      [1, 1.333, '1,33'],
-      [1.5, 1.5, '2,25'],
-    ])('keeps two decimals at most: %s × %s is %s', (quantity, factor, written) => {
+    ])('is precise to the thousandth: %s × %s is %s', (quantity, factor, written) => {
       expect(scaled(quantity, unit, factor)).toBe(written)
     })
 
     it('never rounds an amount down to nothing', () => {
-      expect(scaled(0.01, unit, 0.25)).toBe('0,01')
+      expect(scaled(0.001, unit, 0.25)).toBe('0,001')
     })
   })
 
@@ -66,42 +74,44 @@ describe('scaleQuantity', () => {
     'counted in « %s »',
     (unit) => {
       it.each([
-        [3, 1.5, '4 ½'],
-        [1, 1.5, '1 ½'],
-        [1, 1.25, '1 ¼'],
-        [3, 1.25, '3 ¾'],
-        [1, 0.75, '¾'],
-        [1, 0.6, '½'],
-        [3, 0.6, '1 ¾'],
-        [4, 0.6, '2 ½'],
-        [2, 0.6, '1 ¼'],
+        [1, 1.3, '1,3'],
+        [1, 1.5, '1,5'],
+        [1, 1.25, '1,3'],
+        [3, 1.3, '3,9'],
+        [1, 0.25, '0,3'],
         [4, 1.25, '5'],
-        [1, 2, '2'],
-        [1.1, 2, '2 ¼'],
+        [0.5, 1.3, '0,65'],
+        [1.5, 1.5, '2,25'],
+        [0.25, 0.25, '0,063'],
         [1000, 1.5, '1 500'],
-      ])('rounds %s × %s to the nearest quarter: %s', (quantity, factor, written) => {
+      ])('rounds %s × %s with one decimal more than written: %s', (quantity, factor, written) => {
         expect(scaled(quantity, unit, factor)).toBe(written)
       })
 
-      it('never goes under a quarter', () => {
-        expect(scaled(0.25, unit, 0.25)).toBe('¼')
+      // The back end stores thousandths: nothing is written finer.
+      it('stops at the thousandth', () => {
+        expect(scaled(0.333, unit, 1.1)).toBe('0,366')
+        expect(scaled(0.001, unit, 0.25)).toBe('0,001')
       })
     },
   )
-
-  it('keeps a fraction with its whole number on one line', () => {
-    expect(scaleQuantity(3, undefined, 1.5)).toBe('4\u{a0}½')
-  })
 
   it.each(['g', 'kg', undefined])('leaves a zero quantity at zero (« %s »)', (unit) => {
     expect(scaled(0, unit, 2)).toBe('0')
   })
 
-  // 45 × 0.7 is 31.499999999999996 for the machine: it is 31.5, which rounds up.
-  it('does not let the last digit the machine gets wrong tip a half the wrong way', () => {
-    expect(scaled(45, 'g', 0.7)).toBe('32')
-    expect(scaled(85, 'g', 7 / 10)).toBe('60')
-  })
+  // 45 × 0.7 is 31.499999999999996 for the machine, and 0.575 × 100 is 57.49999999999999: both
+  // are halves, which round up.
+  it.each([
+    [45, 0.7, '32'],
+    [0.23, 2.5, '0,58'],
+    [0.29, 0.5, '0,15'],
+  ])(
+    'does not let the last digit the machine gets wrong tip a half: %s g × %s is %s g',
+    (quantity, factor, written) => {
+      expect(scaled(quantity, 'g', factor)).toBe(written)
+    },
+  )
 
   it('converts no unit: grams stay grams, centilitres stay centilitres', () => {
     expect(scaled(500, 'g', 3)).toBe('1 500')
