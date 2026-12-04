@@ -710,13 +710,44 @@ describe('CookingScreen', () => {
       expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     })
 
-    it('has a stamp, and no photo, for a recipe without a cover', async () => {
+    /** Mijotine is decoration: she is found by the cream outline only a sticker has. */
+    const sticker = () => document.querySelector('main svg filter')
+
+    it('has Mijotine at table beside the title, and no longer a stamp', async () => {
+      await cookToTheEnd()
+
+      await screen.findByRole('heading', { name: /Bon appétit/ })
+
+      expect(sticker()).toBeInTheDocument()
+      expect(screen.queryByText(/^bon$/)).not.toBeInTheDocument()
+    })
+
+    it('has Mijotine, and no photo, for a recipe without a cover', async () => {
       await cookToTheEnd(recipe({ coverPictures: [] }))
 
       await screen.findByRole('heading', { name: /Bon appétit/ })
 
       expect(screen.queryByRole('img')).not.toBeInTheDocument()
+      expect(sticker()).toBeInTheDocument()
     })
+
+    it.each([
+      [390, 2],
+      [768, 2],
+      [1280, 1],
+    ])(
+      'writes the title on %s px on %i line(s), with one pair of ways out',
+      async (width, lines) => {
+        installMatchMedia(width)
+        await cookToTheEnd()
+
+        const title = await screen.findByRole('heading', { level: 1, name: /^Bon appétit\s!$/ })
+
+        expect(title.querySelectorAll('br')).toHaveLength(lines - 1)
+        expect(screen.getAllByRole('link', { name: 'Revenir à la recette' })).toHaveLength(1)
+        expect(screen.getAllByRole('link', { name: 'Retour aux recettes' })).toHaveLength(1)
+      },
+    )
 
     it('leads back to the recipe, or to the recipes, and forgets the step', async () => {
       await cookToTheEnd()

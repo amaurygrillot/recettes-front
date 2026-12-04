@@ -1,8 +1,13 @@
+import type { Ref } from 'react'
 import { paths } from '../../../../app/paths'
 import type { RecipeView } from '../../../../app/recipeView'
 import { AdviceNote } from '../../../../components/AdviceNote/AdviceNote'
 import { LinkButton } from '../../../../components/LinkButton/LinkButton'
+import { Mascot } from '../../../../components/Mascot/Mascot'
+import { DESKTOP_QUERY, TABLET_QUERY } from '../../../../lib/breakpoints'
+import { classNames } from '../../../../lib/classNames'
 import { useFocusOnMount } from '../../../../lib/useFocusOnMount'
+import { useMediaQuery } from '../../../../lib/useMediaQuery'
 import { strings } from '../../strings'
 
 export interface FinishScreenProps {
@@ -11,71 +16,135 @@ export interface FinishScreenProps {
 
 const { done } = strings
 
-/** The brick stamp of the end, a little tilted, laid on the photo (or on its own when the recipe has none). */
-function BonAppetit() {
+interface HeadingProps {
+  ref: Ref<HTMLHeadingElement>
+  /** A desktop's: Mijotine before the title, which then holds on one line. */
+  wide: boolean
+  /** A phone's and a tablet's with a photo below: she lies over its top, as a sticker would. */
+  overPhoto: boolean
+}
+
+/**
+ * « Bon appétit ! » with Mijotine « À table » (R9). On a phone and a tablet the title is on two lines and she stands to its
+ * right, a little tilted; on a desktop she comes first and the title follows on one line. She is decoration: the words say
+ * what happened.
+ */
+function Heading({ ref, wide, overPhoto }: HeadingProps) {
   return (
     <div
-      aria-hidden="true"
-      className="grid size-33 shrink-0 rotate-6 place-items-center rounded-full border-3 border-brick bg-paper-50 text-center font-hand text-annotation leading-none text-brick shadow-[inset_0_0_0_4px_var(--color-paper-50),inset_0_0_0_5.5px_var(--color-brick)]"
+      className={classNames(
+        'flex',
+        wide
+          ? 'flex-row-reverse items-center justify-end gap-5'
+          : 'relative z-2 items-end justify-between gap-2',
+        // 34 px of her lie over the photo on a phone, 40 from a tablet.
+        overPhoto && '-mb-8.5 tablet:-mb-10',
+      )}
     >
-      <span>
-        {done.stampTop}
-        <br />
-        {done.stampBottom}
-      </span>
+      <h1
+        ref={ref}
+        tabIndex={-1}
+        className={classNames(
+          'font-title text-recipe-title outline-none tablet:text-finish',
+          overPhoto && 'mb-11 tablet:mb-12.5',
+        )}
+      >
+        {done.titleStart} {!wide && <br />}
+        {done.titleEnd}
+      </h1>
+      <div
+        className={classNames(
+          'shrink-0 [&>svg]:h-auto',
+          // Under 360 px she is smaller, so that the title and she still fit side by side.
+          wide
+            ? 'rotate-5 [&>svg]:w-35'
+            : 'rotate-6 [&>svg]:w-39.5 max-phone:[&>svg]:w-28 tablet:[&>svg]:w-45',
+        )}
+      >
+        <Mascot mood="hungry" size="large" sticker />
+      </div>
+    </div>
+  )
+}
+
+/** The two ways out: one under the other on a phone, side by side from a tablet. */
+function WaysOut({ recipeId, side }: { recipeId: string; side: boolean }) {
+  return (
+    <div className={classNames('flex', side ? 'gap-3.5 *:flex-1' : 'flex-col gap-2.5')}>
+      <LinkButton to={paths.recipe(recipeId)} fullWidth>
+        {done.backToRecipe}
+      </LinkButton>
+      <LinkButton to={paths.home} variant="secondary" fullWidth>
+        {done.backToRecipes}
+      </LinkButton>
     </div>
   )
 }
 
 /**
- * The end of the recipe: « Bon appétit ! », the stamp on the photo of the dish, what was cooked, the
- * cook's tip if the recipe has one (no empty frame otherwise), and the two ways out. No confetti.
+ * The end of the recipe: « Bon appétit ! » and Mijotine at table, the photo of the dish, what was cooked, the cook's tip if
+ * the recipe has one (no empty frame otherwise), and the two ways out: at the foot of the screen on a phone, after the tip
+ * from a tablet. On a desktop the photo stands beside the words. Nothing moves, and no confetti.
  */
 export function FinishScreen({ recipe }: FinishScreenProps) {
   const title = useFocusOnMount<HTMLHeadingElement>()
+  const tabletOrMore = useMediaQuery(TABLET_QUERY)
+  const desktop = useMediaQuery(DESKTOP_QUERY)
   const cover = recipe.photos[0]
+
+  const heading = <Heading ref={title} wide={desktop} overPhoto={cover !== undefined && !desktop} />
+  const photo = cover !== undefined && (
+    <img
+      src={cover.url}
+      alt={cover.alt}
+      className="relative z-1 aspect-3/2 w-full rounded-xl border-2 border-ink-900 object-cover desktop:aspect-4/3"
+    />
+  )
+  const words = (
+    <>
+      <p className="text-body text-ink-800 tablet:text-finish-lead">
+        {done.finished(recipe.steps.length, recipe.title)}
+      </p>
+      {recipe.advice !== undefined && (
+        <AdviceNote html={recipe.advice} title={done.tipTitle} label={done.tipLabel} />
+      )}
+    </>
+  )
 
   return (
     <main className="flex h-dvh flex-col bg-paper-100">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-7.5 pb-6 tablet:px-8">
-        <div className="mx-auto flex max-w-140 flex-col gap-4 desktop:max-w-170">
-          <h1 ref={title} tabIndex={-1} className="font-title text-recipe-title outline-none">
-            {done.title}
-          </h1>
-          {cover === undefined ? (
-            <div className="flex justify-center py-2">
-              <BonAppetit />
-            </div>
-          ) : (
-            <div className="relative">
-              <img
-                src={cover.url}
-                alt={cover.alt}
-                className="aspect-4/3 w-full rounded-xl border-2 border-ink-900 object-cover"
-              />
-              <div className="absolute -top-7.5 right-4">
-                <BonAppetit />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-7.5 pb-6 tablet:p-8 desktop:p-10">
+        {desktop ? (
+          // `m-auto` centres what fits and leaves what does not to be scrolled from its top.
+          <div className="m-auto flex w-full max-w-content items-center gap-10">
+            {photo && <div className="min-w-0 flex-1">{photo}</div>}
+            <div
+              className={classNames(
+                'flex min-w-0 flex-1 flex-col gap-4',
+                !photo && 'mx-auto max-w-170',
+              )}
+            >
+              {heading}
+              {words}
+              <div className="mt-1.5">
+                <WaysOut recipeId={recipe.id} side />
               </div>
             </div>
-          )}
-          <p className="text-body text-ink-800">
-            {done.finished(recipe.steps.length, recipe.title)}
-          </p>
-          {recipe.advice !== undefined && (
-            <AdviceNote html={recipe.advice} title={done.tipTitle} label={done.tipLabel} />
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="mx-auto flex w-full max-w-140 flex-col gap-4 tablet:gap-4.5">
+            {heading}
+            {photo}
+            {words}
+            {tabletOrMore && <WaysOut recipeId={recipe.id} side />}
+          </div>
+        )}
       </div>
-      <div className="flex-none border-t-2 border-ink-900 bg-paper-50 px-4 pt-3 pb-5.5">
-        <div className="mx-auto flex max-w-140 flex-col gap-2.5 desktop:max-w-170">
-          <LinkButton to={paths.recipe(recipe.id)} fullWidth>
-            {done.backToRecipe}
-          </LinkButton>
-          <LinkButton to={paths.home} variant="secondary" fullWidth>
-            {done.backToRecipes}
-          </LinkButton>
+      {!tabletOrMore && (
+        <div className="flex-none border-t-2 border-ink-900 bg-paper-50 px-4 pt-3 pb-5.5">
+          <WaysOut recipeId={recipe.id} side={false} />
         </div>
-      </div>
+      )}
     </main>
   )
 }

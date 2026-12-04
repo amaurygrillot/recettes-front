@@ -21,6 +21,7 @@ export const strings = {
       lost: 'Perdue',
       asleep: 'Endormie',
       celebrating: 'En fête',
+      hungry: 'À table',
     },
     sizes: 'Quatre tailles : 240, 160, 96 et 64 px',
   },
