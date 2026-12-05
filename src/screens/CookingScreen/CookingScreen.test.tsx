@@ -121,6 +121,32 @@ function scrollToStep(number: number) {
   moveList(number)
 }
 
+/**
+ * jsdom measures nothing: stands in for the browser's observer of sizes. The returned function tells it that
+ * something it watches was resized.
+ */
+function installResizeObserver(): () => void {
+  const callbacks: (() => void)[] = []
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        callbacks.push(callback)
+      }
+      observe = () => undefined
+      unobserve = () => undefined
+      disconnect = () => undefined
+    },
+  )
+  return () => {
+    act(() => {
+      callbacks.forEach((callback) => {
+        callback()
+      })
+    })
+  }
+}
+
 describe('CookingScreen', () => {
   beforeEach(() => {
     installMatchMedia(390)
@@ -130,6 +156,7 @@ describe('CookingScreen', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     removeMatchMedia()
     window.localStorage.clear()
     Reflect.deleteProperty(navigator, 'wakeLock')
@@ -618,6 +645,55 @@ describe('CookingScreen', () => {
 
       expect(position()).toBe('Étape 3 sur 3')
       expect(screen.queryByRole('heading', { name: /Bon appétit/ })).not.toBeInTheDocument()
+    })
+
+    it('takes the keyboard along to the step reached, rather than leaving it on the one left', async () => {
+      const user = userEvent.setup()
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+      screen.getByRole('button', { name: 'Aller à l’étape 1' }).focus()
+
+      await user.keyboard('{ArrowDown}{ArrowDown}')
+
+      expect(screen.getByRole('button', { name: 'Aller à l’étape 3' })).toHaveFocus()
+    })
+
+    it('leaves the keyboard on « Suivant », to be pressed again', async () => {
+      const user = userEvent.setup()
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+
+      await user.click(next())
+
+      expect(next()).toHaveFocus()
+    })
+
+    it('puts the step back in place when the column changes width, as a screen turned does', async () => {
+      const resized = installResizeObserver()
+      const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+      saveCookingStep('42', 2)
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+      const [first] = within(list()).getAllByRole('listitem')
+      scroll.mockClear()
+
+      Object.defineProperty(first, 'offsetWidth', { configurable: true, value: 600 })
+      resized()
+
+      expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'center', behavior: 'instant' })
+      expect(scroll.mock.contexts[0]).toBe(inFocus())
+    })
+
+    it('stays where the cook scrolled to when the width does not change', async () => {
+      const resized = installResizeObserver()
+      const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+      scroll.mockClear()
+
+      resized()
+
+      expect(scroll).not.toHaveBeenCalled()
     })
 
     it('ignores a sideways swipe: the list only goes up and down', async () => {

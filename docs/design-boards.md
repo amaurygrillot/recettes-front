@@ -339,10 +339,13 @@ link (like the recipe, no login). Checked in the browser pane at 390, 768 and 12
   middle; chosen by a button, a key or a touch, it starts at the top (the others are centred), just under the top fade
   (the board draws it 24 px higher and with no fade: the list keeps its fade, which says there is something above). Half a list of room before the first step and after the
   last lets both come to the middle, and a 28 px fade at each end says the list goes on.
+  When the cards change width (screen turned, ingredients panel of a tablet) the step in focus is put back in place: a cook halfway down a long
+  step goes back to its top, its text having wrapped otherwise anyway. A change of height alone moves nothing.
 - **Four ways to move on**: scrolling, touching a step (a button laid over the card, « Aller à l'étape 3 », under the photos, which keep their own
   touch), « Précédent » and « Suivant », and the four arrow keys (« Échap » asks to quit). « ↓ » stops at the last step, only « → » and « Terminer » end
   the recipe; « ↑ » and « ↓ » are left to the ingredients panel while the focus is in it; the keys are left alone while a dialog, a sheet or the viewer
-  is open. **There is no sideways swipe any more** (`useSwipe` is now only the photo viewer's). A scroll the app starts glides, or jumps for whoever
+  is open. A keyboard standing in the list goes along to the step reached (on the card left behind, « Entrée » would go back to it); on « Suivant »
+  or « Précédent » it stays. **There is no sideways swipe any more** (`useSwipe` is now only the photo viewer's). A scroll the app starts glides, or jumps for whoever
   asked for less motion; while it is on its way, what passes by the middle does not take the focus (a finger or the wheel takes over at once).
 - **Progress** (`StepProgress`): a segment per step up to twelve (done in ink, current in yellow with an ink outline, to come in cream with a lighter
   outline: three signs, not the colour alone), a thin continuous bar (`ProgressBar size="thin"`) from thirteen. It follows the focus at once. The
