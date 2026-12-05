@@ -29,7 +29,8 @@ export function StepCard({ step, current, threaded, onSelect, onOpenPhoto }: Ste
       data-step={number}
       aria-current={current ? 'step' : undefined}
       className={classNames(
-        'relative flex snap-center gap-2.5 rounded-frame border-2 p-2.5',
+        // `isolate`: the photos stand above this card's button, not above the list's fades and hint.
+        'relative isolate flex snap-center gap-2.5 rounded-frame border-2 p-2.5',
         current ? 'border-ink-900 bg-paper-50 shadow-stamp' : 'border-transparent',
       )}
     >

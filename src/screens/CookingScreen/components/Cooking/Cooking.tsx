@@ -89,8 +89,12 @@ export function Cooking({ recipe }: CookingProps) {
   }
 
   useStepKeys({
-    // A sheet, a dialog or a photo that is open has the keys.
-    enabled: !quitting && viewing === undefined && (tabletOrMore || !ingredientsOpen),
+    // A sheet, a dialog or a photo that is open has the keys; the end screen leaves them to the page.
+    enabled:
+      !progress.finished &&
+      !quitting &&
+      viewing === undefined &&
+      (tabletOrMore || !ingredientsOpen),
     onPrevious: goPrevious,
     onNext: goNext,
     onDown: goDown,

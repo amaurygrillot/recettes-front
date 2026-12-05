@@ -900,6 +900,15 @@ describe('CookingScreen', () => {
       expect(screen.getByRole('img', { name: 'La tarte entière' })).toBeVisible()
     })
 
+    it('leaves the arrow keys to the page, which they scroll', async () => {
+      await cookToTheEnd()
+      const title = await screen.findByRole('heading', { level: 1, name: /Bon appétit/ })
+
+      // `fireEvent` answers false when the key's own action was prevented.
+      expect(fireEvent.keyDown(title, { key: 'ArrowDown' })).toBe(true)
+      expect(fireEvent.keyDown(title, { key: 'ArrowUp' })).toBe(true)
+    })
+
     it('shows the cook’s tip when the recipe has one', async () => {
       await cookToTheEnd()
 
