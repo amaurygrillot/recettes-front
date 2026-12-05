@@ -60,8 +60,17 @@ describe('Mascot', () => {
     expect(ids).toHaveLength(2)
     expect(new Set(ids).size).toBe(2)
     ids.forEach((id) => {
-      expect(container.querySelector(`g[filter="url(#${id})"]`)).not.toBeNull()
+      expect(container.querySelector(`use[filter="url(#${id})"]`)).not.toBeNull()
     })
+  })
+
+  it('keeps the drawing of a sticker out of the filter, which would make a bitmap of it', () => {
+    const { container } = render(<Mascot mood="hungry" size="large" sticker />)
+
+    const copied = container.querySelector('use')?.getAttribute('href')?.slice(1) ?? ''
+    const drawing = document.getElementById(copied)
+    expect(drawing?.querySelector('path')).not.toBeNull()
+    expect(drawing?.closest('[filter]')).toBeNull()
   })
 
   it('gives each drool of « À table » a clip path of its own', () => {

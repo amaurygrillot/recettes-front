@@ -61,18 +61,30 @@ const EXTRA_COLORS = [
   '[--logo-drool-shine:var(--color-drool-shine)]',
 ].join(' ')
 
-/** The outline of a sticker: the drawing's shape, grown, filled cream and laid behind it. */
-function StickerFilter({ id }: { id: string }) {
+/** Turns what it is given into the outline of a sticker alone: its shape, grown and filled cream. */
+function OutlineFilter({ id }: { id: string }) {
   return (
     <filter id={id} x="-8%" y="-8%" width="116%" height="116%">
       <feMorphology in="SourceAlpha" operator="dilate" radius={OUTLINE} result="grown" />
       <feFlood className="[flood-color:var(--color-paper-50)]" result="cream" />
-      <feComposite in="cream" in2="grown" operator="in" result="outline" />
-      <feMerge>
-        <feMergeNode in="outline" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
+      <feComposite in="cream" in2="grown" operator="in" />
     </filter>
+  )
+}
+
+/**
+ * A drawing with a sticker's outline behind it. A filter turns what it is given into a bitmap, which a tilt then blurs:
+ * only a copy of the shapes goes through it, and the drawing itself stays sharp lines.
+ */
+function Sticker({ id, children }: { id: string; children: ReactElement }) {
+  return (
+    <>
+      <defs>
+        <OutlineFilter id={`${id}-outline`} />
+      </defs>
+      <use href={`#${id}-drawing`} filter={`url(#${id}-outline)`} />
+      <g id={`${id}-drawing`}>{children}</g>
+    </>
   )
 }
 
@@ -93,16 +105,7 @@ export function Mascot({ mood, size, tone = 'color', sticker = false }: MascotPr
       aria-hidden="true"
       className={classNames('shrink-0', LOGO_TONES[tone], EXTRA_COLORS)}
     >
-      {sticker ? (
-        <>
-          <defs>
-            <StickerFilter id={`${id}-sticker`} />
-          </defs>
-          <g filter={`url(#${id}-sticker)`}>{drawing}</g>
-        </>
-      ) : (
-        drawing
-      )}
+      {sticker ? <Sticker id={id}>{drawing}</Sticker> : drawing}
     </svg>
   )
 }
