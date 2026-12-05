@@ -1,4 +1,4 @@
-import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { REDUCED_MOTION_QUERY } from '../../lib/breakpoints'
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback'
 import { useMediaQuery } from '../../lib/useMediaQuery'
@@ -23,6 +23,23 @@ export interface StepScrollOptions {
   onReach: (step: number) => void
   /** The cook moved the list themself. */
   onHandScroll: () => void
+}
+
+/**
+ * Calls `onChange` each time the element takes another width, which wraps its text otherwise.
+ * Returns what stops watching.
+ */
+function watchWidth(element: HTMLElement, onChange: () => void): () => void {
+  let width = element.offsetWidth
+  const observer = new ResizeObserver(() => {
+    if (element.offsetWidth === width) return
+    width = element.offsetWidth
+    onChange()
+  })
+  observer.observe(element)
+  return () => {
+    observer.disconnect()
+  }
 }
 
 /**
@@ -63,6 +80,14 @@ export function useStepScroll({ step, onReach, onHandScroll }: StepScrollOptions
     settle.schedule(reached)
   }
 
+  // On a card that is left, « Entrée » would go back to it: a keyboard standing in the list goes along.
+  function takeKeyboard(target: number): void {
+    const container = list.current
+    if (container?.contains(document.activeElement) !== true) return
+    const button = cardsOf(container)[target - 1]?.querySelector<HTMLElement>('[data-select]')
+    button?.focus({ preventScroll: true })
+  }
+
   // The hand takes over: wherever the list was going, it follows the hand now.
   function release(): void {
     heading.current = undefined
@@ -76,11 +101,26 @@ export function useStepScroll({ step, onReach, onHandScroll }: StepScrollOptions
     openOnStep()
   }, [])
 
+  // A turned screen, or the ingredients panel of a tablet, gives the cards another width. The browser's own
+  // snapping may then leave a long step started above the list: the step in focus is put back in place.
+  const putBack = useEffectEvent(() => {
+    bring(step, 'instant')
+  })
+  useEffect(() => {
+    const card = list.current === null ? undefined : cardsOf(list.current)[0]
+    return card === undefined
+      ? undefined
+      : watchWidth(card, () => {
+          putBack()
+        })
+  }, [])
+
   return {
     list,
     announced,
     bringToMiddle: (target: number) => {
       bring(target, reducedMotion ? 'instant' : 'smooth')
+      takeKeyboard(target)
     },
     handlers: {
       onScroll,

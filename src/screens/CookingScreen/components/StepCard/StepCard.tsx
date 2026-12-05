@@ -46,6 +46,7 @@ export function StepCard({ step, current, threaded, onSelect, onOpenPhoto }: Ste
       </div>
       <button
         type="button"
+        data-select=""
         aria-label={strings.goToStep(number)}
         onClick={onSelect}
         className="absolute inset-0 cursor-pointer rounded-frame"
