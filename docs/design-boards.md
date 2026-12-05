@@ -667,7 +667,8 @@ A recipe with **several photos** shows them on its card as a small slider; with 
 with appetite, a tongue out from behind the smile, a little drool, three threads of steam). It also updates `Pas-a-pas-fin`.
 
 - `Mascot` gained the `sticker` prop: a cream outline 3.5 units wide round her (an SVG filter with an id per instance). The tongue is the
-  `party-pink` token and the drool two new ones, `drool` and `drool-shine`.
+  `party-pink` token and the drool two new ones, `drool` and `drool-shine`. **Only the outline goes through the filter** (a `<use>` copy of the
+  drawing, laid behind it): a filter makes a bitmap of what it is given, and with the whole drawing in it she looked blurred once tilted.
 - **Phone and tablet**: « Bon / appétit ! » on two lines, Mijotine to its right, tilted 6° (158 px wide on a phone, 180 from a tablet), over the top
   of the cover photo, which is 3:2 there. Under 360 px she is 112 px wide, so that the title and she still hold side by side. Title 40/46 on a phone, 44 px from a tablet (`text-finish`), the sentence 20/30 from a tablet.
 - **Desktop**: the photo (4:3) beside the words; Mijotine (140 px, 5°) before the title, on one line.
