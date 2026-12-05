@@ -1,14 +1,16 @@
 import type { ReactNode, SubmitEventHandler } from 'react'
 import { Link } from 'react-router'
+import { DESKTOP_QUERY } from '../../lib/breakpoints'
 import { classNames } from '../../lib/classNames'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { Icon } from '../Icon/Icon'
 import { Logo } from '../Logo/Logo'
 import { Mascot } from '../Mascot/Mascot'
 import { strings } from './strings'
 
 /**
- * `form`: the logo on a 232 px butter band, the way back in its corner. `login`: the logo larger
- * on a 250 px band, no way back (it is a task of its own), and beside the form on a desktop.
+ * `form`: the logo on a 232 px butter band, the way back in its corner. `login`: larger, no way back
+ * (it is a task of its own), and beside the form on a desktop.
  * `welcome`: the largest band, for the first words a new member reads.
  */
 export type AuthLayout = 'form' | 'login' | 'welcome'
@@ -19,8 +21,13 @@ export interface AuthFrameProps {
   back?: { to: string; label: string } | undefined
   /** Makes the content a form (validated by the form itself, not by the browser). */
   onSubmit?: SubmitEventHandler<HTMLFormElement> | undefined
-  /** What the band shows: the logo with its name, or (the sign-in) the happy mascot with the welcome sentence. */
+  /**
+   * What stands above the form: the logo with its name on a butter band, or (the sign-in) the happy mascot with the
+   * welcome sentence, on the page itself so that she keeps her yellow (R4).
+   */
   emblem?: 'logo' | 'mascot'
+  /** What tops the screen, above the emblem. */
+  header?: ReactNode
   children: ReactNode
 }
 
@@ -42,6 +49,11 @@ const LOGO_SHRINKS: Record<AuthLayout, string> = {
   login: 'tablet:[&_svg]:h-40 tablet:[&_svg]:w-auto desktop:[&_svg]:h-75',
   welcome: 'tablet:[&_svg]:h-40 tablet:[&_svg]:w-auto',
 }
+
+const LOGO_BAND =
+  'border-b-2 border-ink-900 bg-butter-300 tablet:h-auto tablet:border-b-0 tablet:bg-transparent'
+// No band behind the mascot: only a desktop's panel beside the form is yellow (`SIDE_BY_SIDE`).
+const MASCOT_BAND = 'border-ink-900 px-4 pt-6 tablet:p-0'
 
 interface SideBySide {
   page: string
@@ -69,8 +81,17 @@ const SIDE_BY_SIDE: Record<AuthLayout, SideBySide> = {
  * the logo on a phone; on a tablet and a desktop the logo above a centred 520 px card on calm
  * stripes. No tabs and no top bar: these are tasks of their own, the screen has the whole page.
  */
-export function AuthFrame({ layout, back, onSubmit, emblem = 'logo', children }: AuthFrameProps) {
+export function AuthFrame({
+  layout,
+  back,
+  onSubmit,
+  emblem = 'logo',
+  header,
+  children,
+}: AuthFrameProps) {
   const side = SIDE_BY_SIDE[layout]
+  // On the yellow panel of a desktop her yellow body would melt into it.
+  const onButterPanel = useMediaQuery(DESKTOP_QUERY) && layout === 'login'
 
   const bodyClassName = classNames(
     'flex flex-1 flex-col px-5 pt-6.5 pb-6 tablet:flex-none tablet:rounded-xl tablet:border-2 tablet:border-ink-900 tablet:bg-paper-50 tablet:px-8 tablet:py-7 tablet:shadow-sheet',
@@ -94,6 +115,7 @@ export function AuthFrame({ layout, back, onSubmit, emblem = 'logo', children }:
         side.page,
       )}
     >
+      {header}
       {back && (
         <Link
           to={back.to}
@@ -111,8 +133,8 @@ export function AuthFrame({ layout, back, onSubmit, emblem = 'logo', children }:
       >
         <div
           className={classNames(
-            'flex shrink-0 items-center justify-center border-b-2 border-ink-900 bg-butter-300 tablet:h-auto tablet:border-b-0 tablet:bg-transparent',
-            BAND_HEIGHTS[layout],
+            'flex shrink-0 items-center justify-center',
+            emblem === 'logo' ? classNames(LOGO_BAND, BAND_HEIGHTS[layout]) : MASCOT_BAND,
             LOGO_SHRINKS[layout],
             side.band,
           )}
@@ -120,9 +142,9 @@ export function AuthFrame({ layout, back, onSubmit, emblem = 'logo', children }:
           {emblem === 'logo' ? (
             <Logo variant="large" tone="on-butter" size={PHONE_LOGO[layout]} />
           ) : (
-            <div className="flex flex-col items-center gap-2 px-4 text-center">
-              <Mascot mood="happy" size="large" tone="on-butter" />
-              <p className="font-title text-label font-extrabold text-balance text-ink-900">
+            <div className="flex flex-col items-center gap-2.5 text-center">
+              <Mascot mood="happy" size="xl" tone={onButterPanel ? 'on-butter' : 'color'} />
+              <p className="font-title text-section-title text-balance text-ink-900">
                 {strings.welcome}
               </p>
             </div>

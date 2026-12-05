@@ -55,13 +55,15 @@
   --color-disabled-text: #7d6d58;
   --color-disabled-border: #b8a98f;
   --color-skeleton: #efe3c6;
-  /* The party colours of Mijotine's hat and confetti (R4): used nowhere else. */
+  /* The colours of Mijotine's own: the party hat and confetti (R4) and the tongue and drool of « À table » (R9). */
   --color-party-pink: #f4727f;
   --color-party-teal: #4fc7a4;
   --color-party-blue: #62b6f0;
   --color-party-yellow: #ffd43f;
   --color-party-orange: #ff9b45;
   --color-party-violet: #b596f0;
+  --color-drool: #c4e6f8;
+  --color-drool-shine: #ffffff;
 
   --font-title: 'Fraunces Variable', Georgia, serif;
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
@@ -110,6 +112,13 @@
   /* The floor: navigation labels and captions only. */
   --text-caption: 0.9375rem;
   --text-caption--line-height: 1.25rem;
+  /* The end of the step-by-step mode from a tablet (R9): « Bon appétit ! » in 44 px, and the sentence under it. */
+  --text-finish: 2.75rem;
+  --text-finish--line-height: 3.025rem;
+  --text-finish--font-weight: 800;
+  --text-finish--letter-spacing: -0.01em;
+  --text-finish-lead: 1.25rem;
+  --text-finish-lead--line-height: 1.875rem;
   --text-annotation: 1.625rem;
   --text-annotation--line-height: 1.75rem;
   /* The note under a page title (« les dernières recettes de la famille »): Kalam's 24 px floor. */

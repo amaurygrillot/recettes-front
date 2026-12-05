@@ -11,6 +11,7 @@ const MOODS: readonly MascotMood[] = [
   'lost',
   'asleep',
   'celebrating',
+  'hungry',
 ]
 const SIZES: readonly MascotSize[] = ['xl', 'large', 'medium', 'small']
 

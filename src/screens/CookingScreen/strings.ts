@@ -43,9 +43,9 @@ export const strings = {
   },
 
   done: {
-    title: 'Bon appétit !',
-    stampTop: 'bon',
-    stampBottom: 'appétit !',
+    // « Bon appétit ! », on two lines beside Mijotine on a phone and a tablet.
+    titleStart: 'Bon',
+    titleEnd: 'appétit !',
     finished: (count: number, title: string) =>
       count === 1
         ? `Tu as fini l’unique étape de « ${title} ».`

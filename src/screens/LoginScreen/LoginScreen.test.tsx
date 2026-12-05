@@ -1,11 +1,13 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
+import { SearchOverlayContext } from '../../app/useSearchOverlay'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
 import { fakeToken } from '../../test/fakeToken'
+import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import { problemResponse } from '../../test/problem'
 import { renderRoutes } from '../../test/renderRoutes'
 import { server } from '../../test/server'
@@ -33,6 +35,8 @@ async function fillAndSubmit(username: string, password: string) {
 }
 
 describe('LoginScreen', () => {
+  afterEach(removeMatchMedia)
+
   it('asks for a username and a password, and has a way to reset or register', () => {
     renderLogin()
 
@@ -54,6 +58,39 @@ describe('LoginScreen', () => {
 
     expect(screen.getByText('Qu’est-ce qu’on mijote aujourd’hui ?')).toBeVisible()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+
+  it('has a header on a phone, with the way home and the search over the page', async () => {
+    installMatchMedia(390)
+    const openSearch = vi.fn()
+    renderRoutes(
+      [
+        {
+          path: '/connexion',
+          element: (
+            <SearchOverlayContext value={openSearch}>
+              <LoginScreen />
+            </SearchOverlayContext>
+          ),
+        },
+      ],
+      '/connexion',
+    )
+
+    expect(
+      screen.getByRole('link', { name: "Il en reste un peu, retour à l'accueil" }),
+    ).toBeVisible()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Chercher une recette' }))
+
+    expect(openSearch).toHaveBeenCalledOnce()
+  })
+
+  it.each([600, 1280])('has no header at %s px: the card is a task of its own', (width) => {
+    installMatchMedia(width)
+    renderLogin()
+
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chercher une recette' })).not.toBeInTheDocument()
   })
 
   it('shows the password on demand', async () => {

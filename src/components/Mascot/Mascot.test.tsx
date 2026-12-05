@@ -11,6 +11,7 @@ const MOODS: readonly MascotMood[] = [
   'lost',
   'asleep',
   'celebrating',
+  'hungry',
 ]
 
 describe('Mascot', () => {
@@ -46,7 +47,36 @@ describe('Mascot', () => {
     })
   })
 
-  it('draws seven different moods', () => {
+  it('lays a cream outline round a sticker, each with a filter of its own', () => {
+    const { container } = render(
+      <>
+        <Mascot mood="hungry" size="large" sticker />
+        <Mascot mood="hungry" size="small" sticker />
+        <Mascot mood="hungry" size="small" />
+      </>,
+    )
+
+    const ids = [...container.querySelectorAll('filter')].map((filter) => filter.id)
+    expect(ids).toHaveLength(2)
+    expect(new Set(ids).size).toBe(2)
+    ids.forEach((id) => {
+      expect(container.querySelector(`g[filter="url(#${id})"]`)).not.toBeNull()
+    })
+  })
+
+  it('gives each drool of « À table » a clip path of its own', () => {
+    const { container } = render(
+      <>
+        <Mascot mood="hungry" size="medium" />
+        <Mascot mood="hungry" size="small" />
+      </>,
+    )
+
+    const ids = [...container.querySelectorAll('clipPath')].map((clip) => clip.id)
+    expect(new Set(ids).size).toBe(2)
+  })
+
+  it('draws eight different moods', () => {
     const drawn = MOODS.map(
       (mood) => render(<Mascot mood={mood} size="small" />).container.innerHTML,
     )
