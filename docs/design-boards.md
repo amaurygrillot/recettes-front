@@ -161,7 +161,7 @@ Built from `Marque-ecrans` (sign-in), `Compte-inscription`, `Compte-mot-de-passe
 full-screen pages (no tabs, no top bar) built on one `AuthFrame`: a butter band with the logo (232 px high; the welcome 280; the sign-in has no
 band but Mijotine, see [R9 and the sign-in](#r9--mijotine--à-table--and-the-sign-in-retouche-9-mijotine-a-table-retouche-4-situations)) and the way back, « Retour », as a 52 px pill in its corner. From 600 px the band disappears into a
 calm striped background (`bg-calm-stripes`, the two palest butters), the logo sits above a centred 520 px card (radius 24, 28 / 32
-padding). **The sign-in is the exception from 1024 px**: a 960 px card with the butter panel (300 px logo) beside the form, on the plain
+padding). **The sign-in is the exception from 1024 px**: a 960 px card with the butter panel (Mijotine, 300 px high, since R4) beside the form, on the plain
 page, as `Marque-ecrans` draws it. The routes are lazy: an entry screen costs nothing to the pages everybody opens.
 
 **The logo on butter** (the mockup comment of 4 December 2026, `LogoBadge`): never repainted, it stands in colour with its name on a
@@ -361,7 +361,7 @@ link (like the recipe, no login). Checked in the browser pane at 390, 768 and 12
   top bar, the step moves aside), the same checklist: lines of 64 px with a 36 px box, a ready line is yellow-ticked, struck through and in ink 700 (still 6.9:1). The ticks live as long
   as the recipe is open (nothing is stored: what was set out an hour ago says nothing about the next time); « 3 sur 10 prêts » is on the row, in the sheet and beside the top button.
 - **Leaving asks** (`QuitDialog`): « Quitter le pas à pas ? » with « Rester » (secondary, first, focused) and « Quitter » (primary: nothing is lost, so no brick).
-- **The end** (`FinishScreen`): « Bon appétit ! » (focused), ``the brick stamp laid on the cover photo`` (**replaced by R9**: Mijotine « À table »), what was cooked (« l'unique étape » in the singular), the cook's
+- **The end** (`FinishScreen`): « Bon appétit ! » (focused), ~~the brick stamp laid on the cover photo~~ (**replaced by R9**: Mijotine « À table »), what was cooked (« l'unique étape » in the singular), the cook's
   tip in the stitched frame (`AdviceNote`, promoted to a shared component, titled « le petit conseil » here as on the board; the recipe page says « le conseil de la cuisinière ») only when the recipe has one, and
   « Revenir à la recette » (primary) / « Retour aux recettes ».
 - **The photos** reuse `PhotoViewer`, which gained the counter pill (« 2 / 3 ») and a swipe from the board; one photo is a 4:3 frame with 24 px corners, several a row of thumbnails.
@@ -396,7 +396,7 @@ boards show the ingredients sheet, the end screen, the limit cases and the table
   is short (the reading area is a column whose text fills it, so the hint's sticky row ends at the bottom).
 - **Built in `StepContent`**, which no longer has a `showStamp` (it had one while the stamp stayed on a tablet): the instruction, then the photos.
   `StepNumber` lost its `word` variant, the 104 px stamp, and is only the 64 px number of a step of the recipe page; the `stamp` string is gone.
-- ``**Stays**: the « bon appétit ! » stamp of the end screen`` (R9 has since replaced it with Mijotine).
+- ~~**Stays**: the « bon appétit ! » stamp of the end screen~~ (R9 has since replaced it with Mijotine).
 - **The six states of the board** (no photo, one photo, several, first with its swipe hint, last with « Terminer », very long step) are the
   existing states of the screen. The first version's fourth « ce qui change » (a 32 px « ÉTAPE 3 » pill, « si tu préfères le garder ») was an
   alternative offered to the user and is not built.
@@ -428,11 +428,11 @@ at 18° on the right edge of the pot, three thin steam lines, thin highlights, a
 
 ### R4 · the mascot « Mijotine » and the logo in situation (`Retouche-4-mascotte`, `-situations`, `-logo-en-situation`)
 
-The logo's cocotte, grown, with a name (Mijotine), seven moods and four sizes, put in the places where the app says something dry.
+The logo's cocotte, grown, with a name (Mijotine), seven moods (an eighth since R9) and four sizes, put in the places where the app says something dry.
 
 - **`Mascot`** (`src/components/Mascot`): `mood` is `happy` (contente) · `dejected` (dépitée) · `smitten` (coup de cœur) · `surprised` · `lost`
-  (perdue) · `asleep` (endormie) · `celebrating` (en fête); `size` is `xl` (240 px wide: empty states and error pages) · `large` (160: cards
-  without a photo) · `medium` (96: messages and dialogs) · `small` (64: stamp, avatar). The seven drawings are the board's symbols (`ms-*`),
+  (perdue) · `asleep` (endormie) · `celebrating` (en fête) · `hungry` (à table, R9); `size` is `xl` (240 px wide: empty states and error pages) · `large` (160: cards
+  without a photo) · `medium` (96: messages and dialogs) · `small` (64: stamp, avatar). The drawings are the boards' symbols (`ms-*`),
   copied as they are into `mascotShapes.tsx` with their colours as `--logo-*` variables (plus `--logo-herb` and the six `--logo-party-*`, from the `party-*` tokens, for the striped party hat and the confetti). **The faces were redrawn on the board after the first build** (a wider mouth with its tongue, a new party hat, other details), so `mascotShapes.tsx` was regenerated from the symbols as they are now; the hat's stripes are clipped by a clip path whose id comes from the `Mascot` that draws it (`useId`). It is
   **decorative** (`aria-hidden`): every place that shows it also says what it means in words, and the mood is never the only signal.
 - **Small sizes**: the board's prose says the steam and the accessories disappear at 64 px and under, but its own drawings at 64 and 40 px are

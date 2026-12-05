@@ -1010,7 +1010,25 @@ describe('CookingScreen', () => {
       await screen.findByRole('heading', { name: /Bon appétit/ })
 
       expect(sticker()).toBeInTheDocument()
-      expect(screen.queryByText(/^bon$/)).not.toBeInTheDocument()
+      // The stamp wrote « bon appétit ! » in lower case; the title has its capital.
+      expect(document.querySelector('main')).not.toHaveTextContent(/bon\s?appétit/)
+    })
+
+    it('keeps the title, and the focus on it, as the screen is turned across the layouts', async () => {
+      const screenWidth = installMatchMedia(390)
+      await cookToTheEnd()
+      const title = await screen.findByRole('heading', { level: 1, name: /Bon appétit/ })
+      const photo = screen.getByRole('img', { name: 'La tarte entière' })
+      expect(title).toHaveFocus()
+
+      for (const width of [768, 1280, 390]) {
+        act(() => {
+          screenWidth.resizeTo(width)
+        })
+        expect(screen.getByRole('heading', { level: 1 })).toBe(title)
+        expect(screen.getByRole('img', { name: 'La tarte entière' })).toBe(photo)
+        expect(title).toHaveFocus()
+      }
     })
 
     it('has Mijotine, and no photo, for a recipe without a cover', async () => {

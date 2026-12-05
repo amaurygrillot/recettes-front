@@ -22,6 +22,8 @@ interface HeadingProps {
   wide: boolean
   /** A phone's and a tablet's with a photo below: she lies over its top, as a sticker would. */
   overPhoto: boolean
+  /** Where the heading stands in the screen's layout. */
+  className?: string | undefined
 }
 
 /**
@@ -29,7 +31,7 @@ interface HeadingProps {
  * right, a little tilted; on a desktop she comes first and the title follows on one line. She is decoration: the words say
  * what happened.
  */
-function Heading({ ref, wide, overPhoto }: HeadingProps) {
+function Heading({ ref, wide, overPhoto, className }: HeadingProps) {
   return (
     <div
       className={classNames(
@@ -39,6 +41,7 @@ function Heading({ ref, wide, overPhoto }: HeadingProps) {
           : 'relative z-2 items-end justify-between gap-2',
         // 34 px of her lie over the photo on a phone, 40 from a tablet.
         overPhoto && '-mb-8.5 tablet:-mb-10',
+        className,
       )}
     >
       <h1
@@ -92,53 +95,53 @@ export function FinishScreen({ recipe }: FinishScreenProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const cover = recipe.photos[0]
 
-  const heading = <Heading ref={title} wide={desktop} overPhoto={cover !== undefined && !desktop} />
-  const photo = cover !== undefined && (
-    <img
-      src={cover.url}
-      alt={cover.alt}
-      className="relative z-1 aspect-3/2 w-full rounded-xl border-2 border-ink-900 object-cover desktop:aspect-4/3"
-    />
-  )
-  const words = (
-    <>
-      <p className="text-body text-ink-800 tablet:text-finish-lead">
-        {done.finished(recipe.steps.length, recipe.title)}
-      </p>
-      {recipe.advice !== undefined && (
-        <AdviceNote html={recipe.advice} title={done.tipTitle} label={done.tipLabel} />
-      )}
-    </>
-  )
-
   return (
     <main className="flex h-dvh flex-col bg-paper-100">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-7.5 pb-6 tablet:p-8 desktop:p-10">
-        {desktop ? (
-          // `m-auto` centres what fits and leaves what does not to be scrolled from its top.
-          <div className="m-auto flex w-full max-w-content items-center gap-10">
-            {photo && <div className="min-w-0 flex-1">{photo}</div>}
-            <div
-              className={classNames(
-                'flex min-w-0 flex-1 flex-col gap-4',
-                !photo && 'mx-auto max-w-170',
-              )}
-            >
-              {heading}
-              {words}
-              <div className="mt-1.5">
+        {/*
+          One tree at every width, so that turning a tablet keeps the title, the focus on it and the photo: only the
+          layout changes. A column; from a desktop a grid with the photo on the left and the words beside it, the two
+          rows meeting so that they stand centred against it. `my-auto` centres what fits and leaves what does not to be
+          scrolled from its top.
+        */}
+        <div
+          className={classNames(
+            'mx-auto flex w-full max-w-140 flex-col gap-4 tablet:gap-4.5 desktop:my-auto desktop:grid desktop:gap-x-10 desktop:gap-y-4',
+            cover === undefined ? 'desktop:max-w-170' : 'desktop:max-w-content desktop:grid-cols-2',
+          )}
+        >
+          <Heading
+            ref={title}
+            wide={desktop}
+            overPhoto={cover !== undefined && !desktop}
+            className={cover && 'desktop:col-start-2 desktop:row-start-1 desktop:self-end'}
+          />
+          {cover !== undefined && (
+            <img
+              src={cover.url}
+              alt={cover.alt}
+              className="relative z-1 aspect-3/2 w-full rounded-xl border-2 border-ink-900 object-cover desktop:col-start-1 desktop:row-span-2 desktop:row-start-1 desktop:aspect-4/3 desktop:self-center"
+            />
+          )}
+          <div
+            className={classNames(
+              'flex flex-col gap-4 tablet:gap-4.5 desktop:gap-4',
+              cover && 'desktop:col-start-2 desktop:row-start-2 desktop:self-start',
+            )}
+          >
+            <p className="text-body text-ink-800 tablet:text-finish-lead">
+              {done.finished(recipe.steps.length, recipe.title)}
+            </p>
+            {recipe.advice !== undefined && (
+              <AdviceNote html={recipe.advice} title={done.tipTitle} label={done.tipLabel} />
+            )}
+            {tabletOrMore && (
+              <div className="desktop:mt-1.5">
                 <WaysOut recipeId={recipe.id} side />
               </div>
-            </div>
+            )}
           </div>
-        ) : (
-          <div className="mx-auto flex w-full max-w-140 flex-col gap-4 tablet:gap-4.5">
-            {heading}
-            {photo}
-            {words}
-            {tabletOrMore && <WaysOut recipeId={recipe.id} side />}
-          </div>
-        )}
+        </div>
       </div>
       {!tabletOrMore && (
         <div className="flex-none border-t-2 border-ink-900 bg-paper-50 px-4 pt-3 pb-5.5">

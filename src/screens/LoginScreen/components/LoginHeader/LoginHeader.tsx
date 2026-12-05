@@ -31,7 +31,6 @@ export function LoginHeader() {
         label={appStrings.navigation.searchField}
         icon="search"
         variant="round"
-        size="medium"
         onClick={() => {
           openSearch()
         }}
