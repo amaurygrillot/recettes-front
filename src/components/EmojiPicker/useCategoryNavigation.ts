@@ -1,5 +1,6 @@
 import type { EmojiData } from 'frimousse'
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { REDUCED_MOTION_QUERY } from '../../lib/breakpoints'
 import { activeCategory, categoryPositions } from '../../lib/emoji/categoryPositions'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 
@@ -25,7 +26,7 @@ export function useCategoryNavigation(
   )
   const chosenCategory = data.emojis.find((emoji) => emoji.emoji === chosen)?.category
   const [active, setActive] = useState<number | undefined>(chosenCategory ?? positions[0]?.index)
-  const instant = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const instant = useMediaQuery(REDUCED_MOTION_QUERY)
   const placed = useRef(false)
 
   // On opening, the list is put on the category of the emoji in force, once. The list is laid out a few

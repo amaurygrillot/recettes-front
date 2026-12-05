@@ -7,9 +7,10 @@ export interface CookingProgress {
   step: number
   /** The last step was passed: the screen of the end is shown. */
   finished: boolean
-  previous: () => void
-  /** The next step, or the end after the last one. */
-  next: () => void
+  /** Another step is the one being cooked (kept within the recipe's steps). */
+  goTo: (step: number) => void
+  /** The last step is done. */
+  finish: () => void
 }
 
 /**
@@ -19,9 +20,8 @@ export interface CookingProgress {
  * not worth coming back to: they forget it.
  */
 export function useCookingProgress(recipeId: string, stepCount: number): CookingProgress {
-  const [step, setStep] = useState(() =>
-    Math.min(Math.max(readCookingStep(recipeId) ?? 1, 1), stepCount),
-  )
+  const within = (target: number) => Math.min(Math.max(target, 1), stepCount)
+  const [step, setStep] = useState(() => within(readCookingStep(recipeId) ?? 1))
   const [finished, setFinished] = useState(false)
 
   useEffect(() => {
@@ -32,14 +32,10 @@ export function useCookingProgress(recipeId: string, stepCount: number): Cooking
   return {
     step,
     finished,
-    previous: () => {
-      setStep((current) => Math.max(current - 1, 1))
+    goTo: (target) => {
+      setStep(within(target))
     },
-    next: () => {
-      if (step < stepCount) {
-        setStep(step + 1)
-        return
-      }
+    finish: () => {
       logger.info('A recipe was cooked to its last step')
       setFinished(true)
     },

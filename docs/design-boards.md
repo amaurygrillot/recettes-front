@@ -7,7 +7,7 @@ values are in [design-tokens.md](design-tokens.md); the canvas remains the sourc
 | Screen | Boards (files under `project/`) |
 |---|---|
 | Foundations | `Main` (colors) · `Typographie` · `Fondations` · `Boutons-champs` · `Champs-avances` · `Grille` · `Icones` |
-| Shell and components | `Navigation` · `Bouton-flottant-feuille` · `Retours-chargement` · `Avatar-voir-plus` · `Carte-navigation` · `Logo-bol` (replaced by R2) · `Marque-ecrans` |
+| Shell and components | `Navigation` · `Bouton-flottant-feuille` · `Retours-chargement` · `Avatar-voir-plus` · `Carte-navigation` · `Logo-bol` (replaced by R2; no longer on the canvas since 5 December 2026) · `Marque-ecrans` |
 | HomeScreen | `Accueil-mobile` · `Accueil-etats` · `Carte-accueil` · `Accueil-tablette` · `Accueil-ordinateur` |
 | SearchScreen | `Rechercher-entrees` · `Rechercher-filtres` · `Rechercher-etats` · `Rechercher-mes-recettes` · `Rechercher-tablette` · `Rechercher-ordinateur` |
 | RecipeScreen | `Fiche-haut` · `Fiche-corps` · `Fiche-audiences` · `Fiche-etats` · `Fiche-grands-ecrans` |
@@ -128,8 +128,11 @@ Public: the content is the same for a visitor, a member and the author; only the
   first line, adapted amounts highlighted. Decisions and differences: [quantity-scaling.md](quantity-scaling.md).
 - **Ingredients**: groups with their title, quantity in bold, `ingredientLine` adds « de » or « d' » between the unit and the name (silent
   or aspirated h: the short list of aspirated words is in `lib/ingredientLine.ts`) and writes quantities with the French comma.
-- **Steps**: numbered consecutively (`StepNumber`, the brick stamp), text in `RichTextView`; one photo shows large, several as a row of
-  thumbnails; a touch opens `PhotoViewer` (a Radix dialog: arrows, arrow keys, Escape, focus returns to the thumbnail).
+- **Steps**: an `<ol>`, each numbered in the left margin on a dashed thread that leads to the next one (`StepNumber`: a 36 px
+  disc level with the first line of the text, which the number therefore takes no height from; no thread after the last, no rule
+  between steps). It replaces the tilted brick stamp that stood above each step (a comment on the mock, 4 December 2026). The text is in
+  `RichTextView`; one photo shows large, several as a row of thumbnails; a touch opens `PhotoViewer` (a Radix dialog: arrows, arrow
+  keys, Escape, focus returns to the thumbnail).
 - **Rich text**: every stored HTML goes through `RichTextView`, the only place that uses `dangerouslySetInnerHTML`. DOMPurify keeps `p`,
   `br`, `strong`, `b`, `em`, `i`, `ul`, `ol`, `li` and no attribute at all (tested with script, event handler, link, image and style cases).
 - **The shell's « + » is hidden** on this page (`useCreateButtonMode('hidden')`): the page has its own actions and the button would cover
@@ -155,11 +158,14 @@ Public: the content is the same for a visitor, a member and the author; only the
 
 Built from `Marque-ecrans` (sign-in), `Compte-inscription`, `Compte-mot-de-passe-oublie`, `Compte-nouveau-mot-de-passe` and
 `Compte-public-grands-ecrans` (the tablet and desktop versions of the three last), checked at 390, 768 and 1280 px. They are
-full-screen pages (no tabs, no top bar) built on one `AuthFrame`: a butter band with the logo (232 px high, 160 px logo; the welcome 280 / 196; the sign-in has no
+full-screen pages (no tabs, no top bar) built on one `AuthFrame`: a butter band with the logo (232 px high; the welcome 280; the sign-in has no
 band but Mijotine, see [R9 and the sign-in](#r9--mijotine--à-table--and-the-sign-in-retouche-9-mijotine-a-table-retouche-4-situations)) and the way back, « Retour », as a 52 px pill in its corner. From 600 px the band disappears into a
 calm striped background (`bg-calm-stripes`, the two palest butters), the logo sits above a centred 520 px card (radius 24, 28 / 32
 padding). **The sign-in is the exception from 1024 px**: a 960 px card with the butter panel (300 px logo) beside the form, on the plain
 page, as `Marque-ecrans` draws it. The routes are lazy: an entry screen costs nothing to the pages everybody opens.
+
+**The logo on butter** (the mockup comment of 4 December 2026, `LogoBadge`): never repainted, it stands in colour with its name on a
+cream badge (paper-50, 2 px ink, radius 22), band or stripes; the cocotte is 88 px, 108 px on the welcome of a phone.
 
 - **Sign-in (`/connexion`)**: the field stays « Nom d'utilisateur » (the API logs in by username; the board says « Adresse e-mail »).
   A refused login (401) is one banner on top and the **password** field in its brick frame (`TextField invalid`, no message of its own);
@@ -320,15 +326,30 @@ link (like the recipe, no login). Checked in the browser pane at 390, 768 and 12
   (`app/recipeView`, moved there from the recipe screen since both read it). A recipe that is not there, that cannot be loaded (`RecipeProblem`,
   moved to `app/` for the same reason, with its « Réessayer ») or that has **no step** is said on a page of its own: the mode is never opened empty
   (the entry button does not exist for such a recipe, this is for a typed address).
-- **A step** (`Cooking`): the top (« Quitter », the title on up to two lines, « Étape 3 sur 8 » and the progress), ~~the stamp (`StepNumber` with its word: brick,
-  104 px, tilted)~~ (**gone since R5, on every screen**: the number is in the bar), the instruction in the 22/34 text (`RichTextView`, sanitised like everywhere), the photos, a full-width « Ingrédients » row, and the
-  foot with « Précédent » and « Suivant » (64 px, the second twice as wide, « Terminer » with a tick on the last step). Only the instruction scrolls, from its
-  top for each step; a fade at the foot says when there is more below. A recipe of one step has no progress and no « Précédent ».
-- **Progress** (`StepProgress`): a segment per step up to twelve (done in ink, current in yellow with an ink outline, to come in cream with a lighter outline: three signs, not
-  the colour alone), a thin continuous bar (`ProgressBar size="thin"`) from thirteen. It is `role="progressbar"`, and « Étape 3 sur 8 » is a polite live region.
-- **Three ways forward and back, none the only one**: the buttons, a swipe (`useSwipe`: a finger or a pen, at least 60 px and mostly sideways, so scrolling is not a swipe, and never
-  a mouse, which selects text), and « ← » « → » on a keyboard (« Échap » asks to quit); the keys are left alone while a dialog, a sheet or the viewer is open. A hint
-  « Glisse pour changer d'étape » is told once per device (`localStorage`), disappears after six seconds or at the first change of step.
+- **Follow the thread** (the mockup comment of 4 December 2026: the mode is no longer one screen per step, on any screen size): the top (« Quitter »
+  with its cross, the title on up to two lines, « Étape 3 sur 8 » and the progress), **every step in one vertical list** (`StepList`), a full-width
+  « Ingrédients » row on a phone, and the foot with « Précédent » and « Suivant » (64 px, the second twice as wide, « Terminer » with a tick). A recipe of
+  one step has no progress and no « Précédent ». From a tablet the progress stands above the list, in its column.
+- **A step** (`StepCard`): the number on its dashed thread in the margin (`StepNumber`, the disc of the recipe page; no thread after the last), the
+  instruction in the 22/34 text (`RichTextView`, sanitised like everywhere), then the photos. **The step in focus** is a card (paper-50, 2 px ink,
+  radius 20, the stamp shadow) with a butter-300 disc and ink text; **the others** have no card, an ink-500 disc outline, brown text (`tone="soft"`) and
+  photos faded to 55 %. Both have the same padding and border width: **nothing moves when the focus passes on**.
+- **The focus follows the scroll** (`useStepScroll`, `stepAtLine`): the list snaps (`scroll-snap`, the browser's own) and the step whose card crosses
+  its middle line, or is nearest to it, is the one being cooked. So a step **taller than the list** keeps the focus until the next one reaches the
+  middle; chosen by a button, a key or a touch, it starts at the top (the others are centred), just under the top fade
+  (the board draws it 24 px higher and with no fade: the list keeps its fade, which says there is something above). Half a list of room before the first step and after the
+  last lets both come to the middle, and a 28 px fade at each end says the list goes on.
+- **Four ways to move on**: scrolling, touching a step (a button laid over the card, « Aller à l'étape 3 », under the photos, which keep their own
+  touch), « Précédent » and « Suivant », and the four arrow keys (« Échap » asks to quit). « ↓ » stops at the last step, only « → » and « Terminer » end
+  the recipe; « ↑ » and « ↓ » are left to the ingredients panel while the focus is in it; the keys are left alone while a dialog, a sheet or the viewer
+  is open. **There is no sideways swipe any more** (`useSwipe` is now only the photo viewer's). A scroll the app starts glides, or jumps for whoever
+  asked for less motion; while it is on its way, what passes by the middle does not take the focus (a finger or the wheel takes over at once).
+- **Progress** (`StepProgress`): a segment per step up to twelve (done in ink, current in yellow with an ink outline, to come in cream with a lighter
+  outline: three signs, not the colour alone), a thin continuous bar (`ProgressBar size="thin"`) from thirteen. It follows the focus at once. The
+  **announcement waits until the list has stopped** (150 ms without a move): a `status` of its own, while the visible words are hidden from assistive
+  technology (the `progressbar` carries them).
+- **The hint** « Fais défiler pour voir la suite » (`useScrollHint`) replaces « Glisse pour changer d'étape »: on every screen size, until the first
+  scroll or change of step on the device, never when nothing comes after. No timer any more.
 - **Where the cook is** (`useCookingProgress`, `app/cookingProgress`): the step is remembered from the second one on, so that the recipe page says « Reprendre à l'étape 3 »; coming back to the first
   step or finishing forgets it; a remembered step past the last one (the recipe lost some) is clamped. Quitting keeps it.
 - **Quantities** (since the « Quantités » boards): the list to tick shows the amounts adapted on the recipe page, says for
@@ -341,11 +362,15 @@ link (like the recipe, no login). Checked in the browser pane at 390, 768 and 12
   tip in the stitched frame (`AdviceNote`, promoted to a shared component, titled « le petit conseil » here as on the board; the recipe page says « le conseil de la cuisinière ») only when the recipe has one, and
   « Revenir à la recette » (primary) / « Retour aux recettes ».
 - **The photos** reuse `PhotoViewer`, which gained the counter pill (« 2 / 3 ») and a swipe from the board; one photo is a 4:3 frame with 24 px corners, several a row of thumbnails.
+  Since every step is on the page, a photo's name says its step (« Agrandir la photo 2 sur 3 de l'étape 3 »), and photos load as they come near.
 - **Not on the boards, but a kitchen needs it**: the screen is kept on while cooking (`useWakeLock`, the Screen Wake Lock API; asked again when the page is back, ignored where the browser has none or refuses).
   No timer, no other function the data does not have (the board says so).
 - **Differences from the boards**: the title may take two lines (at 390 px a long title would otherwise be cut by the large « Quitter »); there is no key for « Ingrédients » (none is drawn); « Ingrédients » uses the
-  « Couverts » icon the board suggests; the board's photo « Agrandir la photo » is a button, not a link.
-- **Tests**: `CookingScreen.test.tsx` goes through every state and gesture at the three widths; the hooks that need a browser API (`useSwipe`, `useWakeLock`, `useCanScrollMore`) have their own tests.
+  « Couverts » icon the board suggests; the board's photo « Agrandir la photo » is a button, not a link. The scroll hint lies **over** the foot of
+  the list rather than under it, so that the list does not change height (and move the step) when the hint goes away.
+- **Tests**: `CookingScreen.test.tsx` goes through every state and gesture at the three widths, with the cards' boxes set by hand since jsdom has no
+  layout (the snapping itself is the browser's, checked in a real one); `stepAtLine` and the hooks that need a browser API (`useWakeLock`) have their
+  own tests.
 
 ## Retouches
 
@@ -360,6 +385,8 @@ Replaces the stamp of `Pas-a-pas-etape`: the brick « ÉTAPE n » seal of 104 px
 **It was first drawn for a phone only; the board was then changed to remove it on every screen** (phone, tablet and desktop: the three other R5
 boards show the ingredients sheet, the end screen, the limit cases and the tablet and desktop layouts without it), and that is what is built.
 
+- **Since 4 December 2026** the mode is a list that [follows the thread](#cookingscreen-recettesidpas-a-pas): the number is back beside each step,
+  as the 36 px disc on its thread, and the swipe hint is the scroll hint. What follows is R5 as it was built.
 - **Nothing else moves**: the bar, the 22/34 instruction (560 px at most on a tablet, in a 560 px column, and 680 px on a desktop), the photos
   (one 4:3 frame or a row of thumbnails), « Ingrédients », « Précédent », « Suivant » and the swipe hint keep their sizes and places. The
   padding under the bar stays 14 px. The swipe hint stays at the foot of the reading area, just above « Ingrédients », also when the instruction
@@ -373,7 +400,7 @@ boards show the ingredients sheet, the end screen, the limit cases and the table
 
 ### R2 · the cocotte logo (`Retouche-2-cocotte`)
 
-Replaces the « Sceau et bol » logo (`Logo-bol`, and the seal of `Marque-ecrans`) everywhere. The board's proposal B is the validated one: lid open
+Replaces the « Sceau et bol » logo (`Logo-bol`, a board since removed from the canvas, and the seal of `Marque-ecrans`) everywhere. The board's proposal B is the validated one: lid open
 at 18° on the right edge of the pot, three thin steam lines, thin highlights, a real mouth.
 
 - **Four drawings, one per format** (the board's table of what each size keeps and drops): large (`pb-L`: everything), lockup (`pb-M`: no
@@ -385,6 +412,8 @@ at 18° on the right edge of the pot, three thin steam lines, thin highlights, a
   the optical size of the font is pinned to the board's, 36 under the large logo and 29 beside the lockup, and the widths measured there are
   fixed with `textLength`); the mark under 40 px draws the icon. Tones as before; the board's one-colour version is cream fills with ink lines
   (not transparent). The accessible name is unchanged (« Il en reste un peu »).
+- Since 4 December 2026 the logo on butter is `LogoBadge` ([auth screens](#auth-screens-sign-in-registration-forgotten-and-new-password)); the two
+  bullets that speak of the logo's box in `AuthFrame` (below and in R4) are as they were first built.
 - **The large logo is taller than the old seal was for the same `size`**, because the name is part of it (the board draws the cocotte alone with
   the name under it): in `AuthFrame` the same box now holds the cocotte and its name. Where the logo sits and how big is the work of R4
   (« logo en situation »).

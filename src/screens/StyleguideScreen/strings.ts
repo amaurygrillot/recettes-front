@@ -5,7 +5,7 @@ export const strings = {
   logo: {
     title: 'Logo',
     large: 'Grand logo, 160 px',
-    largeOnButter: 'Grand logo sur beurre',
+    largeOnButter: 'Sur beurre : la pastille',
     largeMono: 'Grand logo, une couleur',
     lockup: 'En ligne, 40 px',
     mark: 'Marque compacte, 96 à 40 px',

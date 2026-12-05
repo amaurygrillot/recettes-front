@@ -82,15 +82,54 @@ function renderCooking(body: object = recipe(), path = '/recettes/42/pas-a-pas')
 const next = () => screen.getByRole('button', { name: /^(Suivant|Terminer)/ })
 const previous = () => screen.getByRole('button', { name: 'Précédent' })
 const instruction = (text: string) => screen.getByText(text)
+/** Where the bar says the cook is. */
+const position = () => screen.getByRole('progressbar').getAttribute('aria-label')
+const list = () => screen.getByRole('region', { name: 'Les étapes' })
+/** The card in focus: the one the list marks as the current step. */
+function inFocus(): HTMLElement {
+  const current = list().querySelectorAll<HTMLElement>('[aria-current="step"]')
+  const [card] = current
+  if (current.length !== 1 || card === undefined) throw new Error('One step is in focus, always')
+  return card
+}
+const focused = (number: number) =>
+  expect(within(inFocus()).getByRole('heading', { name: `Étape ${number}` })).toBeInTheDocument()
+
+const CARD = 300
+const GAP = 6
+const LIST = 400
+
+/** jsdom has no layout: gives the list and its cards the boxes they would have with `number` in the middle. */
+function layOut(number: number, height: number = CARD) {
+  const region = list()
+  region.getBoundingClientRect = () => new DOMRect(0, 0, 390, LIST)
+  region.querySelectorAll<HTMLElement>('[data-step]').forEach((card, index) => {
+    const top = (LIST - height) / 2 + (index - (number - 1)) * (height + GAP)
+    card.getBoundingClientRect = () => new DOMRect(0, top, 390, height)
+  })
+}
+
+/** The list moves with `number` in the middle, nobody's finger on it. */
+function moveList(number: number) {
+  layOut(number)
+  fireEvent.scroll(list())
+}
+
+/** The finger brings `number` to the middle of the list. */
+function scrollToStep(number: number) {
+  fireEvent.touchStart(list())
+  moveList(number)
+}
 
 describe('CookingScreen', () => {
   beforeEach(() => {
     installMatchMedia(390)
     // Told once: the tests that look at the hint start from a device that never saw it.
-    window.localStorage.setItem('recettes.cooking-hint', '1')
+    window.localStorage.setItem('recettes.cooking-scroll-hint', '1')
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     removeMatchMedia()
     window.localStorage.clear()
     Reflect.deleteProperty(navigator, 'wakeLock')
@@ -278,34 +317,46 @@ describe('CookingScreen', () => {
     })
   })
 
-  describe('a step', () => {
-    it('is the whole screen: the title, where the cook is, the instruction and the buttons', async () => {
+  describe('the list of the steps', () => {
+    it('shows every step, with the title, where the cook is and the buttons', async () => {
       renderCooking()
 
       expect(
         await screen.findByRole('heading', { level: 1, name: 'Tarte fine aux pommes' }),
       ).toBeVisible()
-      expect(screen.getByText('Étape 1 sur 3')).toBeVisible()
-      expect(screen.getByRole('progressbar', { name: 'Étape 1 sur 3' })).toHaveAttribute(
-        'aria-valuenow',
-        '1',
-      )
+      expect(position()).toBe('Étape 1 sur 3')
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
       expect(instruction('Préchauffe le four à 200 °C.')).toBeVisible()
+      expect(instruction('Ajoute l’œuf.')).toBeVisible()
+      expect(instruction('Épluche les pommes.')).toBeVisible()
       expect(screen.getByRole('button', { name: 'Quitter' })).toBeVisible()
       expect(screen.getByRole('button', { name: 'Ingrédients' })).toBeVisible()
     })
 
-    it.each([390, 599, 600, 768, 1280])(
-      'has no stamp of the step at $width px: the bar says the number',
-      async (width) => {
-        installMatchMedia(width)
-        renderCooking()
-        await screen.findByText('Préchauffe le four à 200 °C.')
+    it('is an ordered list with the first step in focus, each threaded to the next and the last to nothing', async () => {
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
 
-        expect(screen.queryByText('ÉTAPE')).not.toBeInTheDocument()
-        expect(screen.getByText('Étape 1 sur 3')).toBeVisible()
-      },
-    )
+      const cards = within(list()).getAllByRole('listitem')
+
+      expect(cards[0]?.closest('ol')).not.toBeNull()
+      expect(cards).toHaveLength(3)
+      focused(1)
+      expect(cards.map((card) => card.querySelector('[data-thread]') !== null)).toEqual([
+        true,
+        true,
+        false,
+      ])
+    })
+
+    it.each([390, 768, 1280])('keeps the same cards at %s px, in focus or not', async (width) => {
+      installMatchMedia(width)
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+
+      expect(within(list()).getAllByRole('listitem')).toHaveLength(3)
+      expect(position()).toBe('Étape 1 sur 3')
+    })
 
     it('goes forward and back with the buttons, the first having no way back', async () => {
       const user = userEvent.setup()
@@ -314,20 +365,21 @@ describe('CookingScreen', () => {
       expect(previous()).toBeDisabled()
 
       await user.click(next())
-      expect(instruction('Ajoute l’œuf.')).toBeVisible()
-      expect(screen.getByText('Étape 2 sur 3')).toBeVisible()
+      focused(2)
+      expect(position()).toBe('Étape 2 sur 3')
       expect(previous()).toBeEnabled()
 
       await user.click(previous())
-      expect(instruction('Préchauffe le four à 200 °C.')).toBeVisible()
+      focused(1)
     })
 
-    it('says « Terminer » on the last step', async () => {
+    it('says « Terminer » only when the last step is in the middle', async () => {
       const user = userEvent.setup()
       renderCooking()
       await screen.findByText('Préchauffe le four à 200 °C.')
 
       await user.click(next())
+      expect(screen.queryByRole('button', { name: 'Terminer' })).not.toBeInTheDocument()
       await user.click(next())
 
       expect(screen.getByRole('button', { name: 'Terminer' })).toBeVisible()
@@ -340,8 +392,10 @@ describe('CookingScreen', () => {
       await screen.findByText('Instruction numéro 1.')
 
       expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Précédent' })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Terminer' })).toBeVisible()
+      focused(1)
     })
 
     it('has a segment for each step up to twelve, the current one marked', async () => {
@@ -370,9 +424,8 @@ describe('CookingScreen', () => {
       const user = userEvent.setup()
       renderCooking()
       await screen.findByText('Préchauffe le four à 200 °C.')
-      await user.click(next())
 
-      await user.click(screen.getByRole('button', { name: 'Agrandir la photo' }))
+      await user.click(screen.getByRole('button', { name: 'Agrandir la photo de l’étape 2' }))
 
       expect(await screen.findByRole('dialog', { name: 'Photo 1 sur 1' })).toBeVisible()
     })
@@ -381,10 +434,10 @@ describe('CookingScreen', () => {
       const user = userEvent.setup()
       renderCooking()
       await screen.findByText('Préchauffe le four à 200 °C.')
-      await user.click(next())
-      await user.click(next())
 
-      await user.click(screen.getByRole('button', { name: 'Agrandir la photo 2 sur 3' }))
+      await user.click(
+        screen.getByRole('button', { name: 'Agrandir la photo 2 sur 3 de l’étape 3' }),
+      )
 
       expect(await screen.findByRole('dialog', { name: 'Photo 2 sur 3' })).toBeVisible()
       expect(screen.getByText('2 / 3')).toBeVisible()
@@ -398,41 +451,150 @@ describe('CookingScreen', () => {
     })
   })
 
-  describe('changing step', () => {
-    it('follows a swipe of the finger, to the left for the next and to the right for the previous', async () => {
+  describe('following the thread', () => {
+    it('gives the focus to the step the finger brings to the middle', async () => {
       renderCooking()
       await screen.findByText('Préchauffe le four à 200 °C.')
-      const reading = screen.getByRole('region', { name: 'Étape 1 sur 3' })
 
-      fireEvent.pointerDown(reading, { clientX: 300, clientY: 400, pointerType: 'touch' })
-      fireEvent.pointerUp(reading, { clientX: 100, clientY: 410, pointerType: 'touch' })
-      expect(instruction('Ajoute l’œuf.')).toBeVisible()
+      scrollToStep(3)
 
-      fireEvent.pointerDown(reading, { clientX: 100, clientY: 400, pointerType: 'touch' })
-      fireEvent.pointerUp(reading, { clientX: 300, clientY: 400, pointerType: 'touch' })
-      expect(instruction('Préchauffe le four à 200 °C.')).toBeVisible()
+      focused(3)
+      expect(position()).toBe('Étape 3 sur 3')
+      expect(screen.getByRole('button', { name: 'Terminer' })).toBeVisible()
+      expect(readCookingStep('42')).toBe(3)
+
+      scrollToStep(2)
+
+      focused(2)
+      expect(position()).toBe('Étape 2 sur 3')
     })
 
-    it('does not take scrolling for a swipe', async () => {
+    it('says the step once the list has stopped, not while it moves', async () => {
       renderCooking()
       await screen.findByText('Préchauffe le four à 200 °C.')
-      const reading = screen.getByRole('region', { name: 'Étape 1 sur 3' })
 
-      fireEvent.pointerDown(reading, { clientX: 300, clientY: 700, pointerType: 'touch' })
-      fireEvent.pointerUp(reading, { clientX: 250, clientY: 300, pointerType: 'touch' })
+      scrollToStep(2)
+      scrollToStep(3)
 
-      expect(instruction('Préchauffe le four à 200 °C.')).toBeVisible()
+      expect(screen.getByRole('status')).toHaveTextContent('Étape 1 sur 3')
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent('Étape 3 sur 3')
+      })
     })
 
-    it('follows the arrow keys', async () => {
+    it('says the step reached by a button once the list has had time to get there', async () => {
+      const user = userEvent.setup()
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+
+      await user.click(next())
+
+      expect(screen.getByRole('status')).toHaveTextContent('Étape 1 sur 3')
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent('Étape 2 sur 3')
+      })
+    })
+
+    it('goes to a step that is touched', async () => {
+      const user = userEvent.setup()
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+
+      await user.click(screen.getByRole('button', { name: 'Aller à l’étape 3' }))
+
+      focused(3)
+      expect(position()).toBe('Étape 3 sur 3')
+    })
+
+    it('keeps the step that is asked for while the list is on its way to it', async () => {
+      const user = userEvent.setup()
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+
+      await user.click(next())
+      // The first frames of the way there still have the first step in the middle.
+      moveList(1)
+
+      focused(2)
+    })
+
+    it('lets the finger take over a list on its way', async () => {
+      const user = userEvent.setup()
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+      await user.click(next())
+
+      fireEvent.pointerDown(list())
+      scrollToStep(3)
+
+      focused(3)
+    })
+
+    it('brings the step chosen to the middle, gently', async () => {
+      const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+      const user = userEvent.setup()
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+      scroll.mockClear()
+
+      await user.click(next())
+
+      expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'center', behavior: 'smooth' })
+      expect(scroll.mock.contexts[0]).toBe(inFocus())
+    })
+
+    it('starts a step taller than the list at its top', async () => {
+      const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+      const user = userEvent.setup()
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+      const [, second] = within(list()).getAllByRole('listitem')
+      Object.defineProperty(list(), 'clientHeight', { configurable: true, value: LIST })
+      Object.defineProperty(second, 'offsetHeight', { configurable: true, value: 900 })
+      scroll.mockClear()
+
+      await user.click(next())
+
+      expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'start', behavior: 'smooth' })
+    })
+
+    it('does not move on its own when the finger is what chose the step', async () => {
+      const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+      scroll.mockClear()
+
+      scrollToStep(2)
+
+      expect(scroll).not.toHaveBeenCalled()
+    })
+
+    it('jumps rather than glides for whoever asked for less motion', async () => {
+      installMatchMedia(390, true, true)
+      const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+      const user = userEvent.setup()
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+      scroll.mockClear()
+
+      await user.click(next())
+
+      expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'center', behavior: 'instant' })
+    })
+
+    it('follows the four arrow keys', async () => {
       const user = userEvent.setup()
       renderCooking()
       await screen.findByText('Préchauffe le four à 200 °C.')
 
       await user.keyboard('{ArrowRight}')
-      expect(instruction('Ajoute l’œuf.')).toBeVisible()
+      focused(2)
+      await user.keyboard('{ArrowDown}')
+      focused(3)
+      await user.keyboard('{ArrowUp}')
+      focused(2)
       await user.keyboard('{ArrowLeft}')
-      expect(instruction('Préchauffe le four à 200 °C.')).toBeVisible()
+      focused(1)
     })
 
     it('does not go before the first step', async () => {
@@ -441,8 +603,31 @@ describe('CookingScreen', () => {
       await screen.findByText('Préchauffe le four à 200 °C.')
 
       await user.keyboard('{ArrowLeft}')
+      await user.keyboard('{ArrowUp}')
 
-      expect(screen.getByText('Étape 1 sur 3')).toBeVisible()
+      expect(position()).toBe('Étape 1 sur 3')
+    })
+
+    it('stays on the last step with « ↓ », which only moves down the list', async () => {
+      const user = userEvent.setup()
+      saveCookingStep('42', 3)
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+
+      await user.keyboard('{ArrowDown}')
+
+      expect(position()).toBe('Étape 3 sur 3')
+      expect(screen.queryByRole('heading', { name: /Bon appétit/ })).not.toBeInTheDocument()
+    })
+
+    it('ignores a sideways swipe: the list only goes up and down', async () => {
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+
+      fireEvent.pointerDown(list(), { clientX: 300, clientY: 400, pointerType: 'touch' })
+      fireEvent.pointerUp(list(), { clientX: 100, clientY: 410, pointerType: 'touch' })
+
+      expect(position()).toBe('Étape 1 sur 3')
     })
   })
 
@@ -458,26 +643,30 @@ describe('CookingScreen', () => {
       expect(readCookingStep('42')).toBe(2)
     })
 
-    it('is taken up again where it was left', async () => {
+    it('is taken up again where it was left, in the middle at once', async () => {
+      const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
       saveCookingStep('42', 2)
       renderCooking()
 
-      expect(await screen.findByText('Étape 2 sur 3')).toBeVisible()
-      expect(instruction('Ajoute l’œuf.')).toBeVisible()
+      await screen.findByRole('progressbar', { name: 'Étape 2 sur 3' })
+
+      focused(2)
+      expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'center', behavior: 'instant' })
+      expect(scroll.mock.contexts[0]).toBe(inFocus())
     })
 
     it('never goes past the last step, even if the recipe has lost some since', async () => {
       saveCookingStep('42', 9)
       renderCooking()
 
-      expect(await screen.findByText('Étape 3 sur 3')).toBeVisible()
+      expect(await screen.findByRole('progressbar', { name: 'Étape 3 sur 3' })).toBeVisible()
     })
 
     it('is forgotten when the cook comes back to the first step', async () => {
       const user = userEvent.setup()
       saveCookingStep('42', 2)
       renderCooking()
-      await screen.findByText('Étape 2 sur 3')
+      await screen.findByRole('progressbar', { name: 'Étape 2 sur 3' })
 
       await user.click(previous())
 
@@ -547,16 +736,18 @@ describe('CookingScreen', () => {
       await waitFor(() => {
         expect(screen.queryByRole('dialog', { name: 'Ingrédients' })).not.toBeInTheDocument()
       })
-      expect(instruction('Préchauffe le four à 200 °C.')).toBeVisible()
+      focused(1)
     })
 
     it('leaves the arrow keys to the sheet while it is open', async () => {
       const user = userEvent.setup()
       await openSheet(user)
 
-      await user.keyboard('{ArrowRight}')
+      await user.keyboard('{ArrowRight}{ArrowDown}')
 
-      expect(screen.getByText('Étape 1 sur 3')).toBeInTheDocument()
+      expect(
+        screen.getByRole('progressbar', { name: 'Étape 1 sur 3', hidden: true }),
+      ).toBeInTheDocument()
     })
 
     it('has no accessibility violation once open', async () => {
@@ -608,7 +799,20 @@ describe('CookingScreen', () => {
 
       await user.keyboard('{ArrowRight}')
 
-      expect(instruction('Ajoute l’œuf.')).toBeVisible()
+      focused(2)
+    })
+
+    it('leave « ↑ » and « ↓ » to the list of the panel while the focus is in it', async () => {
+      const user = userEvent.setup()
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+      await user.click(screen.getByRole('button', { name: 'Ingrédients' }))
+      const panel = within(screen.getByRole('complementary', { name: 'Ingrédients' }))
+      panel.getByRole('checkbox', { name: /farine/ }).focus()
+
+      await user.keyboard('{ArrowDown}')
+
+      focused(1)
     })
 
     it('say what the keys do from a desktop', async () => {
@@ -666,9 +870,11 @@ describe('CookingScreen', () => {
 
       await user.keyboard('{Escape}')
       expect(screen.getByRole('alertdialog', { name: 'Quitter le pas à pas ?' })).toBeVisible()
-      await user.keyboard('{ArrowRight}')
+      await user.keyboard('{ArrowRight}{ArrowDown}')
 
-      expect(screen.getByText('Étape 1 sur 3')).toBeInTheDocument()
+      expect(
+        screen.getByRole('progressbar', { name: 'Étape 1 sur 3', hidden: true }),
+      ).toBeInTheDocument()
     })
   })
 
@@ -692,6 +898,15 @@ describe('CookingScreen', () => {
         screen.getByText('Tu as fini les 3 étapes de « Tarte fine aux pommes ».'),
       ).toBeVisible()
       expect(screen.getByRole('img', { name: 'La tarte entière' })).toBeVisible()
+    })
+
+    it('leaves the arrow keys to the page, which they scroll', async () => {
+      await cookToTheEnd()
+      const title = await screen.findByRole('heading', { level: 1, name: /Bon appétit/ })
+
+      // `fireEvent` answers false when the key's own action was prevented.
+      expect(fireEvent.keyDown(title, { key: 'ArrowDown' })).toBe(true)
+      expect(fireEvent.keyDown(title, { key: 'ArrowUp' })).toBe(true)
     })
 
     it('shows the cook’s tip when the recipe has one', async () => {
@@ -780,36 +995,80 @@ describe('CookingScreen', () => {
     })
   })
 
-  describe('the swipe hint', () => {
+  describe('the scroll hint', () => {
+    const hint = () => screen.queryByText('Fais défiler pour voir la suite')
+
     beforeEach(() => {
-      window.localStorage.removeItem('recettes.cooking-hint')
+      window.localStorage.removeItem('recettes.cooking-scroll-hint')
     })
 
-    it('is told the first time, and goes away when the step changes, for good', async () => {
+    it.each([390, 768, 1280])('is told the first time at %s px', async (width) => {
+      installMatchMedia(width)
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+
+      expect(hint()).toBeVisible()
+    })
+
+    it.each([
+      ['the wheel', () => fireEvent.wheel(list(), { deltaY: 100 })],
+      ['a finger that drags', () => fireEvent.touchMove(list())],
+      [
+        'a step that is reached',
+        () => {
+          scrollToStep(2)
+          return true
+        },
+      ],
+    ])('goes away at the first scroll, by %s, for good', async (_by, move) => {
+      renderCooking()
+      await screen.findByText('Préchauffe le four à 200 °C.')
+
+      move()
+
+      expect(hint()).not.toBeInTheDocument()
+      expect(window.localStorage.getItem('recettes.cooking-scroll-hint')).not.toBeNull()
+    })
+
+    it('goes away at the first change of step', async () => {
       const user = userEvent.setup()
       renderCooking()
-      expect(await screen.findByText('Glisse pour changer d’étape')).toBeVisible()
+      await screen.findByText('Préchauffe le four à 200 °C.')
 
       await user.click(next())
 
-      expect(screen.queryByText('Glisse pour changer d’étape')).not.toBeInTheDocument()
-      expect(window.localStorage.getItem('recettes.cooking-hint')).not.toBeNull()
+      expect(hint()).not.toBeInTheDocument()
     })
 
-    it('is not told on a desktop, where nothing is swiped', async () => {
-      installMatchMedia(1280)
+    it('stays when the list only settles on opening', async () => {
       renderCooking()
       await screen.findByText('Préchauffe le four à 200 °C.')
 
-      expect(screen.queryByText('Glisse pour changer d’étape')).not.toBeInTheDocument()
+      moveList(1)
+
+      expect(hint()).toBeVisible()
+    })
+
+    it('is not told when nothing comes after: a single step, or the last one taken up again', async () => {
+      renderCooking(recipe({ steps: stepsOf(1) }))
+      await screen.findByText('Instruction numéro 1.')
+      expect(hint()).not.toBeInTheDocument()
+    })
+
+    it('is not told when the last step is taken up again', async () => {
+      saveCookingStep('42', 3)
+      renderCooking()
+      await screen.findByRole('progressbar', { name: 'Étape 3 sur 3' })
+
+      expect(hint()).not.toBeInTheDocument()
     })
 
     it('is not told again on a device that has seen it', async () => {
-      window.localStorage.setItem('recettes.cooking-hint', '1')
+      window.localStorage.setItem('recettes.cooking-scroll-hint', '1')
       renderCooking()
       await screen.findByText('Préchauffe le four à 200 °C.')
 
-      expect(screen.queryByText('Glisse pour changer d’étape')).not.toBeInTheDocument()
+      expect(hint()).not.toBeInTheDocument()
     })
   })
 
@@ -835,7 +1094,7 @@ describe('CookingScreen', () => {
     it('starts again from its own step when the address is another recipe’s', async () => {
       saveCookingStep('42', 3)
       const { router } = renderCooking()
-      await screen.findByText('Étape 3 sur 3')
+      await screen.findByRole('progressbar', { name: 'Étape 3 sur 3' })
       server.use(
         http.get(`${API_BASE_URL}/recipes/43`, () =>
           HttpResponse.json(recipe({ id: '43', title: 'Gratin', steps: stepsOf(4) })),
@@ -844,7 +1103,7 @@ describe('CookingScreen', () => {
 
       await act(() => router.navigate('/recettes/43/pas-a-pas'))
 
-      expect(await screen.findByText('Étape 1 sur 4')).toBeVisible()
+      expect(await screen.findByRole('progressbar', { name: 'Étape 1 sur 4' })).toBeVisible()
       expect(screen.getByRole('heading', { level: 1, name: 'Gratin' })).toBeVisible()
     })
   })

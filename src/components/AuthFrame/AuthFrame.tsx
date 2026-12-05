@@ -4,14 +4,14 @@ import { DESKTOP_QUERY } from '../../lib/breakpoints'
 import { classNames } from '../../lib/classNames'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { Icon } from '../Icon/Icon'
-import { Logo } from '../Logo/Logo'
+import { LogoBadge } from '../Logo/LogoBadge'
 import { Mascot } from '../Mascot/Mascot'
 import { strings } from './strings'
 
 /**
  * `form`: the logo on a 232 px butter band, the way back in its corner. `login`: larger, no way back
  * (it is a task of its own), and beside the form on a desktop.
- * `welcome`: the largest band, for the first words a new member reads.
+ * `welcome`: the largest band and logo, for the first words a new member reads.
  */
 export type AuthLayout = 'form' | 'login' | 'welcome'
 
@@ -22,8 +22,8 @@ export interface AuthFrameProps {
   /** Makes the content a form (validated by the form itself, not by the browser). */
   onSubmit?: SubmitEventHandler<HTMLFormElement> | undefined
   /**
-   * What stands above the form: the logo with its name on a butter band, or (the sign-in) the happy mascot with the
-   * welcome sentence, on the page itself so that she keeps her yellow (R4).
+   * What stands above the form: the logo with its name, on a cream badge over a butter band, or (the sign-in) the happy
+   * mascot with the welcome sentence, on the page itself so that she keeps her yellow (R4).
    */
   emblem?: 'logo' | 'mascot'
   /** What tops the screen, above the emblem. */
@@ -37,17 +37,11 @@ const BAND_HEIGHTS: Record<AuthLayout, string> = {
   welcome: 'h-70',
 }
 
-/**
- * The logo's height on a phone, name included. The board gives the cocotte 190 px (228 with the name): the sign-in and the welcome
- * have it. The screens with a way back keep 160, since the « Retour » pill in the corner would cover the steam of a larger one.
- * From a tablet it is 160 px everywhere (300 px beside the sign-in form).
- */
-const PHONE_LOGO: Record<AuthLayout, number> = { form: 160, login: 228, welcome: 228 }
-
-const LOGO_SHRINKS: Record<AuthLayout, string> = {
+/** The mascot of the sign-in, from a tablet: 160 px high, 300 px beside the form on a desktop. */
+const MASCOT_SIZES: Record<AuthLayout, string> = {
   form: '',
   login: 'tablet:[&_svg]:h-40 tablet:[&_svg]:w-auto desktop:[&_svg]:h-75',
-  welcome: 'tablet:[&_svg]:h-40 tablet:[&_svg]:w-auto',
+  welcome: '',
 }
 
 const LOGO_BAND =
@@ -134,13 +128,14 @@ export function AuthFrame({
         <div
           className={classNames(
             'flex shrink-0 items-center justify-center',
-            emblem === 'logo' ? classNames(LOGO_BAND, BAND_HEIGHTS[layout]) : MASCOT_BAND,
-            LOGO_SHRINKS[layout],
+            emblem === 'logo'
+              ? classNames(LOGO_BAND, BAND_HEIGHTS[layout])
+              : classNames(MASCOT_BAND, MASCOT_SIZES[layout]),
             side.band,
           )}
         >
           {emblem === 'logo' ? (
-            <Logo variant="large" tone="on-butter" size={PHONE_LOGO[layout]} />
+            <LogoBadge large={layout !== 'form'} />
           ) : (
             <div className="flex flex-col items-center gap-2.5 text-center">
               <Mascot mood="happy" size="xl" tone={onButterPanel ? 'on-butter' : 'color'} />

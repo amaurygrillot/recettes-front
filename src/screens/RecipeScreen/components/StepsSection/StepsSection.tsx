@@ -35,13 +35,10 @@ export function StepsSection({ steps }: StepsSectionProps) {
         </div>
       ) : (
         <ol>
-          {steps.map((step) => (
-            <li
-              key={step.number}
-              className="flex flex-col gap-3.5 border-b border-dashed border-ink-500 pt-5 pb-5.5"
-            >
-              <StepNumber number={step.number} />
-              <div>
+          {steps.map((step, index) => (
+            <li key={step.number} className="group flex gap-3 first:pt-3.5">
+              <StepNumber number={step.number} threaded={index < steps.length - 1} />
+              <div className="min-w-0 flex-1 pt-px pb-6.5 group-last:pb-1">
                 <h3 className="sr-only">{strings.steps.stepLabel(step.number)}</h3>
                 <RichTextView html={step.html} size="step" />
                 {step.photos.length > 0 && (

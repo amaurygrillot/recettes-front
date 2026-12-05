@@ -7,12 +7,18 @@ export const strings = {
   next: 'Suivant',
   finish: 'Terminer',
 
+  stepsList: 'Les étapes',
+  stepName: (step: number) => `Étape ${step}`,
+  goToStep: (step: number) => `Aller à l’étape ${step}`,
+
+  // Every step is on the page: the name of a photo says whose it is.
   photo: {
-    zoomOne: 'Agrandir la photo',
-    zoom: (position: number, total: number) => `Agrandir la photo ${position} sur ${total}`,
+    zoomOne: (step: number) => `Agrandir la photo de l’étape ${step}`,
+    zoom: (position: number, total: number, step: number) =>
+      `Agrandir la photo ${position} sur ${total} de l’étape ${step}`,
   },
 
-  swipeHint: 'Glisse pour changer d’étape',
+  scrollHint: 'Fais défiler pour voir la suite',
 
   // What the keyboard does, shown from a tablet on (the arrows and Escape).
   keys: { previous: 'Précédent', next: 'Suivant', quit: 'Quitter', escape: 'Échap' },
