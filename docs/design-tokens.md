@@ -60,7 +60,7 @@ States: error uses `brick` text/border on `brick-bg`, success `herb` on `herb-bg
 
 | Family | Use | Weights | Rule |
 |---|---|---|---|
-| **Fraunces** (serif) | Titles | 500, 700, 800 | 24 px and up only |
+| **Fraunces** (serif) | Titles | 500, 700, 800 | 24 px and up only, but for the number of a step (18 px, 800, in its disc) and the name on the logo's cream badge (15 px, 800) |
 | **Atkinson Hyperlegible** | Body, labels, quantities, steps | 400, 700 | Everything else |
 | **Kalam** (handwritten) | Annotations, stamps, small ornaments | 400 | 24 px minimum; never an instruction, a quantity or on yellow |
 
@@ -98,7 +98,7 @@ padding, between cards, between sections, breathing room). They are Tailwind's o
 - Touch targets: **56 px minimum, 64 px for the primary action**, at least 12 px between two targets. (Filter chips are
   52 px; the tab bar and every control still keep to the same large-target spirit.)
 - Radii: `s` 8 (chips, checkboxes) · `m` 12 (fields, messages) · `l` 16 (buttons, banners) · `frame` 20 (stitched dashed frames) ·
-  `xl` 24 (cards, photos, state blocks) · `pill` 999 (tags, tab pills), used as `rounded-m`, `rounded-pill`, …
+  `badge` 22 (the logo's badge) · `xl` 24 (cards, photos, state blocks) · `pill` 999 (tags, tab pills), used as `rounded-m`, `rounded-pill`, …
 
 ## Shadows
 
@@ -117,7 +117,7 @@ Components are generally outlined in 2 px ink-900.
 ## Components, as the boards draw them
 
 What the first extraction did not spell out, read from the `Boutons-champs`, `Retours-chargement`, `Avatar-voir-plus` and
-`Logo-bol` boards and built in M2 (`src/components/`):
+`Logo-bol` boards (the last one no longer on the canvas) and built in M2 (`src/components/`):
 
 - **Button.** Large 64 px (label 20 bold) or medium 56 px (18 bold); radius 16; 2 px outline. Four kinds: *primary* (butter-300,
   stamp shadow; hover butter-400; pressed mustard-500, no shadow, translated 4 px), *secondary* (paper-50; hover butter-100; pressed
@@ -143,11 +143,13 @@ What the first extraction did not spell out, read from the `Boutons-champs`, `Re
 - **Sheet** (`BottomSheet`): corners `rounded-sheet` (28) on top on a phone, all round and centered from 600 px, 85 % of the screen high at most, `shadow-sheet`, dimmed page `ink-900/58`.
 - **Recipe page** (`Fiche-*`): title `recipe-title` (40 / 46, 800) on a phone, `title-display` (48 / 52, 800) on a tablet, `poster` on a
   desktop; ingredient lines and steps in the `step` size (22 / 34); ingredient quantities bold, notes in `label` ink-700; dashed
-  `ink-500` rules between lines and steps; `WavyRule` closes the title block. The way back and the author's menu are `IconButton`
+  `ink-500` rules between ingredient lines; `WavyRule` closes the title block. A step has its number in the left margin (`StepNumber`:
+  36 px disc, butter-200 with a 2 px ink outline, Fraunces 800 at 18 px, 12 px before the text and level with its first line) and a
+  2 px dashed ink-500 thread, 4 px under the disc, down to the next one; no rule between steps. The way back and the author's menu are `IconButton`
   `round` (a cream disc, 2 px ink, `paper` shadow) over the photo; the gallery's arrows are 56 px of the same disc; the counter is an ink
   pill. `Button` `danger-outline` (brick text on paper, 2 px ink) is « Supprimer » beside the title. `.rich-text` (in `index.css`) sets
   the paragraph gap (18), list indents (24) and item gap (8) of what an author wrote.
-- **Entry screens** (`AuthFrame`, `Marque-ecrans`, `Compte-*`): band 232 / 250 / 280 px, logo 160 / 196, back pill 52 px (paper-50, 2 px ink, pill); on a tablet and desktop the `bg-calm-stripes` page (butter-100 / 200, 22 px stripes, 135°) and a 520 px card (paper-50, 2 px ink, radius 24, `shadow-sheet`). `StateBadge`: 80 px circle, 3 px outline, butter-200 / herb-bg / brick-bg for neutral, success, error. `PasswordField`: 48 px eye inside the field (transparent; yellow with an ink outline while the password is shown). The text field gained a **note** on its label (« facultatif », 16, ink-700), a **kept rule** (the hint turns bold herb with a tick-circle, the frame unchanged), an **invalid** frame without a message, and a **trailing** slot. A quiet button keeps 12 px at its sides (24 px for the others), so a long underlined sentence still fits on a phone line.
+- **Entry screens** (`AuthFrame`, `Marque-ecrans`, `Compte-*`): band 232 / 250 / 280 px; on butter the logo is `LogoBadge`, a cream badge (paper-50, 2 px ink, radius 22, padding 4 / 10 / 8, gap 4) holding the cocotte in colour (88 px; 108 on the welcome of a phone) and the name in `text-logo-name`; back pill 52 px (paper-50, 2 px ink, pill); on a tablet and desktop the `bg-calm-stripes` page (butter-100 / 200, 22 px stripes, 135°) and a 520 px card (paper-50, 2 px ink, radius 24, `shadow-sheet`). `StateBadge`: 80 px circle, 3 px outline, butter-200 / herb-bg / brick-bg for neutral, success, error. `PasswordField`: 48 px eye inside the field (transparent; yellow with an ink outline while the password is shown). The text field gained a **note** on its label (« facultatif », 16, ink-700), a **kept rule** (the hint turns bold herb with a tick-circle, the frame unchanged), an **invalid** frame without a message, and a **trailing** slot. A quiet button keeps 12 px at its sides (24 px for the others), so a long underlined sentence still fits on a phone line.
 - **Account page** (`Compte-*`): each section is a card (paper-50, 2 px ink, radius 20, `shadow-card`, padding 18 / 16 / 20 and 22 / 24 / 24 from 1024 px, gap 14, title 26 / 32); the identity block has the 96 px avatar and the username in `text-section-title` (28 / 34, 800, which the headings of the recipe editor's sections share); the unsaved mark is a pill (butter-100, 1.5 px ink, 16 bold); the role is a `CardPill` (tag tone for a member, category tone for an administrator). `SectionIndex`: 200 px column, entries 52 px high with a 24 px icon, the current one a butter-300 pill with an ink outline, a dashed rule before what follows (« Se déconnecter »). `Toast`: ink-900, radius 16, a 28 px herb dot with a tick for success, the action in butter-300 underlined, a 48 px close; above the tabs on a phone (112 px from the bottom), bottom right and 420 px wide on a desktop. A row that goes elsewhere is 64 px, paper-50, 2 px ink, radius 16, an icon and a chevron.
 - **Rich text field** (`Editeur-texte-riche`): the frame of a text field (radius 12, 2 px ink-500, focus 2 px ink-900 with a 3 px ring offset 3, error 3 px brick on brick-wash); a 60 px toolbar (paper-100, 2 px paper-300 rule under it) of 44 px tools (radius 12, 2 px ink, yellow when on, dashed disabled look) in three groups of two with 2 px paper-300 separators; the text area has 14 / 16 padding and the page's own text sizes; the example is ink-700.
 - **Create link** (`CreateLink`): the yellow « + », 64 px tall, round alone or extended with « Nouvelle recette ».
@@ -164,7 +166,7 @@ What the first extraction did not spell out, read from the `Boutons-champs`, `Re
 - **Avatar**: 40 / 56 / 64 / 72 / 96 px circle, Fraunces 800 initials at 40 % of the size, 2 px ink outline (3 px and a stamp
   shadow from 96 px). Six color pairs picked from the name; no name = dashed circle with the user icon.
 - **Logo** (replaced by R2): large (the cocotte with the name under it, from 160 px), lockup (cocotte and name, 32–48 px high), mark (compact, from
-  40 px; the icon's simpler drawing under 40 px). Tones: color on paper, on-butter, mono.
+  40 px; the icon's simpler drawing under 40 px). Tones: color on paper, on-butter (the mascot's: the logo on butter keeps its colours, on its badge), mono.
 
 ## Hand-made details (one per screen, not ten)
 
@@ -219,7 +221,7 @@ The paths are copied from the canvas's `Icones` board into `src/components/Icon/
 
 ## Logo
 
-**The cocotte** (R2, validated; it replaces the « Sceau et bol » logo of the `Logo-bol` board): a pot with its lid open, three steam lines,
+**The cocotte** (R2, validated; it replaces the « Sceau et bol » logo of the `Logo-bol` board, since removed from the canvas): a pot with its lid open, three steam lines,
 bright eyes and a real mouth, in four drawings (`Retouche-2-cocotte`): large, lockup, compact mark and favicon / icon. Colors: ink `#2B1D12`,
 body `#F6D45A` (butter-300), lid and handles `#EDBE2F` (butter-400), mouth `#A8321F`, highlights `#FFFDF7`, cheeks `#FBE3DC`. The drawings are
 copied from the board into `src/components/Logo/cocotteShapes.tsx`; every colour is a `--logo-*` variable that the `Logo` component sets from

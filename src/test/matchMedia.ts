@@ -15,12 +15,15 @@ export function installMatchMedia(
   initialWidth: number,
   /** A finger rather than a mouse; by default, what is narrower than a desktop is touched. */
   coarse: boolean = initialWidth < 1024,
+  /** Whoever asked their device for less movement. */
+  reducedMotion = false,
 ): FakeScreen {
   let width = initialWidth
   const listeners = new Set<() => void>()
   const matchMedia = vi.fn((query: string) => ({
     get matches() {
       if (query === '(pointer: coarse)') return coarse
+      if (query === '(prefers-reduced-motion: reduce)') return reducedMotion
       const minimum = Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0)
       return width >= minimum
     },

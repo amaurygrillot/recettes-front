@@ -1,4 +1,5 @@
 import { Logo } from '../../../components/Logo/Logo'
+import { LogoBadge } from '../../../components/Logo/LogoBadge'
 import { strings } from '../strings'
 import { StyleguideSection } from './StyleguideSection'
 import { StyleguideSpecimen } from './StyleguideSpecimen'
@@ -15,7 +16,7 @@ export function LogoSection() {
         </StyleguideSpecimen>
         <StyleguideSpecimen label={strings.logo.largeOnButter}>
           <div className="rounded-l border-2 border-ink-900 bg-butter-300 p-4">
-            <Logo variant="large" tone="on-butter" size={160} />
+            <LogoBadge />
           </div>
         </StyleguideSpecimen>
         <StyleguideSpecimen label={strings.logo.largeMono}>

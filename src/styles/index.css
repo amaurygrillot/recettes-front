@@ -112,6 +112,11 @@
   /* The floor: navigation labels and captions only. */
   --text-caption: 0.9375rem;
   --text-caption--line-height: 1.25rem;
+  /* The name written on the logo's cream badge (R2): Fraunces 15 px, on one line with no leading. */
+  --text-logo-name: 0.9375rem;
+  --text-logo-name--line-height: 1;
+  --text-logo-name--font-weight: 800;
+  --text-logo-name--letter-spacing: -0.01em;
   /* The end of the step-by-step mode from a tablet (R9): « Bon appétit ! » in 44 px, and the sentence under it. */
   --text-finish: 2.75rem;
   --text-finish--line-height: 3.025rem;
@@ -216,6 +221,8 @@
   /* 18 px: the carnet's segments (L1) and the floating emoji panel (L15). */
   --radius-soft: 1.125rem;
   --radius-frame: 1.25rem;
+  /* 22 px: the cream badge the logo stands on over butter (R2). */
+  --radius-badge: 1.375rem;
   --radius-xl: 1.5rem;
   /* Corners of a sheet that rises over the page. */
   --radius-sheet: 1.75rem;

@@ -297,6 +297,19 @@ describe('RecipeScreen', () => {
       expect(screen.getByText('Préchauffe le four à 200 °C.')).toBeVisible()
     })
 
+    it('keeps the steps in an ordered list, each threaded to the next and the last one to nothing', async () => {
+      serveRecipe()
+      renderRecipe()
+
+      const first = await screen.findByRole('heading', { level: 3, name: 'Étape 1' })
+      const list = first.closest('ol')
+      const threaded = Array.from(list?.children ?? [], (item) =>
+        item.querySelector('[data-thread]'),
+      )
+
+      expect(threaded.map((thread) => thread !== null)).toEqual([true, true, false])
+    })
+
     it("shows the cook's tip in its own frame, and leaves the frame out without a tip", async () => {
       serveRecipe()
       const { unmount } = renderRecipe()

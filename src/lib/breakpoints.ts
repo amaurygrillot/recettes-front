@@ -11,3 +11,6 @@ export const COARSE_POINTER_QUERY = '(pointer: coarse)'
 
 /** From the usual phone: only the narrowest ones are laid out differently (`--breakpoint-phone`). */
 export const PHONE_QUERY = '(min-width: 360px)'
+
+/** Whoever asked their device for less movement: a scroll the app starts jumps instead of gliding. */
+export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
