@@ -1,0 +1,48 @@
+# Continuous integration and branches
+
+Decided on 2026-12-06, set up on 2026-12-07. The back end (`recettes-back`) follows the same model and has its own copy
+of this document for its specifics.
+
+## Branches
+
+| Branch | What it is | What happens there |
+|---|---|---|
+| `feature/*`, `fix/*`… | The work in progress | Pull request into `develop`; CI runs on it |
+| `develop` | Integration, **the default branch** | CI only, no environment |
+| `staging` | The recette (acceptance) environment | Pull request `develop → staging`; deployed to the recette (to come) |
+| `main` | Production | Nothing is deployed before the security audit; then with a manual approval |
+
+- Work starts from `develop` and goes back into it through a pull request, never by a direct push.
+- `develop → staging → main` are promotions: a pull request whose content was already checked one level below.
+- A hotfix starts from `main` and is merged back into `develop` as well; otherwise `develop` and the recette never get
+  it, and the next promotion may conflict with it.
+
+Nothing is exposed on the internet before the application and the server have been audited: the server has no open port
+and is reached through a private network (Tailscale).
+
+## The CI workflow
+
+`.github/workflows/ci.yml`, one job, **`lint-test-build`**, on every pull request into the three long-lived branches and
+every push to them: `npm ci`, then lint, Prettier, Vitest and the production build (which type-checks), the same commands
+as on a development machine. Node comes from `.nvmrc`.
+
+Choices worth knowing:
+
+- **Actions are pinned to a full commit SHA**, with the tag in a comment. A tag can be moved to other code by whoever
+  controls the action's repository; a SHA cannot. Dependabot proposes the updates.
+- **The token is read-only** (`permissions: contents: read`) and checkout does not keep the credentials.
+- **`npm ci --ignore-scripts`**: no dependency's install script runs on the runner. If a dependency one day needs its
+  script to work, run that one explicitly rather than lifting the flag.
+- On a pull request, a new push cancels the run it makes obsolete; pushes to the long-lived branches are never
+  cancelled, so every commit that lands there keeps its own result.
+
+## Branch protection
+
+`main`, `staging` and `develop` are protected by a GitHub ruleset: changes only through a pull request, the
+`lint-test-build` check green and up to date with the target branch, no force push, no deletion. There is no required
+review: on a solo project it would only be approved by its own author.
+
+## Dependabot
+
+`.github/dependabot.yml`: npm and the GitHub actions, weekly on Monday, into `develop`, minor and patch updates grouped
+into one pull request. Security updates are opened as soon as an advisory is published, independently of that schedule.
