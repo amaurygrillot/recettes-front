@@ -177,4 +177,8 @@ made and kept up to date when it changes. This file stays focused on operational
 
 ## Git
 
-Ask before committing or pushing. If the user is on `main`, offer to create a short descriptive feature branch first.
+Ask before committing or pushing. **`develop` is the default branch**: a feature branch starts from `develop` and goes
+back into it through a pull request; `staging` (the recette) and `main` (production) only receive promotions by pull
+request. The three are protected (pull request and a green `lint-test-build` check required), so never commit to them
+directly: if the user is on one of them, offer to create a short descriptive feature branch from `develop` first. The
+model and the CI are described in [docs/continuous-integration.md](docs/continuous-integration.md).
