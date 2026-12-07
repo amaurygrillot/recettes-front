@@ -1,0 +1,15 @@
+# Only what the build needs reaches the Docker daemon: no local node_modules (a Windows install would not run on
+# Alpine), no previous build, no git history, no editor or agent settings.
+node_modules
+dist
+coverage
+.git
+.github
+.claude
+.idea
+.vscode
+docs
+*.local
+*.tsbuildinfo
+Dockerfile
+.dockerignore
