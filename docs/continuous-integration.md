@@ -28,6 +28,9 @@ runs on every pull request into the three long-lived branches and every push to 
 Vitest and the production build (which type-checks), the same commands as on a development machine. Node comes from
 `.nvmrc`.
 
+After a push to `staging`, a third job, **`deploy`**, puts the image it has just published on the recette
+([deployment-images.md](deployment-images.md#deployed-automatically-to-the-recette)).
+
 Choices worth knowing:
 
 - **Actions are pinned to a full commit SHA**, with the tag in a comment. A tag can be moved to other code by whoever
