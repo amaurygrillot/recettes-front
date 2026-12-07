@@ -22,9 +22,11 @@ and is reached through a private network (Tailscale).
 
 ## The CI workflow
 
-`.github/workflows/ci.yml`, one job, **`lint-test-build`**, on every pull request into the three long-lived branches and
-every push to them: `npm ci`, then lint, Prettier, Vitest and the production build (which type-checks), the same commands
-as on a development machine. Node comes from `.nvmrc`.
+`.github/workflows/ci.yml`, two jobs: **`lint-test-build`** and then **`image`**, which builds, starts and (from
+`staging` and `main` only) publishes the Docker image ([deployment-images.md](deployment-images.md)). `lint-test-build`
+runs on every pull request into the three long-lived branches and every push to them: `npm ci`, then lint, Prettier,
+Vitest and the production build (which type-checks), the same commands as on a development machine. Node comes from
+`.nvmrc`.
 
 Choices worth knowing:
 
@@ -39,10 +41,11 @@ Choices worth knowing:
 ## Branch protection
 
 `main`, `staging` and `develop` are protected by a GitHub ruleset: changes only through a pull request, the
-`lint-test-build` check green and up to date with the target branch, no force push, no deletion. There is no required
-review: on a solo project it would only be approved by its own author.
+`lint-test-build` and `image` checks green and up to date with the target branch, no force push, no deletion. There is
+no required review: on a solo project it would only be approved by its own author.
 
 ## Dependabot
 
-`.github/dependabot.yml`: npm and the GitHub actions, weekly on Monday, into `develop`, minor and patch updates grouped
-into one pull request. Security updates are opened as soon as an advisory is published, independently of that schedule.
+`.github/dependabot.yml`: npm, the GitHub actions and the Dockerfile's base images, weekly on Monday, into `develop`,
+minor and patch updates grouped into one pull request. Security updates are opened as soon as an advisory is published,
+independently of that schedule.

@@ -1,0 +1,56 @@
+# The Docker image
+
+Decided and set up on 2026-12-07, as the first of three steps towards the recette (acceptance) environment: the images
+(this document), then the `recettes-infra` repository that runs them on the server, then the automatic deployment from
+`staging`. The back end has the same document for its own image.
+
+## What is in it
+
+`Dockerfile`, two stages:
+
+1. **Build** on `node:26-alpine`: `npm ci --ignore-scripts` (as in CI), then `npm run build`.
+2. **Run** on `caddy:2-alpine`: the built `dist/` and the `Caddyfile`, run by an **unprivileged user** (uid 10001) on
+   port 8080.
+
+- `.dockerignore` keeps out the local `node_modules` (a Windows install would not run on Alpine), `dist`, git history,
+  docs and editor or agent settings.
+- **Base images are pinned by digest**, like the GitHub actions; Dependabot (`docker` ecosystem) proposes the new
+  digests.
+
+## The web server: `Caddyfile`
+
+Caddy does in production what the Vite dev server does in development (`vite.config.ts`):
+
+- **`/api/*` goes to the back end with the prefix removed** (`handle_path`), to `BACK_UPSTREAM`, `back:8080` by default:
+  the back-end service of `recettes-infra`'s compose file. The browser only ever talks to one origin, so CORS never
+  applies, as [api-layer.md](api-layer.md) assumes.
+- **Every other path serves the application**; a client-side route with no file (`/recettes/42`) gets `index.html` and
+  the router takes over.
+- `/assets/*` is cached for a year (Vite fingerprints those names, a new build has new ones), and a missing asset is a
+  `404`, never `index.html`: a page left open across a deployment asks for chunks that no longer exist, and an HTML
+  answer would fail as a script and stay cached for a year under that name. Everything else, above all `index.html`,
+  is revalidated so that a deployment shows at the next load.
+- **No HTTPS here.** In front of the container sits `tailscale serve` for the recette (a real certificate, private to
+  the Tailscale network), and a public proxy later, once there is a domain and the audit is done.
+- Security headers: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, a `Permissions-Policy` that
+  denies camera, microphone and location, and no `Server` header.
+- **The Content-Security-Policy is report-only for now.** It is the defence [frontend-stack.md](frontend-stack.md)
+  counts on for the token in `sessionStorage`, but a wrong policy breaks the application. In report-only mode, the
+  browser console lists what it would block; the security audit turns it into an enforced policy. It allows `blob:`
+  images (the list photos, read with the token) and inline styles (React's `style` attributes), and nothing from another
+  origin.
+- The admin API and config persistence are off: nothing about the server can be changed from inside.
+
+## Built and published by CI
+
+The `image` job of `.github/workflows/ci.yml` runs after `lint-test-build`, on every pull request and push:
+
+1. builds the image (layers cached in the Actions cache between runs);
+2. starts it and checks that `/` and a client route serve the application, that a missing asset is a `404`, that
+   `/api/units` is proxied (a `502` from Caddy, since there is no back end in that job), that the security headers are
+   there and that it does not run as root;
+3. **only on a push to `staging` or `main`**, publishes `ghcr.io/amaurygrillot/recettes-front:sha-<commit>` (what a
+   deployment and a rollback name) and `:<branch>`, with the workflow's own token.
+
+The package is **private** (the default on ghcr.io): the server will pull it with a read-only token. `image` is a
+required status check, like `lint-test-build`.
