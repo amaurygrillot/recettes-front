@@ -14,7 +14,8 @@ of this document for its specifics.
 
 - Work starts from `develop` and goes back into it through a pull request, never by a direct push.
 - `develop → staging → main` are promotions: a pull request whose content was already checked one level below.
-- A hotfix starts from `main` and is merged back into `develop` as well, or the next promotion undoes it.
+- A hotfix starts from `main` and is merged back into `develop` as well; otherwise `develop` and the recette never get
+  it, and the next promotion may conflict with it.
 
 Nothing is exposed on the internet before the application and the server have been audited: the server has no open port
 and is reached through a private network (Tailscale).
@@ -32,7 +33,8 @@ Choices worth knowing:
 - **The token is read-only** (`permissions: contents: read`) and checkout does not keep the credentials.
 - **`npm ci --ignore-scripts`**: no dependency's install script runs on the runner. If a dependency one day needs its
   script to work, run that one explicitly rather than lifting the flag.
-- A new push cancels the run it makes obsolete.
+- On a pull request, a new push cancels the run it makes obsolete; pushes to the long-lived branches are never
+  cancelled, so every commit that lands there keeps its own result.
 
 ## Branch protection
 

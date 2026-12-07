@@ -9,10 +9,11 @@ on:
   push:
     branches: [develop, staging, main]
 
-# A new push to the same branch or pull request cancels the run it makes obsolete.
+# On a pull request, a new push cancels the run it makes obsolete. Pushes to the long-lived branches
+# are never cancelled: every commit that lands there keeps its own result.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Read-only token: this workflow never writes to the repository.
 permissions:
