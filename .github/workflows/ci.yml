@@ -1,5 +1,5 @@
 # Checks every pull request, and every push to the long-lived branches.
-# The required status check on develop, staging and main is the job below, "lint-test-build".
+# The required status checks on develop, staging and main are its two jobs, "lint-test-build" and "image".
 # Why and how: docs/continuous-integration.md
 name: CI
 
@@ -50,3 +50,73 @@ jobs:
 
       - name: Type-check and build
         run: npm run build
+
+  # The Docker image of the application (Dockerfile and Caddyfile), built from the commit the job above has just
+  # checked, then started to see that it serves the application and routes /api. It is published to ghcr.io only from
+  # the branches that are deployed (staging, then main); on a pull request or develop it is built and checked, never
+  # published.
+  image:
+    needs: lint-test-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # only used by the publication steps, which run on pushes to staging and main alone
+
+    env:
+      IMAGE: ghcr.io/amaurygrillot/recettes-front
+      PUBLISH: ${{ github.event_name == 'push' && (github.ref_name == 'staging' || github.ref_name == 'main') }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Layers are kept in the Actions cache between runs, so an unchanged package-lock.json skips the install.
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: recettes-front:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # No back end here: /api answering 502 from Caddy proves the route exists and is a proxy.
+      - name: Start it and check what it serves
+        run: |
+          docker run --detach --name front --publish 8080:8080 recettes-front:ci
+          for attempt in $(seq 1 30); do
+            curl --silent --fail --output /dev/null http://localhost:8080/ && break
+            sleep 1
+          done
+          set -x
+          curl --silent --fail http://localhost:8080/ | grep --quiet '<div id="root">'
+          curl --silent --fail http://localhost:8080/recettes/42 | grep --quiet '<div id="root">'
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:8080/api/units)" = 502
+          curl --silent --head http://localhost:8080/ | grep --quiet --ignore-case '^x-content-type-options: nosniff'
+          test "$(docker exec front id -u)" != 0
+
+      - name: Show its logs
+        if: failure()
+        run: docker logs front
+
+      - name: Log in to ghcr.io
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Tagged with the commit (what a deployment names, and what a rollback goes back to) and with the branch.
+      - name: Publish it
+        if: env.PUBLISH == 'true'
+        run: |
+          for tag in "sha-${GITHUB_SHA}" "${GITHUB_REF_NAME}"; do
+            docker tag recettes-front:ci "${IMAGE}:${tag}"
+            docker push "${IMAGE}:${tag}"
+          done
