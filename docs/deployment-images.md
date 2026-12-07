@@ -26,8 +26,10 @@ Caddy does in production what the Vite dev server does in development (`vite.con
   applies, as [api-layer.md](api-layer.md) assumes.
 - **Every other path serves the application**; a client-side route with no file (`/recettes/42`) gets `index.html` and
   the router takes over.
-- `/assets/*` is cached for a year (Vite fingerprints those names, a new build has new ones); everything else, above all
-  `index.html`, is revalidated so that a deployment shows at the next load.
+- `/assets/*` is cached for a year (Vite fingerprints those names, a new build has new ones), and a missing asset is a
+  `404`, never `index.html`: a page left open across a deployment asks for chunks that no longer exist, and an HTML
+  answer would fail as a script and stay cached for a year under that name. Everything else, above all `index.html`,
+  is revalidated so that a deployment shows at the next load.
 - **No HTTPS here.** In front of the container sits `tailscale serve` for the recette (a real certificate, private to
   the Tailscale network), and a public proxy later, once there is a domain and the audit is done.
 - Security headers: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, a `Permissions-Policy` that
@@ -44,9 +46,9 @@ Caddy does in production what the Vite dev server does in development (`vite.con
 The `image` job of `.github/workflows/ci.yml` runs after `lint-test-build`, on every pull request and push:
 
 1. builds the image (layers cached in the Actions cache between runs);
-2. starts it and checks that `/` and a client route serve the application, that `/api/units` is proxied (a `502` from
-   Caddy, since there is no back end in that job), that the security headers are there and that it does not run as
-   root;
+2. starts it and checks that `/` and a client route serve the application, that a missing asset is a `404`, that
+   `/api/units` is proxied (a `502` from Caddy, since there is no back end in that job), that the security headers are
+   there and that it does not run as root;
 3. **only on a push to `staging` or `main`**, publishes `ghcr.io/amaurygrillot/recettes-front:sha-<commit>` (what a
    deployment and a rollback name) and `:<branch>`, with the workflow's own token.
 

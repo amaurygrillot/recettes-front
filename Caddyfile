@@ -27,16 +27,20 @@
 		reverse_proxy {$BACK_UPSTREAM:back:8080}
 	}
 
+	# Vite fingerprints everything under /assets: a new build has new names, so these are cached for good. A name
+	# that does not exist is a 404, never index.html: a page still open from before a deployment asks for chunks
+	# that are gone, and an HTML answer would fail as a script and be cached for a year under that name.
+	handle /assets/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
 	handle {
 		root * /srv
 
-		# Vite fingerprints everything under /assets: a new build has new names, so these can be cached for good.
-		@assets path /assets/*
-		header @assets Cache-Control "public, max-age=31536000, immutable"
-
-		# The rest (index.html above all) is revalidated, so a deployment shows up at the next load.
-		@notAssets not path /assets/*
-		header @notAssets Cache-Control "no-cache"
+		# Everything else (index.html above all) is revalidated, so a deployment shows up at the next load.
+		header Cache-Control "no-cache"
 
 		# A client-side route (/recettes/42) has no file: index.html answers it and the router takes over.
 		try_files {path} /index.html
