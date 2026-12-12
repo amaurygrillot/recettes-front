@@ -52,8 +52,9 @@ The `image` job of `.github/workflows/ci.yml` runs after `lint-test-build`, on e
 3. **only on a push to `staging` or `main`**, publishes `ghcr.io/amaurygrillot/recettes-front:sha-<commit>` (what a
    deployment and a rollback name) and `:<branch>`, with the workflow's own token.
 
-The package is **private** (the default on ghcr.io): the server will pull it with a read-only token. `image` is a
-required status check, like `lint-test-build`.
+The package is **public**: anyone can pull it without an account. That is accepted (December 2026): it is built from a
+public repository, so it shows nothing the code does not, and it must therefore **never contain a secret**; the server
+gives those to the container at run time. `image` is a required status check, like `lint-test-build`.
 
 ## Deployed automatically to the recette
 
