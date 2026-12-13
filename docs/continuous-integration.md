@@ -10,7 +10,7 @@ of this document for its specifics.
 | `feature/*`, `fix/*`… | The work in progress | Pull request into `develop`; CI runs on it |
 | `develop` | Integration, **the default branch** | CI only, no environment |
 | `staging` | The recette (acceptance) environment | Pull request `develop → staging`; deployed to the recette |
-| `main` | Production | Nothing is deployed before the security audit; then with a manual approval |
+| `main` | Production | Pull request `staging → main`; deployed to production once you approve it (Tailscale only until the security audit) |
 
 - Work starts from `develop` and goes back into it through a pull request, never by a direct push.
 - `develop → staging → main` are promotions: a pull request whose content was already checked one level below.
@@ -28,8 +28,8 @@ runs on every pull request into the three long-lived branches and every push to 
 Vitest and the production build (which type-checks), the same commands as on a development machine. Node comes from
 `.nvmrc`.
 
-After a push to `staging`, a third job, **`deploy`**, puts the image it has just published on the recette
-([deployment-images.md](deployment-images.md#deployed-automatically-to-the-recette)).
+After a push to `staging` or `main`, a third job, **`deploy`**, puts the image it has just published on the recette,
+or on production once you approve it ([deployment-images.md](deployment-images.md#deployed-automatically-the-recette-then-production)).
 
 Choices worth knowing:
 
