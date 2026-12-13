@@ -9,8 +9,8 @@ of this document for its specifics.
 |---|---|---|
 | `feature/*`, `fix/*`… | The work in progress | Pull request into `develop`; CI runs on it |
 | `develop` | Integration, **the default branch** | CI only, no environment |
-| `staging` | The recette (acceptance) environment | Pull request `develop → staging`; deployed to the recette (to come) |
-| `main` | Production | Nothing is deployed before the security audit; then with a manual approval |
+| `staging` | The recette (acceptance) environment | Pull request `develop → staging`; deployed to the recette |
+| `main` | Production | Pull request `staging → main`; deployed to production once you approve it (Tailscale only until the security audit) |
 
 - Work starts from `develop` and goes back into it through a pull request, never by a direct push.
 - `develop → staging → main` are promotions: a pull request whose content was already checked one level below.
@@ -28,8 +28,8 @@ runs on every pull request into the three long-lived branches and every push to 
 Vitest and the production build (which type-checks), the same commands as on a development machine. Node comes from
 `.nvmrc`.
 
-After a push to `staging`, a third job, **`deploy`**, puts the image it has just published on the recette
-([deployment-images.md](deployment-images.md#deployed-automatically-to-the-recette)).
+After a push to `staging` or `main`, a third job, **`deploy`**, puts the image it has just published on the recette,
+or on production once you approve it ([deployment-images.md](deployment-images.md#deployed-automatically-the-recette-then-production)).
 
 Choices worth knowing:
 
@@ -43,9 +43,18 @@ Choices worth knowing:
 
 ## Branch protection
 
-`main`, `staging` and `develop` are protected by a GitHub ruleset: changes only through a pull request, the
-`lint-test-build` and `image` checks green and up to date with the target branch, no force push, no deletion. There is
-no required review: on a solo project it would only be approved by its own author.
+Two GitHub rulesets protect the long-lived branches: changes only through a pull request, the `lint-test-build` and
+`image` checks green, no force push, no deletion. There is no required review: on a solo project it would only be
+approved by its own author.
+
+They differ on one point, whether the branch being merged must be **up to date with its target**:
+
+- **`develop`** ("Integration branch"): yes. Two changes that pass separately can fail together, and this is where they
+  meet.
+- **`staging` and `main`** ("Promotion branches"): no. Each promotion leaves a merge commit that the branch below does
+  not have, so the next one was always "out of date" and needed an empty pull request back into `develop` first. What
+  this gives up: a fix made directly on one of these branches is not tested again with a promotion that crosses it, so
+  merge it back into `develop` before the next promotion, as a hotfix must be anyway.
 
 ## Dependabot
 
