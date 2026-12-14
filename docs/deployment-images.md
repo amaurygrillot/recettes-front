@@ -40,6 +40,15 @@ Caddy does in production what the Vite dev server does in development (`vite.con
   images (the list photos, read with the token) and inline styles (React's `style` attributes), and nothing from another
   origin.
 - The admin API and config persistence are off: nothing about the server can be changed from inside.
+- **`X-Forwarded-For` is kept from the proxy in front** (`trusted_proxies static private_ranges`): Caddy appends to the
+  header the edge Caddy (production) or the Docker gateway behind `tailscale serve` (the recette) sent, instead of
+  replacing it with that proxy's own address. The back end limits logins, registrations and password resets **per
+  client address** (security audit SEC-002) and must see the real one; without this, every visitor would arrive with the
+  edge's address and share one allowance. Only private ranges are trusted, so the header is believed from the proxies
+  on the Compose network and never from a client; the edge, which trusts nobody, has already replaced whatever a client
+  sent. The tailnet range (`100.64.0.0/10`) is not in Caddy's `private_ranges`: its members are clients. **Deploy this
+  before, or with, the back end that limits per address.** The decision is written in `recettes-back`'s
+  `docs/rate-limiting.md`.
 
 ## Built and published by CI
 
