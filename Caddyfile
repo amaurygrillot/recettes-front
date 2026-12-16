@@ -6,6 +6,13 @@
 	admin off
 	auto_https off
 	persist_config off
+	servers {
+		# Keep the X-Forwarded-For of the proxy in front (the edge Caddy, or the Docker gateway behind `tailscale serve`)
+		# and append to it, instead of replacing it with that proxy's address: the back end limits logins per client
+		# address and must see the real one. Only private ranges: from anywhere else the header is not believed.
+		# Not the tailnet (100.64.0.0/10), whose members are clients. Why: recettes-back's docs/rate-limiting.md
+		trusted_proxies static private_ranges
+	}
 }
 
 :8080 {
