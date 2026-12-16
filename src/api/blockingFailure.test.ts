@@ -27,7 +27,7 @@ describe('blockingFailure', () => {
 
   it.each<ApiFailure>([
     { kind: 'not-found', ...problem },
-    { kind: 'forbidden', ...problem },
+    { kind: 'forbidden', ...problem, reason: undefined },
   ])('takes it away when the answer says it is gone or no longer theirs ($kind)', (failure) => {
     expect(blockingFailure(failed(failure, 'read'))).toBe(failure)
   })

@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Log in
-         * @description Exchanges a username and password for a JWT, returned as the raw response body (`text/plain`, no JSON wrapper). Unknown username, wrong password, a disabled account and a body with blank or missing fields all answer the same 401. Sent with `Accept: application/json` alone, the same token body is labelled `application/json`: it is still the bare token, not JSON.
+         * @description Exchanges a username and password for a JWT, returned as the raw response body (`text/plain`, no JSON wrapper). Unknown username, wrong password, a disabled account and a body with blank or missing fields all answer the same 401. The right password for an account still waiting for approval answers 403. Sent with `Accept: application/json` alone, the same token body is labelled `application/json`: it is still the bare token, not JSON.
          */
         post: operations["login"];
         delete?: never;
@@ -53,9 +53,72 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register an account */
+        /**
+         * Register an account
+         * @description The account is created waiting for an administrator's approval: it cannot log in (403 on `/auth/login`) until then. See docs/account-approval.md.
+         */
         post: operations["createUser"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the accounts waiting for approval
+         * @description Every account not approved yet, by username. Requires the `ADMIN` role.
+         */
+        get: operations["listPendingRegistrations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/registrations/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve an account
+         * @description Lets the account log in. Requires the `ADMIN` role. An account that is not waiting (already approved, or no such account) is a 404.
+         */
+        post: operations["approveRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/registrations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Reject an account
+         * @description Deletes an account that is still waiting for approval, which frees its username and e-mail. Requires the `ADMIN` role. An approved account is never deleted here: it is a 404, like an account that does not exist.
+         */
+        delete: operations["rejectRegistration"];
         options?: never;
         head?: never;
         patch?: never;
@@ -575,7 +638,7 @@ export interface paths {
          * Upload one image
          * @description JPEG or PNG only, judged by the file's magic bytes and never by its name or declared type. The image is re-encoded, so what is stored is not what was sent. Upload first and independently, then reference the returned id when creating or updating a recipe. Requires the `USER` role.
          *
-         *     Rate limited per account (`app.media.upload-limit` uploads per `app.media.upload-limit-window`, answering 429 with `Retry-After` beyond it). Admins are not limited.
+         *     Rate limited per account (`app.media.upload-limit` uploads per `app.media.upload-limit-window`, answering 429 with `Retry-After` beyond it), limited in total per account (`app.media.storage-quota`, a typed 409 beyond it), and limited over every account together (`app.media.global-upload-limit` per hour, a 503 with `Retry-After` beyond it). Admins are limited by none of the three. A picture referenced by nothing is deleted after `app.media.orphan-retention` (24 hours): reference it soon after uploading it.
          */
         post: operations["uploadMedia"];
         delete?: never;
@@ -970,6 +1033,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["ProblemDetail"];
             };
         };
+        /** @description The caller's pictures already fill their storage quota (`app.media.storage-quota`, 500 MB). The problem's `type` is `urn:recettes:problem:storage-quota-exceeded`. Removing pictures from recipes frees them within a day, once the orphan purge has run. Admins have no quota. */
+        StorageQuotaExceeded: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
         /** @description The client stopped sending the body of the upload and the server's read timeout gave up on it (`server.tomcat.connection-timeout`). Answered by the container, with Spring Boot's JSON error body rather than a problem; nobody reads it, the client having gone. Nothing is stored or counted. */
         RequestTimeout: {
             headers: {
@@ -995,7 +1067,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["ProblemDetail"];
             };
         };
-        /** @description This caller has used up its upload allowance. The request itself is fine; try again after the delay. */
+        /** @description This caller has used up its allowance. The request itself is fine; try again after the delay. */
         TooManyRequests: {
             headers: {
                 "Retry-After": components["headers"]["RetryAfter"];
@@ -1069,6 +1141,25 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description The username and password are right, but an administrator has not approved the account yet. The problem's `type` is `urn:recettes:problem:account-pending-approval`. Only told to whoever knows the password, so it reveals nothing about which accounts exist. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Too many failed logins for this username from this address (5 in 15 minutes), or too many attempts from this address (10 a minute). Answered before the password is checked, so it says nothing about whether the password, or the account, was right. Counted the same for a username nobody holds. */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["RetryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     requestPasswordReset: {
@@ -1092,6 +1183,16 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["BadRequest"];
+            /** @description Too many requests from this address (3 an hour), or for this e-mail address from anywhere (1 every 5 minutes). Applied whether or not the address is registered, so it reveals nothing either. */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["RetryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     createUser: {
@@ -1107,7 +1208,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The stored account. */
+            /** @description The stored account, not approved yet. */
             201: {
                 headers: {
                     Location: components["headers"]["Location"];
@@ -1127,6 +1228,86 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+            /** @description Too many registrations attempted from this address (3 an hour), refused ones included. Checked before the username and e-mail are looked up. */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["RetryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listPendingRegistrations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The accounts waiting for approval (an empty array when there is none). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    approveRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    rejectRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     updateUser: {
@@ -1195,6 +1376,16 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["BadRequest"];
+            /** @description Too many reset attempts from this address (10 an hour), checked before the token is looked at. */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["RetryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     searchRecipes: {
@@ -1650,6 +1841,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             408: components["responses"]["RequestTimeout"];
+            409: components["responses"]["StorageQuotaExceeded"];
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             429: components["responses"]["TooManyRequests"];
@@ -2413,6 +2605,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             408: components["responses"]["RequestTimeout"];
+            409: components["responses"]["StorageQuotaExceeded"];
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             429: components["responses"]["TooManyRequests"];

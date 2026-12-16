@@ -14,14 +14,10 @@ export const strings = {
   conflictUnknown: "Ce nom d'utilisateur ou cette adresse e-mail est déjà utilisé.",
   welcome: {
     title: (username: string) => `Bienvenue, ${username}\u00a0!`,
-    handwritten: 'ton couvert est mis.',
-    text: 'Ton compte est prêt. Tu peux chercher, lire et, quand tu veux, ajouter tes propres recettes.',
-    connecting: "On t'installe à table…",
-    connectingButton: 'Connexion…',
-    connected: 'Te voilà connecté.',
+    handwritten: 'on te garde une place.',
+    // A new account waits for an administrator's approval before it can sign in.
+    text: 'Ton compte est créé. Il doit encore être validé : tu pourras te connecter et ajouter tes propres recettes dès que ce sera fait.',
+    waiting: 'En attendant, toutes les recettes sont à lire.',
     discover: 'Découvrir les recettes',
-    // The account exists but the automatic sign-in did not work: the way in is the sign-in page.
-    notConnected: 'Ton compte est créé, mais la connexion automatique a échoué.',
-    signIn: 'Se connecter',
   },
 } as const
