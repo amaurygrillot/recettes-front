@@ -34,11 +34,7 @@ Caddy does in production what the Vite dev server does in development (`vite.con
   the Tailscale network), and a public proxy later, once there is a domain and the audit is done.
 - Security headers: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, a `Permissions-Policy` that
   denies camera, microphone and location, and no `Server` header.
-- **The Content-Security-Policy is report-only for now.** It is the defence [frontend-stack.md](frontend-stack.md)
-  counts on for the token in `sessionStorage`, but a wrong policy breaks the application. In report-only mode, the
-  browser console lists what it would block; the security audit turns it into an enforced policy. It allows `blob:`
-  images (the list photos, read with the token) and inline styles (React's `style` attributes), and nothing from another
-  origin.
+- **A Content-Security-Policy, enforced**: see below.
 - The admin API and config persistence are off: nothing about the server can be changed from inside.
 - **`X-Forwarded-For` is kept from the proxy in front** (`trusted_proxies static private_ranges`): Caddy appends to the
   header the edge Caddy (production) or the Docker gateway behind `tailscale serve` (the recette) sent, instead of
@@ -49,6 +45,44 @@ Caddy does in production what the Vite dev server does in development (`vite.con
   sent. The tailnet range (`100.64.0.0/10`) is not in Caddy's `private_ranges`: its members are clients. **Deploy this
   before, or with, the back end that limits per address.** The decision is written in `recettes-back`'s
   `docs/rate-limiting.md`.
+
+### Content-Security-Policy
+
+Report-only from the first deployment, **enforced since 2026-12-20**, before the public opening (the security audit
+asks for it). It is the second barrier against a stored XSS: the token is in `sessionStorage` and recipe texts are HTML
+that only the front cleans ([frontend-stack.md](frontend-stack.md)). Markup that got past the sanitiser could neither
+run a script (inline, event handler, `javascript:` address, another origin's file) nor make the page request anything from another origin. What it does not stop is a plain link
+that someone has to follow.
+
+```
+default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; font-src 'self';
+connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+```
+
+Everything starts closed (`default-src 'none'`) and only what the application uses is opened. What is wider than
+`'self'`, and why:
+
+- **`img-src blob:`**: the list photos, read with the token, and their preview before they are sent.
+- **`style-src 'unsafe-inline'`**, for two things a narrower form breaks:
+  - the scroll lock of the Radix dialogs (`react-remove-scroll`) adds a `<style>` element whose text holds the measured
+    width of the scroll bar, so no fixed hash can name it;
+  - a text pasted into the editor from Word or Google Docs carries its bold and italics in `style` attributes. The
+    policy also applies to the document Lexical parses it in: with `style-src-attr 'none'`, the formatting is lost.
+
+  React's own `style` props need neither: React writes them through the DOM, which no policy restricts. A nonce would
+  cover the first case only, and would need an `index.html` rewritten at every request. The risk left is small: with
+  scripts blocked and every address limited to this origin, an injected style can change how the page looks but cannot
+  read the token.
+
+`form-action 'none'` is safe because no form is submitted by the browser: they all go through `fetch`.
+
+- **Zod is told not to compile its schemas** (`jitless`, in `src/lib/zod.ts`, from which every schema takes `z`): it
+  otherwise tries `new Function` at each page load, which the policy refuses. That is harmless, but it would report a
+  violation every time and hide a real one. **The browser console is expected to show no violation at all.**
+- The Vite dev server does not send the policy: a new library that injects scripts, or loads from another origin, only
+  fails in the image. To check one, build and serve `dist/` with this Caddyfile.
+- `scripts/contentSecurityPolicy.test.ts` holds the whole policy, so that widening it is a decision, and the `image` job
+  of the CI checks that the server really sends it.
 
 ### Robots
 

@@ -1,6 +1,6 @@
 import { expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { z } from 'zod'
+import { z } from '../lib/zod'
 import { API_BASE_URL } from '../api/apiConfig'
 import type { RecipeList } from '../api/lists'
 import { sessionStore } from '../api/sessionStore'

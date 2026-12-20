@@ -1,5 +1,5 @@
 import type { EmojiData } from 'frimousse'
-import { z } from 'zod'
+import { z } from '../zod'
 import { normalizeText } from '../normalizeText'
 
 /** Where the French Emojibase files are served from: the front's own origin, copied at build time (vite.config.ts). */
