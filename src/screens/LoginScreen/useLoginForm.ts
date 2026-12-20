@@ -9,9 +9,16 @@ import { logger } from '../../lib/logger'
 import { loginSchema, type LoginForm } from './loginSchema'
 import { strings } from './strings'
 
-/** A refused login is the one thing a 401 means here; every other cause keeps its own sentence. */
+/**
+ * A refused login is the one thing a 401 means here, an account still waiting for approval the
+ * one 403; every other cause keeps its own sentence.
+ */
 function loginFailureText(failure: ApiFailure): string {
-  return failure.kind === 'unauthorized' ? strings.rejected : failureMessage(failure)
+  if (failure.kind === 'unauthorized') return strings.rejected
+  if (failure.kind === 'forbidden' && failure.reason === 'account-pending-approval') {
+    return strings.pendingApproval
+  }
+  return failureMessage(failure)
 }
 
 /** The login form: validates, logs in, then goes back to the page that asked for a login. */

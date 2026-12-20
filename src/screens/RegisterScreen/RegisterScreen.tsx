@@ -14,13 +14,13 @@ const { auth } = appStrings
 
 /**
  * `/inscription`: five fields on one page (the last two optional), the two conflicts said by the
- * field they are about, then a welcome that signs the new member in.
+ * field they are about, then a welcome that says the account waits for approval.
  */
 export function RegisterScreen() {
-  const { register, errors, passwordRuleKept, isPending, failureText, submit, welcome } =
+  const { register, errors, passwordRuleKept, isPending, failureText, submit, newMember } =
     useRegistration()
 
-  if (welcome !== undefined) return <WelcomeView {...welcome} />
+  if (newMember !== undefined) return <WelcomeView username={newMember} />
 
   return (
     <AuthFrame

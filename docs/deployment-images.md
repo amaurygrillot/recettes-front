@@ -50,6 +50,24 @@ Caddy does in production what the Vite dev server does in development (`vite.con
   before, or with, the back end that limits per address.** The decision is written in `recettes-back`'s
   `docs/rate-limiting.md`.
 
+### Robots
+
+Decided on 2026-12-16, before the public opening. The site is for friends and family: it is not meant to be found
+through a search engine, nor to feed the training of AI models. Recipes stay **readable without an account**, so that
+a link can be shared with anyone; that rules out hiding them behind a login, and leaves three layers:
+
+- **`public/robots.txt` disallows everything** to every robot. Search engines and the AI crawlers of the large
+  companies (GPTBot, ClaudeBot, Google-Extended, CCBot…) obey it.
+- **Every answer carries `X-Robots-Tag: noindex, nofollow, noarchive, noimageindex`** (this Caddyfile), pages, API
+  answers and photos alike, for a robot that fetched a page anyway (a link found elsewhere).
+- **The public proxy refuses the known AI crawlers** by their user agent (`recettes-infra`, `edge/Caddyfile`), for those
+  that do not read `robots.txt`. A robot that lies about its name gets through all three: what protects the
+  application from robots that *write* is that a new account waits for an administrator's approval (`recettes-back`,
+  `docs/account-approval.md`).
+
+Link previews (WhatsApp, Messenger, iMessage…) are not blocked: they fetch one page a person chose to share. With no
+Open Graph tags yet, they show the bare address.
+
 ## Built and published by CI
 
 The `image` job of `.github/workflows/ci.yml` runs after `lint-test-build`, on every pull request and push:

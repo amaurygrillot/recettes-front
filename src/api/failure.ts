@@ -19,6 +19,16 @@ const CONFLICT_REASONS: Readonly<Record<string, ConflictReason>> = {
   'urn:recettes:problem:recipe-list-full': 'recipe-list-full',
 }
 
+/**
+ * Why a `403` was answered, when the back types it: an account that still waits for an
+ * administrator's approval (only told to whoever typed its right password).
+ */
+export type ForbiddenReason = 'account-pending-approval'
+
+const FORBIDDEN_REASONS: Readonly<Record<string, ForbiddenReason>> = {
+  'urn:recettes:problem:account-pending-approval': 'account-pending-approval',
+}
+
 /** Seconds to wait before asking again; absent when the back did not say. */
 interface RetryHint {
   readonly retryAfterSeconds: number | undefined
@@ -33,8 +43,8 @@ export type ApiFailure =
   | (ProblemInfo & { readonly kind: 'invalid-request' })
   /** 401: no token, a broken or expired token, or (on login) wrong credentials. */
   | (ProblemInfo & { readonly kind: 'unauthorized' })
-  /** 403: authenticated but not allowed (also a wrong current password on account updates). */
-  | (ProblemInfo & { readonly kind: 'forbidden' })
+  /** 403: authenticated but not allowed (also a wrong current password on account updates, an account waiting for approval on login: `reason`). */
+  | (ProblemInfo & { readonly kind: 'forbidden'; readonly reason: ForbiddenReason | undefined })
   /** 404: the resource in the path does not exist. */
   | (ProblemInfo & { readonly kind: 'not-found' })
   /** 409: duplicate username, e-mail or name; a row still in use; a limit of the recipe lists (`reason`). */
@@ -89,9 +99,13 @@ function readDetail(body: unknown): string | undefined {
   return typeof body.detail === 'string' && body.detail !== '' ? body.detail : undefined
 }
 
-function readConflictReason(body: unknown): ConflictReason | undefined {
+/** The reason a typed problem gives, among those a status knows; `undefined` for any other `type`. */
+function readReason<Reason>(
+  body: unknown,
+  reasons: Readonly<Record<string, Reason>>,
+): Reason | undefined {
   if (typeof body !== 'object' || body === null || !('type' in body)) return undefined
-  return typeof body.type === 'string' ? CONFLICT_REASONS[body.type] : undefined
+  return typeof body.type === 'string' ? reasons[body.type] : undefined
 }
 
 /** `Retry-After` is whole seconds on this back end; an HTTP date or garbage reads as « not said ». */
@@ -114,7 +128,7 @@ export function failureFromResponse(response: Response, body: unknown): ApiFailu
     case 401:
       return { kind: 'unauthorized', ...info }
     case 403:
-      return { kind: 'forbidden', ...info }
+      return { kind: 'forbidden', ...info, reason: readReason(body, FORBIDDEN_REASONS) }
     case 404:
       return { kind: 'not-found', ...info }
     case 408:
@@ -122,7 +136,7 @@ export function failureFromResponse(response: Response, body: unknown): ApiFailu
       // the person it is a connection that failed, and an upload is re-read as after any network error.
       return { kind: 'network' }
     case 409:
-      return { kind: 'conflict', ...info, reason: readConflictReason(body) }
+      return { kind: 'conflict', ...info, reason: readReason(body, CONFLICT_REASONS) }
     case 413:
       return { kind: 'payload-too-large', ...info }
     case 429:
