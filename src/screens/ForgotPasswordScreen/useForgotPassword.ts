@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { z } from 'zod'
+import { z } from '../../lib/zod'
 import { useRequestPasswordReset } from '../../api/auth'
 import { isTransient, type ApiFailure } from '../../api/failure'
 import { emailSchema } from '../../app/authValidation'
