@@ -100,7 +100,7 @@ describe('listFormProblem', () => {
   const OTHERS: ApiFailure[] = [
     { kind: 'server-error', ...info },
     { kind: 'unavailable', ...info, retryAfterSeconds: 10 },
-    { kind: 'forbidden', ...info },
+    { kind: 'forbidden', ...info, reason: undefined },
     { kind: 'unexpected', status: 415, detail: undefined },
   ]
 

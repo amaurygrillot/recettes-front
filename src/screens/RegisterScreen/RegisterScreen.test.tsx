@@ -182,7 +182,6 @@ describe('RegisterScreen', () => {
           sent = await request.json()
           return created()
         }),
-        http.post(loginUrl, () => HttpResponse.text(fakeToken())),
       )
       renderRegister()
 
@@ -203,7 +202,6 @@ describe('RegisterScreen', () => {
           sent = await request.json()
           return created()
         }),
-        http.post(loginUrl, () => HttpResponse.text(fakeToken())),
       )
       renderRegister()
 
@@ -213,13 +211,13 @@ describe('RegisterScreen', () => {
       expect(sent).toMatchObject({ firstname: 'Odile', lastname: 'Martin' })
     })
 
-    it('welcomes the new member by name, signs them in with what they typed, and leads to the recipes', async () => {
-      let signedInWith: unknown
+    it('welcomes the new member by name, says the account waits for approval, and leads to the recipes', async () => {
+      let signInAttempted = false
       server.use(
         http.post(createUrl, created),
-        http.post(loginUrl, async ({ request }) => {
-          signedInWith = await request.json()
-          return HttpResponse.text(fakeToken({ username: 'odile74' }))
+        http.post(loginUrl, () => {
+          signInAttempted = true
+          return HttpResponse.text(fakeToken())
         }),
       )
       renderRegister()
@@ -229,40 +227,19 @@ describe('RegisterScreen', () => {
       expect(
         await screen.findByRole('heading', { level: 1, name: /^Bienvenue, odile74\s!$/ }),
       ).toBeVisible()
-      expect(await screen.findByText('Te voilà connecté.')).toBeVisible()
+      expect(screen.getByText(/Il doit encore être validé/)).toBeVisible()
+      expect(screen.getByText('En attendant, toutes les recettes sont à lire.')).toBeVisible()
       expect(screen.getByRole('link', { name: 'Découvrir les recettes' })).toHaveAttribute(
         'href',
         '/',
       )
-      expect(signedInWith).toEqual({ username: 'odile74', password: 'motdepasse' })
-      expect(sessionStore.getSnapshot()).toMatchObject({ status: 'member', username: 'odile74' })
-    })
-
-    it('says it is signing in while the sign-in is on its way', async () => {
-      server.use(
-        http.post(createUrl, created),
-        http.post(loginUrl, async () => {
-          await delay('infinite')
-          return HttpResponse.text(fakeToken())
-        }),
-      )
-      renderRegister()
-
-      await registerWith()
-
-      expect(await screen.findByText("On t'installe à table…")).toBeVisible()
-      expect(screen.getByRole('button', { name: 'Connexion…' })).toHaveAttribute(
-        'aria-busy',
-        'true',
-      )
-      expect(screen.queryByRole('link', { name: 'Découvrir les recettes' })).not.toBeInTheDocument()
+      // The account cannot sign in before it is approved: nothing tries, and nobody is signed in.
+      expect(signInAttempted).toBe(false)
+      expect(sessionStore.getSnapshot()).toEqual({ status: 'visitor' })
     })
 
     it('starts the welcome on its title, since the form that had the focus is gone', async () => {
-      server.use(
-        http.post(createUrl, created),
-        http.post(loginUrl, () => HttpResponse.text(fakeToken())),
-      )
+      server.use(http.post(createUrl, created))
       renderRegister()
 
       await registerWith()
@@ -270,34 +247,12 @@ describe('RegisterScreen', () => {
       expect(await screen.findByRole('heading', { level: 1, name: /^Bienvenue/ })).toHaveFocus()
     })
 
-    it('leaves the way in to the sign-in page when the automatic sign-in fails', async () => {
-      server.use(
-        http.post(createUrl, created),
-        http.post(loginUrl, () => problemResponse(500)),
-      )
-      renderRegister()
-
-      await registerWith()
-
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Ton compte est créé, mais la connexion automatique a échoué.',
-      )
-      expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
-        'href',
-        '/connexion',
-      )
-      expect(sessionStore.getSnapshot()).toEqual({ status: 'visitor' })
-    })
-
     it('has no accessibility violation once welcomed', async () => {
-      server.use(
-        http.post(createUrl, created),
-        http.post(loginUrl, () => HttpResponse.text(fakeToken())),
-      )
+      server.use(http.post(createUrl, created))
       const { container } = renderRegister()
 
       await registerWith()
-      await screen.findByText('Te voilà connecté.')
+      await screen.findByRole('heading', { level: 1, name: /^Bienvenue/ })
 
       await expectNoAccessibilityViolations(container)
     })
@@ -350,10 +305,7 @@ describe('RegisterScreen', () => {
       renderRegister()
       const user = await registerWith()
       await screen.findByText("Ce nom d'utilisateur est déjà pris.")
-      server.use(
-        http.post(createUrl, created),
-        http.post(loginUrl, () => HttpResponse.text(fakeToken())),
-      )
+      server.use(http.post(createUrl, created))
 
       await user.type(screen.getByLabelText("Nom d'utilisateur"), '75')
       await waitFor(() => {
@@ -420,7 +372,6 @@ describe('RegisterScreen', () => {
           await delay(60)
           return created()
         }),
-        http.post(loginUrl, () => HttpResponse.text(fakeToken())),
       )
       renderRegister()
       const user = await registerWith()

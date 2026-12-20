@@ -8,7 +8,7 @@ const KINDS: readonly ApiFailure[] = [
   { kind: 'network' },
   { kind: 'invalid-request', ...problem },
   { kind: 'unauthorized', ...problem },
-  { kind: 'forbidden', ...problem },
+  { kind: 'forbidden', ...problem, reason: undefined },
   { kind: 'not-found', ...problem },
   { kind: 'conflict', ...problem, reason: undefined },
   { kind: 'payload-too-large', ...problem },

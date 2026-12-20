@@ -65,6 +65,20 @@ describe('failureFromResponse', () => {
     expect(failureFromResponse(answer(409), body)).toMatchObject({ reason: undefined })
   })
 
+  it('reads an account waiting for approval from a typed 403', () => {
+    const body = { ...problem, type: `${PROBLEM_TYPE}account-pending-approval` }
+    expect(failureFromResponse(answer(403), body)).toMatchObject({
+      kind: 'forbidden',
+      reason: 'account-pending-approval',
+    })
+  })
+
+  it('gives no reason to a 403 that is not typed, or typed as a conflict', () => {
+    expect(failureFromResponse(answer(403), problem)).toMatchObject({ reason: undefined })
+    const conflictType = { ...problem, type: `${PROBLEM_TYPE}recipe-list-full` }
+    expect(failureFromResponse(answer(403), conflictType)).toMatchObject({ reason: undefined })
+  })
+
   it('carries the explanation of the problem+json body', () => {
     expect(failureFromResponse(answer(400), problem)).toEqual({
       kind: 'invalid-request',
