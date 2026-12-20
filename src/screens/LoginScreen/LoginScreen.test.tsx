@@ -184,6 +184,31 @@ describe('LoginScreen', () => {
       expect(sessionStore.getSnapshot()).toEqual({ status: 'visitor' })
     })
 
+    it('says the account still waits for approval, without blaming the password (403)', async () => {
+      server.use(
+        http.post(loginUrl, () =>
+          HttpResponse.json(
+            {
+              status: 403,
+              type: 'urn:recettes:problem:account-pending-approval',
+              title: 'Account pending approval',
+              detail: "Your account is waiting for an administrator's approval.",
+            },
+            { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
+          ),
+        ),
+      )
+      renderLogin()
+
+      await fillAndSubmit('camille', 'a-long-password')
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "Ton compte n'est pas encore validé.",
+      )
+      expect(screen.getByLabelText('Mot de passe')).toBeValid()
+      expect(sessionStore.getSnapshot()).toEqual({ status: 'visitor' })
+    })
+
     it('frames the password, the field to retype, and not the username', async () => {
       server.use(http.post(loginUrl, () => problemResponse(401)))
       renderLogin()

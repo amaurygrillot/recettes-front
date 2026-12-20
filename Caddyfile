@@ -24,6 +24,9 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		# Not for search engines nor for AI training, pages, API answers and photos alike; robots.txt says the same to
+		# the robots that read it. A shared link still opens for anyone. Why: docs/deployment-images.md (« Robots »).
+		X-Robots-Tag "noindex, nofollow, noarchive, noimageindex"
 		# Report-only until the security audit: the browser console lists what the policy would block, nothing breaks.
 		# blob: for the photos read with the token (list covers), 'unsafe-inline' styles for React's style attributes.
 		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

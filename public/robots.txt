@@ -1,0 +1,4 @@
+# Mijotine is for friends and family: nothing here is meant for search engines or for training AI models.
+# Recipes stay readable by anyone who has a link. Why: docs/deployment-images.md (« Robots »).
+User-agent: *
+Disallow: /
