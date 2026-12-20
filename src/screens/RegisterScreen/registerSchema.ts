@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../../lib/zod'
 import { emailSchema, newPasswordSchema, usernameSchema } from '../../app/authValidation'
 
 export const registerSchema = z.object({

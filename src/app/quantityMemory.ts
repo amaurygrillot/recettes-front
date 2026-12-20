@@ -3,7 +3,7 @@
  * server or the account. Storage can be blocked (private mode, cleared data): the recipe then opens
  * as it is written, with nothing said on screen.
  */
-import { z } from 'zod'
+import { z } from '../lib/zod'
 import { logger } from '../lib/logger'
 import { MAX_FACTOR, MIN_FACTOR, type QuantitySetting } from '../lib/quantityFactor'
 
