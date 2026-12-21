@@ -68,3 +68,15 @@ export function useResetPassword() {
       unwrapEmpty(api.PUT('/users/reinit-password', { body: reset })),
   })
 }
+
+/**
+ * Deletes the calling account for good, with everything it owns, confirmed by its current password
+ * (`docs/account-deletion.md`). Afterwards the screen forgets the member (`forgetDeletedAccount`),
+ * in the same callback that leaves the page.
+ */
+export function useDeleteAccount() {
+  return useMutation({
+    mutationFn: (request: Schemas['DeleteAccountRequest']) =>
+      unwrapEmpty(api.POST('/users/delete', { body: request })),
+  })
+}

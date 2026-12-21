@@ -13,6 +13,7 @@ import {
   type CreateButtonMode,
 } from './createButtonMode'
 import { canCreateRecipes, navigationLinks, phoneNavigation } from './navigation'
+import { LegalFooter } from './LegalFooter'
 import { isSearchPage, paths } from './paths'
 import { SearchEntryField } from './SearchEntryField'
 import { strings } from './strings'
@@ -76,6 +77,7 @@ export function AppShell() {
               )}
             >
               <Outlet />
+              <LegalFooter />
             </div>
           </div>
           <TabBar

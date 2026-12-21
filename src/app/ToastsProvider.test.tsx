@@ -44,6 +44,22 @@ function Teller() {
   )
 }
 
+/** Ends the session and says so at once, as the account deletion does. */
+function Leaver() {
+  const toasts = useToasts()
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        sessionStore.signOut()
+        toasts.success('Ton compte est supprimé')
+      }}
+    >
+      partir
+    </button>
+  )
+}
+
 function Remover({ undo }: { undo: () => void }) {
   const toasts = useToasts()
   return (
@@ -275,6 +291,20 @@ describe('ToastsProvider', () => {
     })
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps what is said right after the member signed out, in the same update', async () => {
+    sessionStore.signIn(fakeToken({ userId: 'u-1' }))
+    const user = userEvent.setup()
+    render(
+      <ToastsProvider>
+        <Leaver />
+      </ToastsProvider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'partir' }))
+
+    expect(screen.getByText('Ton compte est supprimé')).toBeVisible()
   })
 
   it('keeps what it shows to a visitor who signs in', async () => {

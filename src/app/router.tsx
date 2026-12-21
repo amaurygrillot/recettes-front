@@ -42,6 +42,20 @@ const pagesWithNavigation: RouteObject[] = [
       { path: paths.account, element: <AccountScreen /> },
     ],
   },
+  {
+    path: paths.privacy,
+    lazy: async () => {
+      const { PrivacyScreen } = await import('../screens/PrivacyScreen/PrivacyScreen')
+      return { Component: PrivacyScreen }
+    },
+  },
+  {
+    path: paths.legalNotice,
+    lazy: async () => {
+      const { LegalNoticeScreen } = await import('../screens/LegalNoticeScreen/LegalNoticeScreen')
+      return { Component: LegalNoticeScreen }
+    },
+  },
   { path: '*', element: <NotFoundScreen /> },
 ]
 
