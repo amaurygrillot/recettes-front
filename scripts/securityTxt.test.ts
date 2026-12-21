@@ -32,6 +32,7 @@ const fields = fieldsOf(securityTxt)
 describe('security.txt', () => {
   it('names where to report, in which languages, and its own address', () => {
     expect(fields.get('Contact')).toEqual([
+      'mailto:ilenresteunpeu.recettes@gmail.com',
       'https://github.com/amaurygrillot/recettes-front/security/advisories/new',
     ])
     expect(fields.get('Preferred-Languages')).toEqual(['fr, en'])

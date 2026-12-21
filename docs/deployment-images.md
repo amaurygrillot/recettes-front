@@ -134,11 +134,11 @@ person who found a flaw where to report it. Vite copies it to `dist/` as is, and
 `text/plain; charset=utf-8`, revalidated like `index.html`. A `/.well-known/…` name that has no file is a `404`, not
 the application's page: a tool that asks for `/.well-known/change-password` or the like must not be told it exists.
 
-- **`Contact`** is the private vulnerability reporting form of this repository on GitHub, because the site has no
-  e-mail address of its own yet. That form only works **once private vulnerability reporting is turned on** in the
-  repository's settings (Security → Private vulnerability reporting), which only the owner can do (SEC-038). When an
-  address on `mijotine.fr` exists, add it as a second `Contact: mailto:…` line, first in the file since the order is
-  the order of preference.
+- **`Contact`**, in order of preference (the order of the lines): `mailto:ilenresteunpeu.recettes@gmail.com`, the site's
+  contact address (decided on 2026-12-22, the one the legal pages give, `docs/legal-pages.md`), then the private
+  vulnerability reporting form of this repository on GitHub. That form only works **once private vulnerability
+  reporting is turned on** in the repository's settings (Security → Private vulnerability reporting), which only the
+  owner can do (SEC-038).
 - **`Expires`** is one year ahead. `scripts/securityTxt.test.ts` fails when fewer than 30 days are left, which stops
   every pull request until someone renews the date: a deliberate reminder, since an expired file tells researchers the
   contact may be stale. Renew to one year ahead (the RFC asks for no more), then promote it like any change.

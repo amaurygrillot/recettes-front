@@ -1,5 +1,6 @@
 # How to report a security problem in Mijotine (RFC 9116). Why and when to renew: docs/deployment-images.md
 # (« security.txt »). Renew Expires before it passes: scripts/securityTxt.test.ts fails a month ahead.
+Contact: mailto:ilenresteunpeu.recettes@gmail.com
 Contact: https://github.com/amaurygrillot/recettes-front/security/advisories/new
 Expires: 2027-12-20T23:00:00Z
 Preferred-Languages: fr, en

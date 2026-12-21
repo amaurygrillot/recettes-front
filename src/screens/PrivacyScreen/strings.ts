@@ -13,7 +13,7 @@ export const strings = {
     {
       heading: 'Qui s’en occupe',
       paragraphs: [
-        `Le site est tenu par ${legal.editorName}, une personne seule, à titre privé, sur son temps libre. Il ne rapporte rien et ne cherche pas à rapporter. C’est cette personne qui décide de ce qui est gardé (le « responsable du traitement » du RGPD).`,
+        'Le site est tenu par une personne seule, à titre privé, sur son temps libre. Il ne rapporte rien et ne cherche pas à rapporter. C’est cette personne qui décide de ce qui est gardé (le « responsable du traitement » du RGPD).',
       ],
     },
     {
@@ -61,7 +61,7 @@ export const strings = {
     {
       heading: 'Où c’est rangé',
       paragraphs: [
-        `Tout est sur un serveur loué chez ${legal.host.name}, à ${legal.host.serverPlace}. Une sauvegarde est faite chaque nuit sur ce même serveur et gardée 14 jours. L’e-mail de mot de passe oublié part par ${legal.mailProvider}.`,
+        `Tout est sur un serveur loué chez ${legal.host.name}, à ${legal.host.serverPlace}. Une sauvegarde est faite chaque nuit sur ce même serveur et gardée 14 jours. L’e-mail de mot de passe oublié part de l’adresse du site, chez ${legal.mailProvider}.`,
       ],
     },
     {
