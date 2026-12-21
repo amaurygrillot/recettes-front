@@ -45,6 +45,10 @@ Caddy does in production what the Vite dev server does in development (`vite.con
   sent. The tailnet range (`100.64.0.0/10`) is not in Caddy's `private_ranges`: its members are clients. **Deploy this
   before, or with, the back end that limits per address.** The decision is written in `recettes-back`'s
   `docs/rate-limiting.md`.
+- **Request bodies are capped** (`request_body`): see « Request sizes » below.
+- **`/.well-known/security.txt`** is served from `public/`, and nothing under `/.well-known/` falls back to
+  `index.html`: see « security.txt » below.
+- **No access log**: see « Access log » below.
 
 ### Content-Security-Policy
 
@@ -101,6 +105,59 @@ a link can be shared with anyone; that rules out hiding them behind a login, and
 
 Link previews (WhatsApp, Messenger, iMessage…) are not blocked: they fetch one page a person chose to share. With no
 Open Graph tags yet, they show the bare address.
+
+### Request sizes
+
+Decided on 2026-12-21, for the security audit's go-live checklist (finding SEC-015). The back end caps
+the uploads (8 MB, Spring's multipart limits) but nothing caps a JSON body: Tomcat has no limit for one, so a client
+could make the back end read and parse as many megabytes as it likes. This Caddy now refuses, with a `413`, any body
+over:
+
+- **1 MiB** for every request but the two uploads. The longest real recipe is a few tens of kilobytes of JSON, rich text
+  included; 1 MiB leaves a margin of more than ten times and still stops a body that only exists to waste memory.
+- **9 MiB** for `POST /api/media` (the photo of a step or a cover) and `PUT /api/lists/{id}/cover` (the photo of a list),
+  the only `multipart/form-data` operations of the contract. It is above the back end's 8 MB on purpose: a photo that is
+  slightly too big still reaches the back end, whose `413` comes as a problem body and whose limit is the one the
+  contract states; the proxy only cuts the bodies far above any photo. A new upload operation in `openapi.yaml` has to be
+  added to the `@notUpload` matcher, or it is refused at 1 MiB.
+
+Both answers are `413`, which the front end already shows as « too big » (`payload-too-large` in `src/api/failure.ts`),
+with or without a problem body. A chunked body (no `Content-Length`) is cut at the same size. The public edge Caddy
+(`recettes-infra`) gets its own cap: two layers, so the limit holds even when the recette is reached through
+`tailscale serve`, which has none. Tried on 2026-12-21 with the pinned `caddy:2-alpine` image and a stand-in back end:
+1.1 MB of JSON → `413`; 9 MB to either upload → passed; 9.5 MB → `413`. `scripts/caddyfile.test.ts` keeps the values.
+
+### security.txt
+
+Decided on 2026-12-21 (SEC-035, go-live checklist « Disclosure »). `public/.well-known/security.txt` (RFC 9116) tells a
+person who found a flaw where to report it. Vite copies it to `dist/` as is, and Caddy serves it as
+`text/plain; charset=utf-8`, revalidated like `index.html`. A `/.well-known/…` name that has no file is a `404`, not
+the application's page: a tool that asks for `/.well-known/change-password` or the like must not be told it exists.
+
+- **`Contact`** is the private vulnerability reporting form of this repository on GitHub, because the site has no
+  e-mail address of its own yet. That form only works **once private vulnerability reporting is turned on** in the
+  repository's settings (Security → Private vulnerability reporting), which only the owner can do (SEC-038). When an
+  address on `mijotine.fr` exists, add it as a second `Contact: mailto:…` line, first in the file since the order is
+  the order of preference.
+- **`Expires`** is one year ahead. `scripts/securityTxt.test.ts` fails when fewer than 30 days are left, which stops
+  every pull request until someone renews the date: a deliberate reminder, since an expired file tells researchers the
+  contact may be stale. Renew to one year ahead (the RFC asks for no more), then promote it like any change.
+- **`Preferred-Languages: fr, en`** and **`Canonical: https://mijotine.fr/.well-known/security.txt`**.
+- The file is not signed (OpenPGP): the RFC makes it optional, and HTTPS from the edge already proves where it comes
+  from.
+
+### Access log
+
+Decided on 2026-12-21 (SEC-008, go-live checklist « Detection and response »). **This Caddy writes no access log**; the
+public edge Caddy (`recettes-infra`) keeps the one access log of the site. The edge sees the client's address
+first-hand and every request goes through it, so a second log here would only duplicate the same lines: twice the
+personal data to keep and to set a retention for, two places a token could leak from, and no fact the edge does not
+already have. This Caddy's own errors (an upstream that does not answer, a refused configuration) still go to the
+container's output, which Docker keeps with its rotation.
+
+The recette is reached through `tailscale serve`, not the edge, and so has no access log at all: it is only open to the
+members of the tailnet, which is accepted. The rest of SEC-008 owned here, forwarding the client's address to the back
+end, is the `trusted_proxies` line above (PR 61).
 
 ## Built and published by CI
 

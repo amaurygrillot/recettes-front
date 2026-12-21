@@ -16,6 +16,9 @@
 }
 
 :8080 {
+	# No `log` here on purpose: the edge Caddy (recettes-infra) keeps the one access log, with the client's address it
+	# sees first-hand. A second log of the same requests would double what is kept and what can leak. Caddy's own
+	# errors still go to the container's output. Why: docs/deployment-images.md (« Access log »).
 	encode zstd gzip
 
 	header {
@@ -37,6 +40,18 @@
 		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	}
 
+	# Request bodies are capped here as well as in the back end, which has no limit on a JSON body: 1 MiB, far above
+	# the longest recipe, and 9 MiB for the two uploads (the photo of a step or a cover, the photo of a list), above the
+	# back end's 8 MB so that a file slightly too big still gets its explained 413 from there. Over the cap: 413.
+	# Checked by scripts/caddyfile.test.ts. Why: docs/deployment-images.md (« Request sizes »).
+	@notUpload not path /api/media /api/lists/*/cover
+	request_body @notUpload {
+		max_size 1MiB
+	}
+	request_body {
+		max_size 9MiB
+	}
+
 	# /api/recipes -> {BACK_UPSTREAM}/recipes: handle_path strips the prefix, like the Vite proxy's rewrite.
 	handle_path /api/* {
 		reverse_proxy {$BACK_UPSTREAM:back:8080}
@@ -48,6 +63,15 @@
 	handle /assets/* {
 		root * /srv
 		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# security.txt (public/.well-known), served as text/plain. A name that does not exist is a 404, never index.html:
+	# a tool asking for /.well-known/something must not be told the page exists. Why: docs/deployment-images.md
+	# (« security.txt »).
+	handle /.well-known/* {
+		root * /srv
+		header Cache-Control "no-cache"
 		file_server
 	}
 
