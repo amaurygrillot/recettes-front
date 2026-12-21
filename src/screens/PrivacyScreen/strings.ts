@@ -69,8 +69,8 @@ export const strings = {
       items: [
         'Ton compte et ce que tu y as mis restent tant que ton compte existe.',
         'Quand tu supprimes ton compte, tout part avec lui : tes recettes, leurs photos, tes listes. Les sauvegardes s’en effacent d’elles-mêmes dans les 14 jours.',
-        'Un compte qui n’a pas été validé peut être effacé par l’administrateur.',
-        'Un lien pour changer de mot de passe ne marche que 15 minutes, une seule fois.',
+        'Un compte qui n’est pas validé dans les 30 jours après sa création est effacé de lui-même (l’administrateur peut l’effacer avant).',
+        'Un lien pour changer de mot de passe ne marche que 15 minutes, une seule fois : il est effacé dès qu’il a servi, ou dans l’heure après avoir expiré.',
       ],
     },
     {
