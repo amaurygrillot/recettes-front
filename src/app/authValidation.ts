@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../lib/zod'
 import { strings } from './strings'
 
 /** The limits of the contract (`CreateUserRequest`, `ResetPasswordRequest`), mirrored for an early answer. */

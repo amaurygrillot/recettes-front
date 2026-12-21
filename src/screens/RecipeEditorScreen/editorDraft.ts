@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../../lib/zod'
 import { logger } from '../../lib/logger'
 import { memberKey } from '../../lib/memberStorage'
 import { sameValues, type EditorValues } from './editorModel'

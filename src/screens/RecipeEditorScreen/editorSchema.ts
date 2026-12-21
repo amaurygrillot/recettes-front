@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../../lib/zod'
 import { readQuantity } from './quantity'
 import { strings } from './strings'
 

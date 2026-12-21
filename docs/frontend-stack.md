@@ -278,9 +278,9 @@ Toolbar: bold, italic, bulleted list, numbered list, undo, redo. No headings, co
 Any script running on the page can read both `localStorage` and `sessionStorage`; neither protects against XSS. The
 difference is lifetime: `localStorage` survives closing the browser and is shared across tabs, `sessionStorage` dies
 with the tab. Tokens last about an hour and are not refreshed, so persistence would add almost nothing, and the shorter
-lifetime is the better default. The real defences are the sanitiser above and a Content-Security-Policy to add at
-deployment. An `HttpOnly` cookie would hide the token but needs CSRF handling and a back-end change, since the API reads
-an `Authorization` header.
+lifetime is the better default. The real defences are the sanitiser above and the enforced Content-Security-Policy
+([deployment-images.md](deployment-images.md#content-security-policy)). An `HttpOnly` cookie would hide the token but
+needs CSRF handling and a back-end change, since the API reads an `Authorization` header.
 
 ## Local network access
 

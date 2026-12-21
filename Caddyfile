@@ -27,9 +27,14 @@
 		# Not for search engines nor for AI training, pages, API answers and photos alike; robots.txt says the same to
 		# the robots that read it. A shared link still opens for anyone. Why: docs/deployment-images.md (« Robots »).
 		X-Robots-Tag "noindex, nofollow, noarchive, noimageindex"
-		# Report-only until the security audit: the browser console lists what the policy would block, nothing breaks.
-		# blob: for the photos read with the token (list covers), 'unsafe-inline' styles for React's style attributes.
-		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# What limits the damage of markup that gets past the sanitiser (the token is in sessionStorage): only this
+		# origin's own files run, and the page requests nothing from another one. Two things are wider than 'self':
+		#  - img-src blob: — the photos read with the token (list covers) and the previews of an upload;
+		#  - style-src 'unsafe-inline' — the <style> element of the dialogs' scroll lock (react-remove-scroll, in Radix: its
+		#    text holds the measured scroll bar, so no hash can name it), and the style="" attributes of a text pasted into
+		#    the editor, where Word and Google Docs put the bold and the italics.
+		# Checked by scripts/contentSecurityPolicy.test.ts. Why: docs/deployment-images.md (« Content-Security-Policy »).
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	}
 
 	# /api/recipes -> {BACK_UPSTREAM}/recipes: handle_path strips the prefix, like the Vite proxy's rewrite.

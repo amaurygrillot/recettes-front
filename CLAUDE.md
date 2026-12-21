@@ -148,7 +148,7 @@ Step instructions, the introduction and the recommendations are rich text, store
 - **TypeScript strict, no `any`.** Prefer narrowing over casts.
 - **Server state belongs to TanStack Query, UI state to components.** Do not copy fetched data into component state.
   Invalidate the relevant queries after a mutation.
-- **Forms**: React Hook Form + Zod. The server is the final authority on validation; the Zod schemas mirror the contract's
+- **Forms**: React Hook Form + Zod (import `z` from `src/lib/zod.ts`, never from `zod`: the Content-Security-Policy). The server is the final authority on validation; the Zod schemas mirror the contract's
   limits for early feedback, and a server `400` is always displayed, never swallowed.
 - **User-facing text** lives in a `strings.ts` next to each screen or component, in French, tutoiement. No inline
   French literals in components.

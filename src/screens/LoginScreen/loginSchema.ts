@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../../lib/zod'
 import { strings } from './strings'
 
 // The server decides what a good login is (a wrong one is a 401): this only spares a round trip
