@@ -9,14 +9,17 @@ interface ProblemInfo {
 
 /**
  * Why a `409` was answered, for the conflicts the back types by their problem `type` (the recipe
- * lists). Screens branch on this and never read `detail`, which is an English sentence for the logs.
+ * lists, the last administrator who cannot delete their account). Screens branch on this and never
+ * read `detail`, which is an English sentence for the logs.
  */
-export type ConflictReason = 'recipe-list-name-taken' | 'too-many-recipe-lists' | 'recipe-list-full'
+export type ConflictReason =
+  'recipe-list-name-taken' | 'too-many-recipe-lists' | 'recipe-list-full' | 'last-administrator'
 
 const CONFLICT_REASONS: Readonly<Record<string, ConflictReason>> = {
   'urn:recettes:problem:recipe-list-name-taken': 'recipe-list-name-taken',
   'urn:recettes:problem:too-many-recipe-lists': 'too-many-recipe-lists',
   'urn:recettes:problem:recipe-list-full': 'recipe-list-full',
+  'urn:recettes:problem:last-administrator': 'last-administrator',
 }
 
 /**
@@ -47,7 +50,7 @@ export type ApiFailure =
   | (ProblemInfo & { readonly kind: 'forbidden'; readonly reason: ForbiddenReason | undefined })
   /** 404: the resource in the path does not exist. */
   | (ProblemInfo & { readonly kind: 'not-found' })
-  /** 409: duplicate username, e-mail or name; a row still in use; a limit of the recipe lists (`reason`). */
+  /** 409: duplicate username, e-mail or name; a row still in use; a limit of the recipe lists, the last administrator (`reason`). */
   | (ProblemInfo & { readonly kind: 'conflict'; readonly reason: ConflictReason | undefined })
   /** 413: the upload is over the size limit. */
   | (ProblemInfo & { readonly kind: 'payload-too-large' })

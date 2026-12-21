@@ -77,7 +77,7 @@ describe('AccountScreen', () => {
   })
 
   describe('the page', () => {
-    it('shows who is signed in, and the three cards, each with its own title', () => {
+    it('shows who is signed in, the three cards, each with its own title, and the deletion last', () => {
       renderAccount()
 
       expect(screen.getByRole('heading', { level: 1, name: 'Compte' })).toBeVisible()
@@ -85,7 +85,7 @@ describe('AccountScreen', () => {
       expect(screen.getByText('Membre')).toBeVisible()
       expect(
         screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-      ).toEqual(['Profil', 'Adresse e-mail', 'Mot de passe'])
+      ).toEqual(['Profil', 'Adresse e-mail', 'Mot de passe', 'Supprimer mon compte'])
     })
 
     it('calls an administrator by their role', () => {
@@ -173,6 +173,7 @@ describe('AccountScreen', () => {
         'Profil',
         'Adresse e-mail',
         'Mot de passe',
+        'Supprimer le compte',
       ])
       expect(index.getByRole('link', { name: 'Profil' })).toHaveAttribute('aria-current', 'true')
       await user.click(index.getByRole('link', { name: 'Mot de passe' }))

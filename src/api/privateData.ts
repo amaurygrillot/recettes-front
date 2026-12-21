@@ -1,8 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { logger } from '../lib/logger'
-import { forgetOtherMembers } from '../lib/memberStorage'
+import { forgetOtherMembers, forgetThisDevice } from '../lib/memberStorage'
 import { listCoverKeys, listKeys } from './listKeys'
-import type { Session, SessionStore } from './sessionStore'
+import { sessionStore, type Session, type SessionStore } from './sessionStore'
 
 /**
  * Lists, what they hold and their photos are private to one member, and a device may be shared:
@@ -80,4 +80,17 @@ export function bindPrivateData(queryClient: QueryClient, session: SessionSource
       logger.info('The private data was dropped: someone signed in', { draftsForgotten: forgotten })
     }
   })
+}
+
+/**
+ * The account was deleted: nothing of it may stay in this tab or on this device. The session ends
+ * (the token is gone), **every** query goes, public ones included (the feed still holds the
+ * member's recipes, which no longer exist), and so does everything the site kept in the browser's
+ * storage: drafts, the list being made, cooking steps, quantities.
+ */
+export function forgetDeletedAccount(queryClient: QueryClient): void {
+  sessionStore.signOut()
+  queryClient.clear()
+  const forgotten = forgetThisDevice()
+  logger.info('The deleted account was forgotten on this device', { keysForgotten: forgotten })
 }

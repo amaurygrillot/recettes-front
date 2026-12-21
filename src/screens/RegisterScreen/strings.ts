@@ -9,6 +9,8 @@ export const strings = {
   optional: 'facultatif',
   submit: 'Créer mon compte',
   submitting: 'Création du compte…',
+  // Next to the button that sends what the site will keep: the page that says what that is.
+  privacy: 'Ce que le site garde de toi',
   hasAccount: 'Tu as déjà un compte ? Se connecter',
   // The back end named neither the username nor the address (409): a conflict all the same.
   conflictUnknown: "Ce nom d'utilisateur ou cette adresse e-mail est déjà utilisé.",

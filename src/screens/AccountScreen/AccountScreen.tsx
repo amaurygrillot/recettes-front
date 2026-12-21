@@ -15,6 +15,7 @@ import { DESKTOP_QUERY, TABLET_QUERY } from '../../lib/breakpoints'
 import { logger } from '../../lib/logger'
 import { useActiveSection } from '../../lib/useActiveSection'
 import { useMediaQuery } from '../../lib/useMediaQuery'
+import { DeletionCard } from './components/DeletionCard/DeletionCard'
 import { EmailCard } from './components/EmailCard/EmailCard'
 import { IdentityBlock } from './components/IdentityBlock/IdentityBlock'
 import { LinkRow } from './components/LinkRow/LinkRow'
@@ -27,12 +28,13 @@ const SECTIONS: readonly SectionIndexItem[] = [
   { id: 'profil', label: strings.sections.profile, icon: 'user' },
   { id: 'email', label: strings.sections.email, icon: 'mail' },
   { id: 'mdp', label: strings.sections.password, icon: 'lock' },
+  { id: 'suppression', label: strings.sections.deletion, icon: 'trash' },
 ]
 const SECTION_IDS = SECTIONS.map(({ id }) => id)
 
 /**
- * `/compte`: who is signed in, and three cards (profile, e-mail, password) each saved on its own.
- * From a tablet the sections have their index in a column, and « Se déconnecter » moves into it.
+ * `/compte`: who is signed in, and three cards (profile, e-mail, password) each saved on its own,
+ * then, last, the account's deletion (docs/account-deletion.md). From a tablet the sections have their index in a column, and « Se déconnecter » moves into it.
  */
 export function AccountScreen() {
   const member = useMember()
@@ -97,6 +99,7 @@ function AccountPage({ member }: { member: Member }) {
               {strings.logout.button}
             </Button>
           )}
+          <DeletionCard wide={desktop} />
           <EmojiCredit />
         </div>
       </div>

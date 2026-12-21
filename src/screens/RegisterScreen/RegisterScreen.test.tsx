@@ -81,6 +81,16 @@ describe('RegisterScreen', () => {
       ).toHaveAttribute('href', '/connexion')
     })
 
+    it('says, next to the button, what the site will keep, in a tab of its own that keeps the form', () => {
+      renderRegister()
+
+      const privacy = screen.getByRole('link', {
+        name: 'Ce que le site garde de toi (nouvel onglet)',
+      })
+      expect(privacy).toHaveAttribute('href', '/confidentialite')
+      expect(privacy).toHaveAttribute('target', '_blank')
+    })
+
     it('explains the limits of the name and of the password', () => {
       renderRegister()
 
@@ -386,12 +396,16 @@ describe('RegisterScreen', () => {
     })
   })
 
-  it('has only its two links and no navigation around it', () => {
+  it('has only its three links and no navigation around it', () => {
     renderRegister()
 
     const links = screen.getAllByRole('link').map((link) => link.textContent)
 
-    expect(links).toEqual(['Retour', 'Tu as déjà un compte ? Se connecter'])
+    expect(links).toEqual([
+      'Retour',
+      'Ce que le site garde de toi (nouvel onglet)',
+      'Tu as déjà un compte ? Se connecter',
+    ])
     expect(within(document.body).queryByRole('navigation')).not.toBeInTheDocument()
   })
 })

@@ -44,6 +44,8 @@ describe('the pages with navigation', () => {
   it.each([
     ['/', 'Il en reste un peu'],
     ['/rechercher', 'Rechercher'],
+    ['/confidentialite', 'Confidentialité'],
+    ['/mentions-legales', 'Mentions légales'],
   ])('serves %s to a visitor, with the navigation around it', async (path, title) => {
     const { container } = renderRoutes(routes, path)
 
@@ -51,6 +53,22 @@ describe('the pages with navigation', () => {
     expect(phoneBar()).toBeInTheDocument()
     expect(desktopBar()).toBeInTheDocument()
     await expectNoAccessibilityViolations(container)
+  })
+
+  it('ends every page with the way to the two legal pages', async () => {
+    const user = userEvent.setup()
+    renderRoutes(routes, '/')
+    const footer = await screen.findByRole('contentinfo', { name: 'Informations légales' })
+
+    await user.click(within(footer).getByRole('link', { name: 'Confidentialité' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Confidentialité' })).toBeVisible()
+
+    await user.click(
+      within(screen.getByRole('contentinfo', { name: 'Informations légales' })).getByRole('link', {
+        name: 'Mentions légales',
+      }),
+    )
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mentions légales' })).toBeVisible()
   })
 
   it('serves a recipe that exists to a visitor, with the navigation around it', async () => {

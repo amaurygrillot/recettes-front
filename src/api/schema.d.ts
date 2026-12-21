@@ -144,6 +144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete the calling account
+         * @description Deletes **the calling account** for good, confirmed by its current password: the account, its role links and password-reset tokens, its recipe lists and their photos, its recipes (which also leave the other members' lists they were saved in) and the pictures it uploaded that nothing else uses. Shared rows it created (ingredients, tags, units, categories) and pictures still used elsewhere stay, without their author. A token of the deleted account answers 401 from then on. A POST and not a DELETE because the body carries the password. Requires the `USER` role. See docs/account-deletion.md.
+         */
+        post: operations["deleteOwnAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/reinit-password": {
         parameters: {
             query?: never;
@@ -710,6 +730,10 @@ export interface components {
             lastname?: string;
             /** @description Required when `password` or `email` is present, and ignored otherwise. */
             currentPassword?: string;
+        };
+        DeleteAccountRequest: {
+            /** @description The account's current password, as confirmation. */
+            currentPassword: string;
         };
         ResetPasswordRequest: {
             email: string;
@@ -1345,6 +1369,49 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             /** @description The new username or email is already taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    deleteOwnAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description The account and its data are deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The token's role is not enough, or `currentPassword` is wrong. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description The caller is the last administrator, and nobody could approve a registration any more: `type` is `urn:recettes:problem:last-administrator`. Another account has to be made an administrator first. */
             409: {
                 headers: {
                     [name: string]: unknown;

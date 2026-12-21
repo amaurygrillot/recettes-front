@@ -34,6 +34,8 @@ export const paths = {
   // Change both together or not at all.
   resetPassword: '/reset-password',
   account: '/compte',
+  privacy: '/confidentialite',
+  legalNotice: '/mentions-legales',
 } as const
 
 /** The results of a category: what a category tile of the home page leads to. */

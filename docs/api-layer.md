@@ -44,7 +44,7 @@ Every failed call is an `ApiRequestError` whose `failure` is an `ApiFailure` (`f
 | 403 | `forbidden` | Also a wrong or missing `currentPassword` on `PUT /users/update`. |
 | 404 | `not-found` | |
 | 408 | `network` | Tomcat's answer to a client that stopped sending (a plain JSON body, not a problem): to the person, a connection that failed. |
-| 409 | `conflict` | Duplicate username, e-mail, name. `reason` (`recipe-list-name-taken`, `too-many-recipe-lists`, `recipe-list-full`) comes from the problem's `type` (`urn:recettes:problem:…`), never from `detail`; any other 409 has none. |
+| 409 | `conflict` | Duplicate username, e-mail, name. `reason` (`recipe-list-name-taken`, `too-many-recipe-lists`, `recipe-list-full`, `last-administrator` on `POST /users/delete`) comes from the problem's `type` (`urn:recettes:problem:…`), never from `detail`; any other 409 has none. |
 | 413 | `payload-too-large` | Upload over 8 MB. |
 | 429 | `rate-limited` | `retryAfterSeconds` from `Retry-After`. |
 | 503 | `unavailable` | `retryAfterSeconds` from `Retry-After`. |

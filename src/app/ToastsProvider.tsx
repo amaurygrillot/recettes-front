@@ -1,9 +1,14 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useSession } from '../api/session'
+import { getSession, useSession } from '../api/session'
+import type { Session } from '../api/sessionStore'
 import { Toast } from '../components/Toast/Toast'
 import { strings } from './strings'
 import { TimedNotice } from './TimedNotice'
 import { ToastsContext, type Notice, type Toasts } from './useToasts'
+
+function memberOf(session: Session): string | undefined {
+  return session.status === 'member' ? session.userId : undefined
+}
 
 /**
  * The notifications of the app: a stack above the tabs on a phone, at the bottom right of a
@@ -13,12 +18,14 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
   const [notices, setNotices] = useState<readonly Notice[]>([])
   const lastId = useRef(0)
   const session = useSession()
-  const member = session.status === 'member' ? session.userId : undefined
-  // What was said to a member goes with them: a notification can name one of their lists.
+  const member = memberOf(session)
+  // What was said to a member goes with them: a notification can name one of their lists. What is
+  // said once they are gone stays (« Ton compte est supprimé », given right after the sign-out).
   const [saidTo, setSaidTo] = useState(member)
   if (saidTo !== member) {
     setSaidTo(member)
-    if (saidTo !== undefined) setNotices([])
+    if (saidTo !== undefined)
+      setNotices((current) => current.filter((notice) => notice.owner !== saidTo))
   }
 
   const dismiss = useCallback((id: number) => {
@@ -26,14 +33,16 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const toasts = useMemo<Toasts>(() => {
-    function add(notice: Omit<Notice, 'id'>): number {
+    function add(notice: Omit<Notice, 'id' | 'owner'>): number {
       lastId.current += 1
       const id = lastId.current
+      // Read when it is said, not when the provider last rendered: the session may have just ended.
+      const owner = memberOf(getSession())
       setNotices((current) => [
         ...current.filter(
           (other) => notice.replaces === undefined || other.replaces !== notice.replaces,
         ),
-        { ...notice, id },
+        { ...notice, id, owner },
       ])
       return id
     }
