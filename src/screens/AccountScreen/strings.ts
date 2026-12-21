@@ -6,6 +6,7 @@ export const strings = {
     profile: 'Profil',
     email: 'Adresse e-mail',
     password: 'Mot de passe',
+    deletion: 'Supprimer le compte',
   },
   // On the card whose values were changed and not sent: nothing is lost, nothing is saved yet.
   unsaved: 'Modifications non enregistrées',
@@ -58,5 +59,22 @@ export const strings = {
     description: 'Tes recettes restent en sécurité. Tu pourras te reconnecter quand tu veux.',
     stay: 'Rester connecté',
     confirm: 'Se déconnecter',
+  },
+  // What goes is said plainly, twice: on the page, then in the question (docs/account-deletion.md).
+  deletion: {
+    title: 'Supprimer mon compte',
+    text: 'Ton compte part pour de bon, avec tes recettes, tes listes et tes photos. Ça ne se rattrape pas.',
+    button: 'Supprimer mon compte',
+    dialogTitle: 'Supprimer ton compte ?',
+    dialogText:
+      "C'est définitif. Tes recettes partent avec ton compte, y compris des listes des autres membres, et aussi tes listes et tes photos. Ce que le site garde sur cet appareil est effacé.",
+    cancel: 'Garder mon compte',
+    confirm: 'Supprimer définitivement',
+    confirming: 'Suppression…',
+    done: 'Ton compte est supprimé',
+    // The 409 `last-administrator`: nobody could approve a registration any more.
+    lastAdministrator:
+      'Ton compte est le seul compte administrateur : donne ce rôle à un autre compte avant de supprimer le tien.',
+    failure: (cause: string) => `Ton compte n'a pas été supprimé. ${cause}`,
   },
 } as const

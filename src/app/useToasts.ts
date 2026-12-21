@@ -51,6 +51,8 @@ export interface Notice {
   action?: NoticeAction | undefined
   brief?: boolean | undefined
   replaces?: string | undefined
+  /** The member it was said to (`undefined`: nobody was signed in): it goes with them. */
+  owner?: string | undefined
 }
 
 export const ToastsContext = createContext<Toasts | null>(null)

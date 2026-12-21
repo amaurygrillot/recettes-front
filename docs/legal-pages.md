@@ -51,17 +51,19 @@ Every sentence must stay true to the code. When one of these sources changes, ch
 | Robots and AI crawlers turned away                                                       | `robots.txt`, `X-Robots-Tag`, the edge's crawler block (`recettes-infra` `edge/Caddyfile`, `docs/public-access.md`)                       |
 | Server rented from Hostinger, in Paris (France)                                          | `recettes-infra` `docs/environments.md` (Hostinger VPS); data centre read from the Hostinger account on 2026-12-21: `int2`, Paris, `fr`   |
 | Nightly backup on the same server, kept 14 days                                          | `recettes-infra` `backup.sh`, `docs/environments.md` « Backups »                                                                          |
-| Deleting the account deletes the recipes, their photos and the lists                     | `recettes-back` `docs/account-deletion.md` — **being written on 2026-12-21, not merged yet**; see below                                   |
+| Deleting the account deletes the recipes, their photos and the lists                     | `recettes-back` `docs/account-deletion.md` (PR recettes-back#45), the front's `docs/account-deletion.md`; see below                       |
 | A waiting account can be deleted by the administrator                                    | `recettes-back` `docs/account-approval.md` (`DELETE /admin/registrations/{id}`)                                                           |
 | A reset link works 15 minutes, once                                                      | `recettes-back` `docs/password-reset.md` (`token-expiry-minutes` 15, row deleted when consumed)                                           |
-| Corrections from the account page                                                        | `src/screens/AccountScreen` (profile, e-mail, password cards)                                                                             |
+| Corrections and deletion from the account page                                           | `src/screens/AccountScreen` (profile, e-mail, password and deletion cards)                                                                             |
 | Host: Hostinger International Ltd, 61 Lordou Vironos Street, 6023 Larnaca, Cyprus         | Hostinger's universal terms of service and data processing addendum (hostinger.com/legal), which name it the contracting entity for EU countries |
 
-### Account deletion is written as if it existed
+### Account deletion
 
-The privacy page says the account is deleted from the account page. On 2026-12-21 that is being built (back end:
-`POST /users/delete`, `docs/account-deletion.md` in `recettes-back`; the front end's part is not done). **The page must
-not go public before the deletion does**, or the sentence must change.
+The privacy page says the account is deleted from the account page. That is the last card of `/compte`
+(`docs/account-deletion.md`), calling `POST /users/delete` (`recettes-back` `docs/account-deletion.md`, PR
+recettes-back#45). Once it is done, the front end also forgets everything the site kept on the device (every
+`recettes.` key: the draft, the list being made, the cooking step, the quantities), which is what « Sur ton appareil »
+lists. **The page must not go public before the back end's route is deployed**, or the sentence must change.
 
 ## Placeholders left to fill in
 

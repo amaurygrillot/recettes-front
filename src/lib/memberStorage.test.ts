@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { forgetOtherMembers, memberKey } from './memberStorage'
+import { forgetOtherMembers, forgetThisDevice, memberKey } from './memberStorage'
 
 afterEach(() => {
   window.localStorage.clear()
@@ -58,5 +58,22 @@ describe('forgetOtherMembers', () => {
     } finally {
       if (blocked !== undefined) Object.defineProperty(window, 'localStorage', blocked)
     }
+  })
+})
+
+describe('forgetThisDevice', () => {
+  it('forgets everything the site kept, for every member and for the device, and nothing else', () => {
+    window.localStorage.setItem(memberKey('42', 'draft.new'), 'a')
+    window.localStorage.setItem(memberKey('43', 'list-form'), 'b')
+    window.localStorage.setItem('recettes.cooking.r-1', '3')
+    window.localStorage.setItem('recettes.quantities.r-1', '{}')
+    window.sessionStorage.setItem(memberKey('42', 'list-removal'), 'c')
+    window.localStorage.setItem('another-site', 'kept')
+
+    expect(forgetThisDevice()).toBe(5)
+
+    expect(window.localStorage.length).toBe(1)
+    expect(window.localStorage.getItem('another-site')).toBe('kept')
+    expect(window.sessionStorage.length).toBe(0)
   })
 })

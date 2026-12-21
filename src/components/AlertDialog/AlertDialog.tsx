@@ -16,7 +16,7 @@ export type AlertDialogProps = Emblem & {
   description: string
   /**
    * The Buttons that answer it. The first one takes the focus when the dialog opens, so the safe
-   * answer comes first.
+   * answer comes first; a dialog that asks for a field first (a password) gives the focus to it.
    */
   children: ReactNode
   /** What gets the focus back when the dialog closes: the button that asked for it (the dialog has no trigger of its own). */
@@ -66,9 +66,10 @@ export function AlertDialog({
             }}
             onOpenAutoFocus={(event) => {
               // Radix would focus a « Cancel » part, which a dialog with a single answer does not have.
+              // A field comes first in document order, before its own show / hide button.
               event.preventDefault()
               if (event.currentTarget instanceof HTMLElement) {
-                event.currentTarget.querySelector<HTMLElement>('button, a[href]')?.focus()
+                event.currentTarget.querySelector<HTMLElement>('input, button, a[href]')?.focus()
               }
             }}
             className="flex w-full max-w-reading flex-col gap-3.5 rounded-xl border-2 border-ink-900 bg-paper-50 px-5 pt-6 pb-5 shadow-sheet"
