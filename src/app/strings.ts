@@ -1,6 +1,10 @@
 // French writes the singular for 0 and 1.
 const inSeconds = (seconds: number) => `${seconds} ${seconds < 2 ? 'seconde' : 'secondes'}`
 
+// What the owner of the site still has to write in (docs/legal-pages.md lists them): marked so that no
+// one can take it for the real thing, and easy to find before the opening.
+const toComplete = (what: string) => `[À COMPLÉTER : ${what}]`
+
 export const strings = {
   appName: 'Il en reste un peu',
   loading: 'Chargement…',
@@ -113,5 +117,23 @@ export const strings = {
     },
     otherTitle: 'Impossible de charger les recettes',
     nextPage: 'Impossible de charger la suite.',
+  },
+  // The two legal pages and the footer that leads to them. The placeholders are shared by both pages.
+  legal: {
+    footerLabel: 'Informations légales',
+    privacy: 'Confidentialité',
+    legalNotice: 'Mentions légales',
+    siteAddress: 'mijotine.fr',
+    editorName: toComplete('prénom et nom'),
+    editorAddress: toComplete('adresse postale'),
+    contactEmail: toComplete('adresse e-mail de contact'),
+    host: {
+      name: 'Hostinger International Ltd',
+      address: '61 Lordou Vironos Street, 6023 Larnaca, Chypre',
+      phone: toComplete("téléphone de l'hébergeur"),
+      website: 'hostinger.fr',
+      serverPlace: 'Paris (France)',
+    },
+    mailProvider: toComplete("fournisseur d'e-mail"),
   },
 } as const

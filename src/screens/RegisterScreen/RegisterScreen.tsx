@@ -87,6 +87,9 @@ export function RegisterScreen() {
           pendingLabel={strings.submitting}
         />
       </div>
+      <LinkButton to={paths.privacy} variant="quiet" size="medium" fullWidth newTab>
+        {strings.privacy}
+      </LinkButton>
       <LinkButton to={paths.login} variant="quiet" size="medium" fullWidth>
         {strings.hasAccount}
       </LinkButton>

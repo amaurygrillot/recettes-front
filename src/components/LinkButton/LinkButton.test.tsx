@@ -42,6 +42,23 @@ describe('LinkButton', () => {
     expect(screen.getByText('Page du compte')).toBeVisible()
   })
 
+  it('opens in a new tab only when asked, and says so in its name', () => {
+    render(
+      <MemoryRouter>
+        <LinkButton to="/confidentialite" newTab>
+          Confidentialité
+        </LinkButton>
+        <LinkButton to="/compte">Compte</LinkButton>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Confidentialité (nouvel onglet)' })).toHaveAttribute(
+      'target',
+      '_blank',
+    )
+    expect(screen.getByRole('link', { name: 'Compte' })).not.toHaveAttribute('target')
+  })
+
   it.each(['primary', 'secondary', 'quiet'] as const)(
     'has no accessibility violation as %s',
     async (variant) => {
