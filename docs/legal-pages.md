@@ -1,0 +1,87 @@
+# Legal pages: « Confidentialité » and « Mentions légales »
+
+Added on 2026-12-21, as items of the go-live checklist of the security audit, before the public opening of
+https://mijotine.fr. Two public pages with the navigation around them:
+
+- `/confidentialite` (`src/screens/PrivacyScreen`): what the site keeps, why, for how long, and the visitor's rights
+  (GDPR, articles 13 and 15 to 21).
+- `/mentions-legales` (`src/screens/LegalNoticeScreen`): who publishes the site and who hosts it (LCEN, article 6).
+
+Both are made of the shared `LegalPage` component (a title, a date, an introduction, parts with paragraphs or lists,
+closing links); their text is in each screen's `strings.ts`, the details shared by both (the placeholders and the host)
+in `legal` of `src/app/strings.ts`.
+
+## Where they are reached
+
+- **A footer on every page that has the navigation** (`src/app/LegalFooter.tsx`, in `AppShell`): one centred line,
+  « Confidentialité » and « Mentions légales », 56 px high links, under the page and above the space the phone's « + »
+  keeps for itself. The full-screen tasks (sign-in, registration, cooking, the editor) have none: they are tasks, and
+  the pages are one « Retour » away.
+- **The registration screen**: « Ce que le site garde de toi », under « Créer mon compte ». It opens **in a new tab**
+  (`LinkButton newTab`, which adds « (nouvel onglet) » to the accessible name): followed in the same tab, it would throw
+  away what was typed, since the registration form keeps no draft.
+- The privacy page links to the account page (where the data is corrected and the account deleted) and to the legal
+  notice, which links back.
+
+**The canvas « Il en reste un peu - Design system » has no board for legal pages or a footer** (nothing in
+`docs/design-boards.md` either). So they are kept minimal and made of existing tokens only: the reading column
+(`max-w-reading`), `page-title-lg`, `title-3`, `body`, `detail`, the text-link style of the app (`ink-900`, underlined).
+If a board is drawn for them later, it wins.
+
+## What the pages claim, and where each claim comes from
+
+Every sentence must stay true to the code. When one of these sources changes, change the page with it.
+
+| Claim                                                                                    | Source                                                                                                                                    |
+|------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| Run by a private individual, hobby, no revenue                                           | the project's `CLAUDE.md`                                                                                                                 |
+| Recipes readable without an account; new accounts validated by hand                      | `recettes-back` `docs/account-approval.md`                                                                                                |
+| Stored: username, e-mail, password hash, optional first and last name, creation and approval dates | `recettes-back` `UserEntity` (`username`, `email`, `password`, `firstname`, `lastname`, `approvedAt`) and `AuditableEntity`         |
+| Username public next to the recipes; names shown to nobody                               | `openapi.yaml`: `RecipeAuthorResponse` carries `id` and `username` only                                                                   |
+| The e-mail only serves the password reset                                                | `recettes-back`: `MailService.sendPasswordResetEmail` is its only use (`PasswordResetService`); nothing else sends mail                    |
+| Password never stored in clear                                                           | `BCryptPasswordEncoder` (`SecurityBeansConfig`)                                                                                           |
+| Recipes and their photos public; lists and their photo private, even to an administrator | `docs/api-layer.md` (private data), `recettes-back` `docs/recipe-lists.md`, `docs/media-storage.md` (`findPublicById`)                     |
+| Photos re-encoded, metadata (place, camera) dropped                                      | `recettes-back` `docs/media-storage.md`, « Why re-encoding is the centrepiece »                                                           |
+| Unused uploads deleted after a day                                                       | `recettes-back` `docs/media-storage.md`, orphan purge (24 h)                                                                              |
+| IP address: rate limits in memory, an hour at most, logged only on a refusal             | `recettes-back` `docs/rate-limiting.md` (longest window 1 h, `warn` with the client address on every refusal, in memory)                  |
+| Logs hold no password, e-mail or username; at most 30 MB per service                     | `recettes-back` log lines name user ids only; `recettes-infra` `compose.yaml` (`max-size: 10m`, `max-file: 3`), `docs/environments.md`   |
+| No cookie; the session in `sessionStorage`, an hour at most                              | `src/api/sessionStore.ts`, `docs/frontend-stack.md`; checked: `document.cookie` is empty, the back is `STATELESS` and sets none          |
+| On the device (`localStorage`): recipe draft, list being created, cooking step, quantities; drafts forgotten when someone else signs in | `editorDraft.ts`, `ListFormDialog/formResume.ts`, `cookingProgress.ts`, `quantityMemory.ts`, `lib/memberStorage.ts`  |
+| No ads, analytics, trackers or social buttons; fonts and drawings from the site itself   | the enforced Content-Security-Policy (`Caddyfile`: every source `'self'`), self-hosted fonts and Twemoji                                  |
+| Robots and AI crawlers turned away                                                       | `robots.txt`, `X-Robots-Tag`, the edge's crawler block (`recettes-infra` `edge/Caddyfile`, `docs/public-access.md`)                       |
+| Server rented from Hostinger, in Paris (France)                                          | `recettes-infra` `docs/environments.md` (Hostinger VPS); data centre read from the Hostinger account on 2026-12-21: `int2`, Paris, `fr`   |
+| Nightly backup on the same server, kept 14 days                                          | `recettes-infra` `backup.sh`, `docs/environments.md` « Backups »                                                                          |
+| Deleting the account deletes the recipes, their photos and the lists                     | `recettes-back` `docs/account-deletion.md` — **being written on 2026-12-21, not merged yet**; see below                                   |
+| A waiting account can be deleted by the administrator                                    | `recettes-back` `docs/account-approval.md` (`DELETE /admin/registrations/{id}`)                                                           |
+| A reset link works 15 minutes, once                                                      | `recettes-back` `docs/password-reset.md` (`token-expiry-minutes` 15, row deleted when consumed)                                           |
+| Corrections from the account page                                                        | `src/screens/AccountScreen` (profile, e-mail, password cards)                                                                             |
+| Host: Hostinger International Ltd, 61 Lordou Vironos Street, 6023 Larnaca, Cyprus         | Hostinger's universal terms of service and data processing addendum (hostinger.com/legal), which name it the contracting entity for EU countries |
+
+### Account deletion is written as if it existed
+
+The privacy page says the account is deleted from the account page. On 2026-12-21 that is being built (back end:
+`POST /users/delete`, `docs/account-deletion.md` in `recettes-back`; the front end's part is not done). **The page must
+not go public before the deletion does**, or the sentence must change.
+
+## Placeholders left to fill in
+
+All in `legal` of `src/app/strings.ts`, written `[À COMPLÉTER : …]` so that none can pass for a real value. Search the
+code for `À COMPLÉTER` before the opening.
+
+| Placeholder                                   | Where it shows                                         |
+|-----------------------------------------------|--------------------------------------------------------|
+| `editorName`: prénom et nom                   | both pages (editor, publication director, controller)  |
+| `editorAddress`: adresse postale              | legal notice                                           |
+| `contactEmail`: adresse e-mail de contact     | both pages; the mijotine.fr Google Workspace address once it exists |
+| `host.phone`: téléphone de l'hébergeur        | legal notice; Hostinger publishes none on the pages read |
+| `mailProvider`: fournisseur d'e-mail          | privacy page; the SMTP account of production does not exist yet (`recettes-infra` `.env.example`) |
+
+A private individual publishing without a professional purpose may, under the LCEN (article 6, III, 2), keep their
+name and address off the page and give them to the host only, showing the host's details instead. Whether to use that
+option is the owner's decision; the page as written shows them.
+
+## Rejected
+
+- **A cookie banner**: there is no cookie and nothing to consent to. Adding one would claim the opposite.
+- **The pages as full-screen tasks** (like sign-in): they are reading, not a task, and the navigation must stay.
+- **Putting the links on the account page only**: a visitor without an account would never reach them.
