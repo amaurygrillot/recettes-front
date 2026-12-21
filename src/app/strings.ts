@@ -44,6 +44,8 @@ export const strings = {
       'list-photo-removal':
         'Reconnecte-toi pour continuer : tu reviendras ici. La photo n’a pas été retirée.',
       lists: 'Reconnecte-toi pour continuer : tu reviendras sur Mes listes.',
+      'account-deletion':
+        'Ton compte n’a pas été supprimé. Reconnecte-toi pour continuer : tu reviendras sur ta page Compte.',
       'add-to-list':
         'Reconnecte-toi pour continuer : tu reviendras sur la recette. La case que tu venais de toucher n’a pas été enregistrée.',
     },

@@ -9,6 +9,7 @@ export type SessionNoticeKey =
   | 'list-photo-removal'
   | 'lists'
   | 'add-to-list'
+  | 'account-deletion'
 
 export interface SessionNoticeSetter {
   notice: SessionNoticeKey | undefined

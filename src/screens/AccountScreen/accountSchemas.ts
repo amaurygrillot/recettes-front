@@ -27,3 +27,8 @@ export const passwordChangeSchema = z
     message: strings.password.mismatch,
   })
 export type PasswordChangeForm = z.infer<typeof passwordChangeSchema>
+
+export const accountDeletionSchema = z.object({
+  currentPassword: z.string().min(1, strings.currentPassword.required),
+})
+export type AccountDeletionForm = z.infer<typeof accountDeletionSchema>

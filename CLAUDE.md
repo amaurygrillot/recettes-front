@@ -106,8 +106,11 @@ Things the generated client does not hide:
   plus **an optional yield** (`recipeYield`: a whole number from 1 to 999 and a word of 30 characters at most, « personnes »
   by default; sent and replaced as one object, `{}` removes it; in the full recipe only, not in the rows of `GET /recipes`).
   Adapting the amounts to it is entirely front end ([docs/quantity-scaling.md](docs/quantity-scaling.md)).
-  **There is no prep time, difficulty, rating, favorites, shopping list, sharing, account deletion or profile
+  **There is no prep time, difficulty, rating, favorites, shopping list, sharing or profile
   photo.** Do not invent UI or placeholder data for them.
+- **Account deletion** (`POST /users/delete`, the current password as confirmation) is the last card of `/compte`; once done the
+  member is forgotten on the device (session, every cached query, every `recettes.` storage key) and a `409` typed
+  `last-administrator` says why an administrator cannot leave: [docs/account-deletion.md](docs/account-deletion.md).
 - **Recipe lists** (`/lists`, the « Listes » boards) exist, **private to their member** (a list that is not yours is a `404`, an administrator included): a list has a name (100
   characters), an emoji (one, at most 32 UTF-16 units: the picker is capped at Emoji 15.0), its recipes (200 at most, 50 lists per member) and **an optional photo of its own**
   (`/lists/{id}/cover`, JPEG or PNG under 8 387 584 bytes, read only with the token: fetched as a blob, `coverVersion` in the address). `GET /recipes` takes a `listId` (a token needed)

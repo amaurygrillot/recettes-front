@@ -1,5 +1,6 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
+import { ApiRequestError } from './failure'
 import type { components } from './schema'
 import { sessionStore } from './sessionStore'
 import { unwrap, unwrapEmpty } from './unwrap'
@@ -66,5 +67,23 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (reset: Schemas['ResetPasswordRequest']) =>
       unwrapEmpty(api.PUT('/users/reinit-password', { body: reset })),
+  })
+}
+
+/**
+ * Deletes the calling account for good, with everything it owns, confirmed by its current password
+ * (`docs/account-deletion.md`). A `404` is an account already gone (a deletion from another tab
+ * that won the race): it counts as done. Afterwards the screen forgets the member
+ * (`forgetDeletedAccount`), in the same callback that leaves the page.
+ */
+export function useDeleteAccount() {
+  return useMutation({
+    mutationFn: async (request: Schemas['DeleteAccountRequest']) => {
+      try {
+        await unwrapEmpty(api.POST('/users/delete', { body: request }))
+      } catch (error) {
+        if (!(error instanceof ApiRequestError && error.failure.kind === 'not-found')) throw error
+      }
+    },
   })
 }
