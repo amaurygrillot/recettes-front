@@ -30,13 +30,13 @@ If a board is drawn for them later, it wins.
 
 ## What the pages claim, and where each claim comes from
 
-Every sentence must stay true to the code. When one of these sources changes, change the page with it.
+Every sentence must stay true to the code. When one of these sources changes, change the page with it. The durations are decided in `recettes-back` `docs/data-retention.md`, which points back here.
 
 | Claim                                                                                    | Source                                                                                                                                    |
 |------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
 | Run by a private individual, hobby, no revenue                                           | the project's `CLAUDE.md`                                                                                                                 |
 | Recipes readable without an account; new accounts validated by hand                      | `recettes-back` `docs/account-approval.md`                                                                                                |
-| Stored: username, e-mail, password hash, optional first and last name, creation and approval dates | `recettes-back` `UserEntity` (`username`, `email`, `password`, `firstname`, `lastname`, `approvedAt`) and `AuditableEntity`         |
+| Stored: username, e-mail, password hash, optional first and last name, creation and approval dates | `recettes-back` `UserEntity` (`username`, `email`, `password`, `firstname`, `lastname`, `approvedAt`, `createdAt` from `V4__account_creation_date.sql`) |
 | Username public next to the recipes; names shown to nobody                               | `openapi.yaml`: `RecipeAuthorResponse` carries `id` and `username` only                                                                   |
 | The e-mail only serves the password reset                                                | `recettes-back`: `MailService.sendPasswordResetEmail` is its only use (`PasswordResetService`); nothing else sends mail                    |
 | Password never stored in clear                                                           | `BCryptPasswordEncoder` (`SecurityBeansConfig`)                                                                                           |
@@ -52,8 +52,8 @@ Every sentence must stay true to the code. When one of these sources changes, ch
 | Server rented from Hostinger, in Paris (France)                                          | `recettes-infra` `docs/environments.md` (Hostinger VPS); data centre read from the Hostinger account on 2026-12-21: `int2`, Paris, `fr`   |
 | Nightly backup on the same server, kept 14 days                                          | `recettes-infra` `backup.sh`, `docs/environments.md` « Backups »                                                                          |
 | Deleting the account deletes the recipes, their photos and the lists                     | `recettes-back` `docs/account-deletion.md` (PR recettes-back#45), the front's `docs/account-deletion.md`; see below                       |
-| A waiting account can be deleted by the administrator                                    | `recettes-back` `docs/account-approval.md` (`DELETE /admin/registrations/{id}`)                                                           |
-| A reset link works 15 minutes, once                                                      | `recettes-back` `docs/password-reset.md` (`token-expiry-minutes` 15, row deleted when consumed)                                           |
+| A waiting account is deleted 30 days after its creation; the administrator can do it sooner | `recettes-back` `docs/data-retention.md` (`RetentionPurge`, `app.retention.pending-account` 30d, recettes-back#47), `docs/account-approval.md` (`DELETE /admin/registrations/{id}`) |
+| A reset link works 15 minutes, once; deleted when used, or within the hour after it expires | `recettes-back` `docs/password-reset.md` (`token-expiry-minutes` 15), `docs/data-retention.md` (hourly purge of expired tokens)          |
 | Corrections and deletion from the account page                                           | `src/screens/AccountScreen` (profile, e-mail, password and deletion cards)                                                                             |
 | Host: Hostinger International Ltd, 61 Lordou Vironos Street, 6023 Larnaca, Cyprus         | Hostinger's universal terms of service and data processing addendum (hostinger.com/legal), which name it the contracting entity for EU countries |
 
