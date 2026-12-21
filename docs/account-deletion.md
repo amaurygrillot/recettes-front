@@ -36,7 +36,7 @@ destructive alert dialog, `ErrorBanner`. If a board is drawn later, it wins.
 | Answer | What the page does |
 |---|---|
 | `204` | The member is forgotten (below), a notification « Ton compte est supprimé », and the home page (`replace`: « back » does not return to an account page that has no account). |
-| `404` | The account is already gone (two deletions racing, from two tabs): **counted as done**, same as `204`. `useDeleteAccount` turns it into a success, as `useRecipeDeletion` does for a recipe. |
+| `404` | **Not** counted as done, though the back end answers it when the account vanished between the token check and the deletion (two deletions racing): in practice the token check answers `401` first, and a back end that does not have the route yet (deployed out of order) answers `404` too. Saying « Ton compte est supprimé » about an account that still exists would be the worse mistake; it is a failure like the ones below. |
 | `403` | « Le mot de passe actuel est incorrect. » on the field, which gets the focus; the question stays. The same plain 403 and the same sentence as the e-mail and password cards. |
 | `400` | « Indique ton mot de passe actuel. » on the field (the back's blank-password check; the form normally catches it first). |
 | `409` `last-administrator` | In the dialog: « Ton compte n'a pas été supprimé. Ton compte est le seul compte administrateur : donne ce rôle à un autre compte avant de supprimer le tien. » Told by `ApiFailure.reason` (`urn:recettes:problem:last-administrator`), never by `detail`. |

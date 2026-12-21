@@ -167,16 +167,6 @@ describe('Deleting the account', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
-  it('counts an account already gone (404) as deleted', async () => {
-    answerDeletion(() => problemResponse(404))
-    await confirmDeletion()
-
-    expect(await screen.findByText('Page d’accueil')).toBeVisible()
-    expect(screen.getByText('Ton compte est supprimé')).toBeVisible()
-    expect(sessionStore.getSnapshot()).toEqual({ status: 'visitor' })
-    expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull()
-  })
-
   it('says a wrong password (403) on its field, keeps the question and deletes nothing', async () => {
     answerDeletion(() => problemResponse(403))
     const { dialog } = await confirmDeletion()
@@ -211,6 +201,12 @@ describe('Deleting the account', () => {
       'the server cannot be reached',
       () => HttpResponse.error(),
       'Impossible de joindre le serveur. Vérifie ta connexion, puis réessaie.',
+    ],
+    [
+      // Never taken for a deletion: a back end without the route answers it too.
+      'the route is not found (404)',
+      () => problemResponse(404),
+      "Cet élément n'existe pas ou a été supprimé.",
     ],
     [
       'the server fails (500)',
