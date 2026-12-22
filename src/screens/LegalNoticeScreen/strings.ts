@@ -12,8 +12,7 @@ export const strings = {
     {
       heading: 'Qui édite le site',
       items: [
-        `Éditeur et directeur de la publication : ${legal.editorName}, particulier`,
-        `Adresse : ${legal.editorAddress}`,
+        `Éditeur et directeur de la publication : ${legal.editor}`,
         `Contact : ${legal.contactEmail}`,
       ],
     },
@@ -22,8 +21,7 @@ export const strings = {
       items: [
         `Hébergeur : ${host.name}`,
         `Adresse : ${host.address}`,
-        `Téléphone : ${host.phone}`,
-        `Site : ${host.website}`,
+        `Contact : ${host.contactPage}`,
         `Le serveur est à ${host.serverPlace}.`,
       ],
     },

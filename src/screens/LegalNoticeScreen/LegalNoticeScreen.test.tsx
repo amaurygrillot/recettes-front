@@ -28,13 +28,12 @@ describe('LegalNoticeScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Mentions légales' })).toBeVisible()
   })
 
-  it('names the editor with the placeholders left to fill in', () => {
+  it('says the editor publishes as a private individual, known to the host, and how to write to them', () => {
     renderScreen()
 
     expect(linesUnder('Qui édite le site')).toEqual([
-      'Éditeur et directeur de la publication : [À COMPLÉTER : prénom et nom], particulier',
-      'Adresse : [À COMPLÉTER : adresse postale]',
-      'Contact : [À COMPLÉTER : adresse e-mail de contact]',
+      'Éditeur et directeur de la publication : une personne seule, à titre privé et non professionnel, dont l’identité a été confiée à l’hébergeur (LCEN, article 6-III-2)',
+      'Contact : ilenresteunpeu.recettes@gmail.com',
     ])
   })
 
@@ -45,6 +44,7 @@ describe('LegalNoticeScreen', () => {
       expect.arrayContaining([
         'Hébergeur : Hostinger International Ltd',
         'Adresse : 61 Lordou Vironos Street, 6023 Larnaca, Chypre',
+        'Contact : hostinger.com/contacts',
       ]),
     )
   })
