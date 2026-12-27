@@ -1,10 +1,6 @@
 // French writes the singular for 0 and 1.
 const inSeconds = (seconds: number) => `${seconds} ${seconds < 2 ? 'seconde' : 'secondes'}`
 
-// What the owner of the site still has to write in (docs/legal-pages.md lists them): marked so that no
-// one can take it for the real thing, and easy to find before the opening.
-const toComplete = (what: string) => `[À COMPLÉTER : ${what}]`
-
 export const strings = {
   appName: 'Il en reste un peu',
   loading: 'Chargement…',
@@ -126,16 +122,18 @@ export const strings = {
     privacy: 'Confidentialité',
     legalNotice: 'Mentions légales',
     siteAddress: 'mijotine.fr',
-    editorName: toComplete('prénom et nom'),
-    editorAddress: toComplete('adresse postale'),
-    contactEmail: toComplete('adresse e-mail de contact'),
+    // A private individual who publishes without a professional purpose may keep their name and address off
+    // the page and give them to the host only (LCEN, article 6-III-2): docs/legal-pages.md.
+    editor:
+      'une personne seule, à titre privé et non professionnel, dont l’identité a été confiée à l’hébergeur (LCEN, article 6-III-2)',
+    contactEmail: 'ilenresteunpeu.recettes@gmail.com',
     host: {
       name: 'Hostinger International Ltd',
       address: '61 Lordou Vironos Street, 6023 Larnaca, Chypre',
-      phone: toComplete("téléphone de l'hébergeur"),
-      website: 'hostinger.fr',
+      // Hostinger publishes no phone number for this company: its contact page instead.
+      contactPage: 'hostinger.com/contacts',
       serverPlace: 'Paris (France)',
     },
-    mailProvider: toComplete("fournisseur d'e-mail"),
+    mailProvider: 'Gmail (Google)',
   },
 } as const

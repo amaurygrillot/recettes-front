@@ -8,7 +8,7 @@ https://mijotine.fr. Two public pages with the navigation around them:
 - `/mentions-legales` (`src/screens/LegalNoticeScreen`): who publishes the site and who hosts it (LCEN, article 6).
 
 Both are made of the shared `LegalPage` component (a title, a date, an introduction, parts with paragraphs or lists,
-closing links); their text is in each screen's `strings.ts`, the details shared by both (the placeholders and the host)
+closing links); their text is in each screen's `strings.ts`, the details shared by both (the editor, the contact, the host)
 in `legal` of `src/app/strings.ts`.
 
 ## Where they are reached
@@ -30,13 +30,13 @@ If a board is drawn for them later, it wins.
 
 ## What the pages claim, and where each claim comes from
 
-Every sentence must stay true to the code. When one of these sources changes, change the page with it.
+Every sentence must stay true to the code. When one of these sources changes, change the page with it. The durations are decided in `recettes-back` `docs/data-retention.md`, which points back here.
 
 | Claim                                                                                    | Source                                                                                                                                    |
 |------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
 | Run by a private individual, hobby, no revenue                                           | the project's `CLAUDE.md`                                                                                                                 |
 | Recipes readable without an account; new accounts validated by hand                      | `recettes-back` `docs/account-approval.md`                                                                                                |
-| Stored: username, e-mail, password hash, optional first and last name, creation and approval dates | `recettes-back` `UserEntity` (`username`, `email`, `password`, `firstname`, `lastname`, `approvedAt`) and `AuditableEntity`         |
+| Stored: username, e-mail, password hash, optional first and last name, creation and approval dates | `recettes-back` `UserEntity` (`username`, `email`, `password`, `firstname`, `lastname`, `approvedAt`, `createdAt` from `V4__account_creation_date.sql`) |
 | Username public next to the recipes; names shown to nobody                               | `openapi.yaml`: `RecipeAuthorResponse` carries `id` and `username` only                                                                   |
 | The e-mail only serves the password reset                                                | `recettes-back`: `MailService.sendPasswordResetEmail` is its only use (`PasswordResetService`); nothing else sends mail                    |
 | Password never stored in clear                                                           | `BCryptPasswordEncoder` (`SecurityBeansConfig`)                                                                                           |
@@ -52,9 +52,10 @@ Every sentence must stay true to the code. When one of these sources changes, ch
 | Server rented from Hostinger, in Paris (France)                                          | `recettes-infra` `docs/environments.md` (Hostinger VPS); data centre read from the Hostinger account on 2026-12-21: `int2`, Paris, `fr`   |
 | Nightly backup on the same server, kept 14 days                                          | `recettes-infra` `backup.sh`, `docs/environments.md` « Backups »                                                                          |
 | Deleting the account deletes the recipes, their photos and the lists                     | `recettes-back` `docs/account-deletion.md` (PR recettes-back#45), the front's `docs/account-deletion.md`; see below                       |
-| A waiting account can be deleted by the administrator                                    | `recettes-back` `docs/account-approval.md` (`DELETE /admin/registrations/{id}`)                                                           |
-| A reset link works 15 minutes, once                                                      | `recettes-back` `docs/password-reset.md` (`token-expiry-minutes` 15, row deleted when consumed)                                           |
+| A waiting account is deleted 30 days after its creation; the administrator can do it sooner | `recettes-back` `docs/data-retention.md` (`RetentionPurge`, `app.retention.pending-account` 30d, recettes-back#47), `docs/account-approval.md` (`DELETE /admin/registrations/{id}`) |
+| A reset link works 15 minutes, once; deleted when used, or within the hour after it expires | `recettes-back` `docs/password-reset.md` (`token-expiry-minutes` 15), `docs/data-retention.md` (hourly purge of expired tokens)          |
 | Corrections and deletion from the account page                                           | `src/screens/AccountScreen` (profile, e-mail, password and deletion cards)                                                                             |
+| E-mails sent from the site's Gmail account                                                | the owner's decision of 2026-12-22: the production SMTP account (`recettes-infra` `.env.example`, `MAIL_*`) is that Gmail account |
 | Host: Hostinger International Ltd, 61 Lordou Vironos Street, 6023 Larnaca, Cyprus         | Hostinger's universal terms of service and data processing addendum (hostinger.com/legal), which name it the contracting entity for EU countries |
 
 ### Account deletion
@@ -65,22 +66,24 @@ recettes-back#45). Once it is done, the front end also forgets everything the si
 `recettes.` key: the draft, the list being made, the cooking step, the quantities), which is what « Sur ton appareil »
 lists. **The page must not go public before the back end's route is deployed**, or the sentence must change.
 
-## Placeholders left to fill in
+## The editor, the contact and the host
 
-All in `legal` of `src/app/strings.ts`, written `[À COMPLÉTER : …]` so that none can pass for a real value. Search the
-code for `À COMPLÉTER` before the opening.
+First written with `[À COMPLÉTER : …]` placeholders, filled in on 2026-12-22 with the owner's decisions (all in `legal`
+of `src/app/strings.ts`). `scripts/noPlaceholders.test.ts` fails if `[À COMPLÉTER` is left anywhere in `src`, `public`
+or `index.html`.
 
-| Placeholder                                   | Where it shows                                         |
-|-----------------------------------------------|--------------------------------------------------------|
-| `editorName`: prénom et nom                   | both pages (editor, publication director, controller)  |
-| `editorAddress`: adresse postale              | legal notice                                           |
-| `contactEmail`: adresse e-mail de contact     | both pages; the mijotine.fr Google Workspace address once it exists |
-| `host.phone`: téléphone de l'hébergeur        | legal notice; Hostinger publishes none on the pages read |
-| `mailProvider`: fournisseur d'e-mail          | privacy page; the SMTP account of production does not exist yet (`recettes-infra` `.env.example`) |
-
-A private individual publishing without a professional purpose may, under the LCEN (article 6, III, 2), keep their
-name and address off the page and give them to the host only, showing the host's details instead. Whether to use that
-option is the owner's decision; the page as written shows them.
+- **Editor: anonymous, as the LCEN allows.** A private individual who publishes without a professional purpose may
+  keep their name and address off the page and give them to the host only (LCEN, article 6, III, 2). The owner chose
+  that route: the legal notice says the site is published by a private individual, not as a professional, whose
+  identity was given to the host. No name, no postal address. The privacy page says « une personne seule, à titre
+  privé ».
+- **Contact: `ilenresteunpeu.recettes@gmail.com`**, on both pages (the editor's contact, the rights requests) and as the
+  first `Contact` of `public/.well-known/security.txt` (`docs/deployment-images.md`).
+- **E-mail provider: Gmail (Google).** The site's e-mails (the password reset) are sent through that Gmail account.
+- **Host: no phone number.** The LCEN asks for the host's phone number, but Hostinger publishes none for Hostinger
+  International Ltd. Checked on 2026-12-22: its terms of service, its data processing addendum and its contact page
+  (https://www.hostinger.com/contacts) give e-mail addresses and a chat only. So the page gives the registered address
+  and the contact page instead.
 
 ## Rejected
 
