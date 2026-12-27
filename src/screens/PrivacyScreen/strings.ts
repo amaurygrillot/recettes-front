@@ -13,7 +13,7 @@ export const strings = {
     {
       heading: 'Qui s’en occupe',
       paragraphs: [
-        `Le site est tenu par ${legal.editorName}, une personne seule, à titre privé, sur son temps libre. Il ne rapporte rien et ne cherche pas à rapporter. C’est cette personne qui décide de ce qui est gardé (le « responsable du traitement » du RGPD).`,
+        'Le site est tenu par une personne seule, à titre privé, sur son temps libre. Il ne rapporte rien et ne cherche pas à rapporter. C’est cette personne qui décide de ce qui est gardé (le « responsable du traitement » du RGPD).',
       ],
     },
     {
@@ -61,7 +61,7 @@ export const strings = {
     {
       heading: 'Où c’est rangé',
       paragraphs: [
-        `Tout est sur un serveur loué chez ${legal.host.name}, à ${legal.host.serverPlace}. Une sauvegarde est faite chaque nuit sur ce même serveur et gardée 14 jours. L’e-mail de mot de passe oublié part par ${legal.mailProvider}.`,
+        `Tout est sur un serveur loué chez ${legal.host.name}, à ${legal.host.serverPlace}. Une sauvegarde est faite chaque nuit sur ce même serveur et gardée 14 jours. L’e-mail de mot de passe oublié part de l’adresse du site, chez ${legal.mailProvider}.`,
       ],
     },
     {
@@ -69,8 +69,8 @@ export const strings = {
       items: [
         'Ton compte et ce que tu y as mis restent tant que ton compte existe.',
         'Quand tu supprimes ton compte, tout part avec lui : tes recettes, leurs photos, tes listes. Les sauvegardes s’en effacent d’elles-mêmes dans les 14 jours.',
-        'Un compte qui n’a pas été validé peut être effacé par l’administrateur.',
-        'Un lien pour changer de mot de passe ne marche que 15 minutes, une seule fois.',
+        'Un compte qui n’est pas validé dans les 30 jours après sa création est effacé de lui-même (l’administrateur peut l’effacer avant).',
+        'Un lien pour changer de mot de passe ne marche que 15 minutes, une seule fois : il est effacé dès qu’il a servi, ou dans l’heure après avoir expiré.',
       ],
     },
     {

@@ -33,10 +33,10 @@ describe('PrivacyScreen', () => {
     expect(screen.getByText(/Le site ne dépose aucun cookie\..*sessionStorage/)).toBeVisible()
   })
 
-  it('shows what is still to be written in, so it cannot be missed', () => {
+  it('says where to write for the rights it cannot serve itself', () => {
     renderScreen()
 
-    expect(screen.getAllByText(/\[À COMPLÉTER : adresse e-mail de contact\]/)).not.toHaveLength(0)
+    expect(screen.getByText(/écris à ilenresteunpeu\.recettes@gmail\.com/)).toBeVisible()
   })
 
   it('leads to the account page, where the data is corrected and deleted, and to the legal notice', () => {
