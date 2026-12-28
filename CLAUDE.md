@@ -126,6 +126,10 @@ Things the generated client does not hide:
   session-expired dialog and **keep the user's work** (see Drafts). Public routes must keep working with a stale token:
   the back deliberately ignores broken tokens on login, registration and password reset, and the front should simply drop
   the stale one.
+- A token can also be **revoked** before its hour: a password change, a completed reset and `POST /users/logout-everywhere`
+  end every session of the account. Its `401` is handled like an expiry; the account page signs the member in again
+  after a password change (`usePasswordChange`) and sends them to the login screen after « Me déconnecter partout »
+  (`app/loginNotice.ts`).
 - Password-reset e-mails link to `/reset-password?token=…&email=…`. **That path is fixed by the back's configuration**
   (`app.password-reset.frontend-reset-url`); change both together or not at all.
 - Roles: `USER` can write recipes and create ingredients; only `ADMIN` can create or change categories, tags, units.

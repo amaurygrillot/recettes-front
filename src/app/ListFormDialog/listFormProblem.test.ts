@@ -31,7 +31,7 @@ describe('comparableName', () => {
 
 describe('listFormProblem', () => {
   it('puts a name the server refuses under the name, in our words and not the server’s', () => {
-    const problem = listFormProblem({ kind: 'invalid-request', ...info }, create)
+    const problem = listFormProblem({ kind: 'invalid-request', ...info, reason: undefined }, create)
 
     expect(problem).toEqual({
       field: 'Ce nom doit contenir au moins une lettre, un chiffre ou un émoji visible.',

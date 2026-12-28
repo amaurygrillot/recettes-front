@@ -32,6 +32,16 @@ const FORBIDDEN_REASONS: Readonly<Record<string, ForbiddenReason>> = {
   'urn:recettes:problem:account-pending-approval': 'account-pending-approval',
 }
 
+/**
+ * Why a `400` was answered, when the back types it: a new password on its list of the most used
+ * ones (registration, account change, reset).
+ */
+export type InvalidReason = 'common-password'
+
+const INVALID_REASONS: Readonly<Record<string, InvalidReason>> = {
+  'urn:recettes:problem:common-password': 'common-password',
+}
+
 /** Seconds to wait before asking again; absent when the back did not say. */
 interface RetryHint {
   readonly retryAfterSeconds: number | undefined
@@ -42,8 +52,8 @@ export type ApiFailure =
   | { readonly kind: 'network' }
   /** The caller cancelled the request (an upload given up): not a failure, so nothing is said about it. */
   | { readonly kind: 'aborted' }
-  /** 400: the input is wrong; `detail` names the field. */
-  | (ProblemInfo & { readonly kind: 'invalid-request' })
+  /** 400: the input is wrong; `detail` names the field, `reason` says when the password is a common one. */
+  | (ProblemInfo & { readonly kind: 'invalid-request'; readonly reason: InvalidReason | undefined })
   /** 401: no token, a broken or expired token, or (on login) wrong credentials. */
   | (ProblemInfo & { readonly kind: 'unauthorized' })
   /** 403: authenticated but not allowed (also a wrong current password on account updates, an account waiting for approval on login: `reason`). */
@@ -127,7 +137,7 @@ export function failureFromResponse(response: Response, body: unknown): ApiFailu
 
   switch (response.status) {
     case 400:
-      return { kind: 'invalid-request', ...info }
+      return { kind: 'invalid-request', ...info, reason: readReason(body, INVALID_REASONS) }
     case 401:
       return { kind: 'unauthorized', ...info }
     case 403:

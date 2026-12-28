@@ -24,8 +24,12 @@ export const strings = {
     save: 'Enregistrer',
     saving: 'Enregistrement…',
     saved: 'Profil mis à jour',
+    // Shown once the username differs from the saved one: it is what signs in, so it is guarded like the password.
+    currentPasswordHint:
+      'Ton nom d’utilisateur sert à te connecter : confirme avec ton mot de passe.',
   },
-  // Asked by the e-mail card and by the password card, answered the same way (403 when wrong or missing).
+  // Asked by the e-mail card, the password card and the profile card for a new username, answered the
+  // same way (403 when wrong or missing).
   currentPassword: {
     label: 'Mot de passe actuel',
     required: 'Indique ton mot de passe actuel.',
@@ -40,7 +44,8 @@ export const strings = {
     submit: "Changer l'adresse",
     submitting: 'Modification…',
     cancel: 'Annuler',
-    changed: 'Adresse e-mail modifiée',
+    // The back end tells the former address (SEC-030).
+    changed: 'Adresse e-mail modifiée. Ton ancienne adresse reçoit un e-mail pour te prévenir.',
   },
   password: {
     title: 'Mot de passe',
@@ -49,7 +54,8 @@ export const strings = {
     mismatch: 'Les deux mots de passe ne sont pas identiques.',
     submit: 'Changer le mot de passe',
     submitting: 'Modification…',
-    changed: 'Mot de passe modifié',
+    // The back end sends an e-mail about it (SEC-030).
+    changed: 'Mot de passe modifié. Tu reçois un e-mail pour te le confirmer.',
   },
   myRecipes: 'Mes recettes',
   myLists: 'Mes listes',
@@ -59,6 +65,16 @@ export const strings = {
     description: 'Tes recettes restent en sécurité. Tu pourras te reconnecter quand tu veux.',
     stay: 'Rester connecté',
     confirm: 'Se déconnecter',
+  },
+  // Ends the sessions of every device, this one included (`POST /users/logout-everywhere`).
+  everywhere: {
+    button: 'Me déconnecter partout',
+    title: 'Te déconnecter partout ?',
+    description:
+      'Tes sessions se ferment sur tous tes appareils, celui-ci compris : pratique après un oubli sur un appareil prêté. Tu pourras te reconnecter avec ton mot de passe.',
+    stay: 'Rester connecté',
+    confirm: 'Me déconnecter partout',
+    failure: 'Tes sessions n’ont pas été fermées.',
   },
   // What goes is said plainly, twice: on the page, then in the question (docs/account-deletion.md).
   deletion: {

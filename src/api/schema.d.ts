@@ -134,7 +134,7 @@ export interface paths {
         get?: never;
         /**
          * Update the calling account
-         * @description Updates **the calling account**: there is no id in the path and the body cannot name one. Every field is optional and an absent one is left alone. Changing `password` or `email` also needs `currentPassword`, as proof that the caller is the account holder and not merely someone holding their token. Requires the `USER` role.
+         * @description Updates **the calling account**: there is no id in the path and the body cannot name one. Every field is optional and an absent one is left alone. Changing `password` or `email`, or changing `username` to another value, also needs `currentPassword`, as proof that the caller is the account holder and not merely someone holding their token: the username is what logs in. Requires the `USER` role.
          */
         put: operations["updateUser"];
         post?: never;
@@ -158,6 +158,26 @@ export interface paths {
          * @description Deletes **the calling account** for good, confirmed by its current password: the account, its role links and password-reset tokens, its recipe lists and their photos, its recipes (which also leave the other members' lists they were saved in) and the pictures it uploaded that nothing else uses. Shared rows it created (ingredients, tags, units, categories) and pictures still used elsewhere stay, without their author. A token of the deleted account answers 401 from then on. A POST and not a DELETE because the body carries the password. Requires the `USER` role. See docs/account-deletion.md.
          */
         post: operations["deleteOwnAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/logout-everywhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End every session of the calling account
+         * @description Ends **every** session of the calling account, this one included: every token issued until now answers 401 from then on, on every device, and the member logs in again where they want to. What « log out » can do with tokens that live an hour; changing the password and completing a reset do the same. No body. Requires the `USER` role. See docs/token-revocation.md.
+         */
+        post: operations["logoutEverywhere"];
         delete?: never;
         options?: never;
         head?: never;
@@ -716,19 +736,25 @@ export interface components {
         };
         CreateUserRequest: {
             username: string;
+            /** @description 12 to 128 characters and at most 72 bytes in UTF-8 (BCrypt's limit: 72 ASCII characters, an accented letter counts as two); a 400 otherwise. A password on the list of the most used ones is refused with a 400 whose problem `type` is `urn:recettes:problem:common-password`. See docs/password-policy.md. */
             password: string;
+            /**
+             * Format: email
+             * @description Must be a valid email address.
+             */
             email: string;
             firstname?: string;
             lastname?: string;
         };
         UpdateUserRequest: {
             username?: string;
+            /** @description 12 to 128 characters and at most 72 bytes in UTF-8 (BCrypt's limit: 72 ASCII characters, an accented letter counts as two); a 400 otherwise. A password on the list of the most used ones is refused with a 400 whose problem `type` is `urn:recettes:problem:common-password`. See docs/password-policy.md. */
             password?: string;
             /** @description Must be a valid email address. */
             email?: string;
             firstname?: string;
             lastname?: string;
-            /** @description Required when `password` or `email` is present, and ignored otherwise. */
+            /** @description Required when `password` or `email` is present, or when `username` differs from the current one; ignored otherwise. */
             currentPassword?: string;
         };
         DeleteAccountRequest: {
@@ -738,6 +764,7 @@ export interface components {
         ResetPasswordRequest: {
             email: string;
             token: string;
+            /** @description 12 to 128 characters and at most 72 bytes in UTF-8 (BCrypt's limit: 72 ASCII characters, an accented letter counts as two); a 400 otherwise. A password on the list of the most used ones is refused with a 400 whose problem `type` is `urn:recettes:problem:common-password`. See docs/password-policy.md. */
             newPassword: string;
         };
         UserResponse: {
@@ -826,6 +853,7 @@ export interface components {
             ingredients: components["schemas"]["RecipeIngredientRequest"][];
         };
         RecipeStepRequest: {
+            /** @description HTML. */
             instruction: string;
             pictures?: components["schemas"]["RecipePictureRequest"][];
         };
@@ -1358,7 +1386,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description The token's role is not enough, or `currentPassword` is missing or wrong for a password or email change. */
+            /** @description The token's role is not enough, or `currentPassword` is missing or wrong for a password, email or username change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1420,6 +1448,27 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+        };
+    };
+    logoutEverywhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every token of the account is revoked, the one of this request included. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     resetPassword: {

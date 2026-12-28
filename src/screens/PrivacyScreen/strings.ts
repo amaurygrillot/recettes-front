@@ -23,7 +23,7 @@ export const strings = {
       ],
       items: [
         'ton nom d’utilisateur, affiché à côté de tes recettes, donc visible de tout le monde ;',
-        'ton adresse e-mail, qui sert seulement à t’envoyer un lien quand tu as oublié ton mot de passe ;',
+        'ton adresse e-mail, qui sert seulement à t’envoyer un lien quand tu as oublié ton mot de passe, et à te prévenir quand ton mot de passe, ton adresse ou ton nom d’utilisateur change (l’ancienne adresse, pour un changement d’adresse) ;',
         'ton mot de passe, jamais en clair : le site n’en garde qu’une empreinte, que personne ne peut relire ;',
         'ton prénom et ton nom, si tu les donnes : ils ne sont montrés à personne ;',
         'la date de création de ton compte et celle de sa validation (chaque nouveau compte est validé à la main).',
@@ -63,7 +63,7 @@ export const strings = {
     {
       heading: 'Où c’est rangé',
       paragraphs: [
-        `Tout est sur un serveur loué chez ${legal.host.name}, à ${legal.host.serverPlace}. Une sauvegarde est faite chaque nuit sur ce même serveur et gardée 14 jours. L’e-mail de mot de passe oublié part de l’adresse du site, chez ${legal.mailProvider}.`,
+        `Tout est sur un serveur loué chez ${legal.host.name}, à ${legal.host.serverPlace}. Une sauvegarde est faite chaque nuit sur ce même serveur et gardée 14 jours. Les e-mails du site (mot de passe oublié, changement sur ton compte) partent de l’adresse du site, chez ${legal.mailProvider}.`,
       ],
     },
     {
@@ -73,7 +73,7 @@ export const strings = {
         'Quand tu supprimes ton compte, tout part avec lui : tes recettes, leurs photos, tes listes. Les sauvegardes s’en effacent d’elles-mêmes dans les 14 jours.',
         'Un compte qui n’est pas validé dans les 30 jours après sa création est effacé de lui-même (l’administrateur peut l’effacer avant).',
         'Le journal du serveur garde chaque ligne 90 jours, puis l’efface (plus tôt s’il atteint 1 Go : les jours les plus anciens partent les premiers).',
-        'Un lien pour changer de mot de passe ne marche que 15 minutes, une seule fois : il est effacé dès qu’il a servi, ou dans l’heure après avoir expiré.',
+        'Un lien pour changer de mot de passe ne marche que 10 minutes, une seule fois : il est effacé dès qu’il a servi, ou dans l’heure après avoir expiré.',
       ],
     },
     {

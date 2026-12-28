@@ -15,7 +15,7 @@ export const strings = {
   // a token: the screen never says which, it would tell who has an account.
   invalidLink: {
     title: "Ce lien n'est plus valable",
-    text: "Ce lien n'est plus valable. Il expire au bout de 15 minutes et ne sert qu'une fois.",
+    text: "Ce lien n'est plus valable. Il expire au bout de 10 minutes et ne sert qu'une fois.",
     askAgain: 'Demander un nouveau lien',
   },
 } as const

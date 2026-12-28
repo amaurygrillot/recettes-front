@@ -1,6 +1,7 @@
 import type { Member } from '../../../../api/sessionStore'
 import type { Account } from '../../../../api/users'
 import { strings as appStrings } from '../../../../app/strings'
+import { PasswordField } from '../../../../components/PasswordField/PasswordField'
 import { SubmitButton } from '../../../../components/SubmitButton/SubmitButton'
 import { TextField } from '../../../../components/TextField/TextField'
 import { strings } from '../../strings'
@@ -17,9 +18,12 @@ export interface ProfileCardProps {
 const { auth } = appStrings
 const { profile } = strings
 
-/** « Profil »: username, first name and last name, saved together. */
+/** « Profil »: username, first name and last name, saved together; a new username asks for the current password. */
 export function ProfileCard({ member, known, wide }: ProfileCardProps) {
-  const { register, errors, isDirty, isPending, namesKnown, submit } = useProfileForm(member, known)
+  const { register, errors, isDirty, isPending, namesKnown, renaming, submit } = useProfileForm(
+    member,
+    known,
+  )
 
   return (
     <AccountCard id="profil" title={profile.title} unsaved={isDirty}>
@@ -34,12 +38,23 @@ export function ProfileCard({ member, known, wide }: ProfileCardProps) {
           error={errors.username?.message}
           {...register('username')}
         />
+        {renaming && (
+          <PasswordField
+            label={strings.currentPassword.label}
+            hint={profile.currentPasswordHint}
+            autoComplete="current-password"
+            disabled={isPending}
+            error={errors.currentPassword?.message}
+            {...register('currentPassword')}
+          />
+        )}
         <div className="grid gap-3.5 desktop:grid-cols-2 desktop:gap-4">
           <TextField
             label={profile.firstname}
             note={profile.optional}
             autoComplete="given-name"
             disabled={isPending}
+            error={errors.firstname?.message}
             {...register('firstname')}
           />
           <TextField
@@ -47,6 +62,7 @@ export function ProfileCard({ member, known, wide }: ProfileCardProps) {
             note={profile.optional}
             autoComplete="family-name"
             disabled={isPending}
+            error={errors.lastname?.message}
             {...register('lastname')}
           />
         </div>
