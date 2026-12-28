@@ -33,6 +33,16 @@ describe('PrivacyScreen', () => {
     expect(screen.getByText(/Le site ne dépose aucun cookie\..*sessionStorage/)).toBeVisible()
   })
 
+  it('says what the server log holds, why, and that it is deleted after 90 days', () => {
+    renderScreen()
+
+    expect(
+      screen.getByText(/Chaque demande .* ton adresse IP.* ce que ton navigateur dit de lui-même/),
+    ).toBeVisible()
+    expect(screen.getByText(/protéger le site.*effacée au bout de 90 jours/)).toBeVisible()
+    expect(screen.getByText(/Le journal du serveur garde chaque ligne 90 jours/)).toBeVisible()
+  })
+
   it('says where to write for the rights it cannot serve itself', () => {
     renderScreen()
 

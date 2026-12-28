@@ -6,7 +6,7 @@ const { legal } = appStrings
 // Change the code, change the page.
 export const strings = {
   title: 'Confidentialité',
-  updated: 'Mise à jour : 21 décembre 2026',
+  updated: 'Mise à jour : 27 décembre 2026',
   intro:
     'Il en reste un peu est un carnet de recettes partagé entre proches. Pas de publicité, pas de pisteur, rien de revendu : voici tout ce que le site garde de toi, pourquoi, et pour combien de temps.',
   sections: [
@@ -41,8 +41,10 @@ export const strings = {
     {
       heading: 'Ce que le serveur voit passer',
       paragraphs: [
-        'Ton adresse IP, comme pour tout site. Elle sert à freiner qui essaie trop de mots de passe, crée des comptes à la chaîne ou demande trop d’e-mails : ces compteurs restent en mémoire une heure au plus et disparaissent quand le serveur redémarre. L’adresse n’est écrite dans le journal du serveur que si une de ces limites te bloque.',
-        'Ce journal sert à réparer ce qui casse. Il ne contient ni ton mot de passe, ni ton adresse e-mail, ni ton nom d’utilisateur, et s’efface au fil de l’eau : au plus 30 Mo par service, les lignes les plus anciennes partent les premières.',
+        'Ton adresse IP, comme pour tout site. Elle sert d’abord à freiner qui essaie trop de mots de passe, crée des comptes à la chaîne ou demande trop d’e-mails : ces compteurs restent en mémoire une heure au plus et disparaissent quand le serveur redémarre.',
+        'Le serveur tient aussi un journal. Chaque demande que ton navigateur envoie au site (une page, une photo, une recette) y laisse une ligne : la date et l’heure, ton adresse IP, l’adresse demandée (sans ce qui suit le « ? », où passe par exemple le lien pour changer de mot de passe), la réponse du serveur, et ce que ton navigateur dit de lui-même (son nom, sa version, sa langue). Le journal note aussi ce que fait le site (une recette créée, une demande refusée, une erreur), en désignant les comptes par leur numéro.',
+        'Ton mot de passe n’y est jamais, ni ta session, ni tes cookies (il n’y en a pas). Ton nom d’utilisateur ou ton adresse e-mail ne peuvent y apparaître que dans un cas rare : deux personnes qui prennent le même au même instant, quand l’erreur qui en résulte est notée.',
+        'Ce journal sert à protéger le site (repérer une attaque, comprendre après coup ce qui s’est passé) et à réparer ce qui casse. Il reste sur le serveur, seul l’administrateur peut le lire, et chaque ligne est effacée au bout de 90 jours.',
       ],
     },
     {
@@ -70,13 +72,14 @@ export const strings = {
         'Ton compte et ce que tu y as mis restent tant que ton compte existe.',
         'Quand tu supprimes ton compte, tout part avec lui : tes recettes, leurs photos, tes listes. Les sauvegardes s’en effacent d’elles-mêmes dans les 14 jours.',
         'Un compte qui n’est pas validé dans les 30 jours après sa création est effacé de lui-même (l’administrateur peut l’effacer avant).',
+        'Le journal du serveur garde chaque ligne 90 jours, puis l’efface (plus tôt s’il atteint 1 Go : les jours les plus anciens partent les premiers).',
         'Un lien pour changer de mot de passe ne marche que 15 minutes, une seule fois : il est effacé dès qu’il a servi, ou dans l’heure après avoir expiré.',
       ],
     },
     {
       heading: 'Tes droits',
       paragraphs: [
-        'Le site garde ces données pour faire marcher ton compte, parce que tu l’as demandé, et ton adresse IP pour le protéger des abus.',
+        'Le site garde ces données pour faire marcher ton compte, parce que tu l’as demandé ; ton adresse IP et le journal, pour protéger le site des abus et le réparer quand il casse.',
         'Depuis ta page Compte, tu peux corriger ton nom d’utilisateur, ton adresse e-mail, ton mot de passe, ton prénom et ton nom, et supprimer ton compte. Tes recettes et tes listes se modifient ou se suppriment quand tu veux.',
         `Pour tout le reste (une copie de tes données, une question, une demande d’effacement), écris à ${legal.contactEmail} : tu auras une réponse sous un mois. Si tu trouves que tes droits ne sont pas respectés, tu peux t’adresser à la CNIL (cnil.fr).`,
       ],
