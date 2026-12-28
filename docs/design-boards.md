@@ -5,7 +5,7 @@ files, read `project/canvas.json`, then read only the boards you need with `path
 values are in [design-tokens.md](design-tokens.md); the canvas remains the source of truth.
 
 The canvas has two parts: **« Système »** (three pages: foundations, brand, components) and **« Maquettes »** (one page per screen or flow).
-There is one board per subject, and only the validated version is kept. The boards are numbered **1 to 82** in the order of the pages, since
+There is one board per subject, and only the validated version is kept. The boards are numbered **1 to 85** in the order of the pages, since
 28 December 2026; the number is on the board (header and footer), in its title and in the references from one board to another. The table
 gives it after each file name. **The file name is the stable name**: numbers can change when a board is added, so write the name here and in
 the code, not the number.
@@ -22,8 +22,9 @@ the code, not the number.
 | CookingScreen | `Pas-a-pas-entree` (42) · `Pas-a-pas-etape` (43) · `Pas-a-pas-fin` (44) · `Pas-a-pas-etats` (45) · `Pas-a-pas-grands-ecrans` (46) |
 | RecipeEditorScreen | `Editeur-cadre` (47) · `Editeur-categories-tags` (48) · `Editeur-photos` (49) · `Editeur-ingredients` (50) · `Editeur-etapes-conseil` (51) · `Editeur-validation` (52) · `Editeur-session-droits` (53) · `Editeur-grands-ecrans` (54) |
 | Auth screens | `Marque-ecrans` (10) (sign-in) · `Compte-inscription` (55) · `Compte-mot-de-passe-oublie` (56) · `Compte-nouveau-mot-de-passe` (57) · `Compte-public-grands-ecrans` (58) |
-| AccountScreen | `Compte-page` (59) · `Compte-etats` (60) · `Compte-grands-ecrans` (61) |
-| Listes (see [Listes](#listes-recipe-lists)) | `Listes-carnet` (62) · `Listes-mes-listes` (63) · `Listes-nom-long` (64) · `Listes-ouverte` (65) · `Listes-recherche` (66) · `Listes-gerer` (67) · `Listes-ouverte-etats` (68) · `Listes-formulaire` (69) · `Listes-formulaire-erreurs` (70) · `Listes-photo-cadrage` (71) · `Listes-photo-entete` (72) · `Listes-photo-formulaire` (73) · `Listes-photo-erreurs` (74) · `Listes-ajouter` (75) · `Listes-ajouter-etats` (76) · `Listes-tablette` (77) · `Listes-ordinateur` (78) · `Listes-carte-ecrans` (79) · `Listes-session` (80) · `Listes-textes` (81) · `Listes-a-valider` (82) |
+| AccountScreen | `Compte-page` (59) · `Compte-etats` (60) · `Compte-grands-ecrans` (61) · `Compte-suppression` (62) |
+| Listes (see [Listes](#listes-recipe-lists)) | `Listes-carnet` (63) · `Listes-mes-listes` (64) · `Listes-nom-long` (65) · `Listes-ouverte` (66) · `Listes-recherche` (67) · `Listes-gerer` (68) · `Listes-ouverte-etats` (69) · `Listes-formulaire` (70) · `Listes-formulaire-erreurs` (71) · `Listes-photo-cadrage` (72) · `Listes-photo-entete` (73) · `Listes-photo-formulaire` (74) · `Listes-photo-erreurs` (75) · `Listes-ajouter` (76) · `Listes-ajouter-etats` (77) · `Listes-tablette` (78) · `Listes-ordinateur` (79) · `Listes-carte-ecrans` (80) · `Listes-session` (81) · `Listes-textes` (82) · `Listes-a-valider` (83) |
+| Legal pages, footer | `Legales-mobile` (84) · `Legales-grands-ecrans` (85) |
 
 The **retouches** (R1 to R9) were design changes drawn on boards of their own, on top of the screens above. They have since been merged into
 the boards of the screens they changed, and their separate boards are gone; [Retouches](#retouches) says where each one is drawn now.
