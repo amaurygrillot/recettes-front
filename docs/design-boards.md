@@ -763,13 +763,13 @@ brackets is the one on the canvas now:
 
 | Part | Boards |
 |---|---|
-| The carnet, « Mes listes », the tile | L1 `Listes-carnet` (62), L2 `-mes-listes` (63), L3 `-tuile` (20), L4 `-nom-long` (64) |
-| An open list | L5 `-ouverte` (65), L6 `-recherche` (66), L7 `-gerer` (67), L8 `-ouverte-etats` (68) |
-| The form and the emoji picker | L9 `-formulaire` (69), L10 `-formulaire-erreurs` (70), L11 `-emojis` (21), L12 `-emojis-rendu` (22) |
-| « Ajouter à une liste » | L13 `-ajouter` (75), L14 `-ajouter-etats` (76), L22 `-carte-bouton` (19), L23 `-carte-ecrans` (79) |
-| Large screens, session, visitor | L15 `-tablette` (77), L16 `-ordinateur` (78), L17 `-session` (80) |
-| The photo of a list | L18 `-photo-cadrage` (71), L19 `-photo-entete` (72), L20 `-photo-formulaire` (73), L21 `-photo-erreurs` (74) |
-| Everything | L24 `-textes` (81), L25 `-a-valider` (82) |
+| The carnet, « Mes listes », the tile | L1 `Listes-carnet` (63), L2 `-mes-listes` (64), L3 `-tuile` (20), L4 `-nom-long` (65) |
+| An open list | L5 `-ouverte` (66), L6 `-recherche` (67), L7 `-gerer` (68), L8 `-ouverte-etats` (69) |
+| The form and the emoji picker | L9 `-formulaire` (70), L10 `-formulaire-erreurs` (71), L11 `-emojis` (21), L12 `-emojis-rendu` (22) |
+| « Ajouter à une liste » | L13 `-ajouter` (76), L14 `-ajouter-etats` (77), L22 `-carte-bouton` (19), L23 `-carte-ecrans` (80) |
+| Large screens, session, visitor | L15 `-tablette` (78), L16 `-ordinateur` (79), L17 `-session` (81) |
+| The photo of a list | L18 `-photo-cadrage` (72), L19 `-photo-entete` (73), L20 `-photo-formulaire` (74), L21 `-photo-erreurs` (75) |
+| Everything | L24 `-textes` (82), L25 `-a-valider` (83) |
 
 ### Part 1: the foundations (no list screen yet)
 
