@@ -187,15 +187,11 @@ cream badge (paper-50, 2 px ink, radius 22), band or stripes; the cocotte is 88 
   (`o***@exemple.fr`), the first field has the eye and the rule, the confirmation stays hidden and says « Les deux mots de passe ne sont pas
   identiques. ». **One state** for every link that does not work: unknown, expired or used token (all the same `400`), and an address opened
   without a token or with something that is not an address (no request is made). Success is « Mot de passe modifié » and a « Se connecter »
-  button: nobody is signed in on their behalf. These two screens have no « Retour »: the member came from an e-mail. A new password the back
-  end finds too common (a `400` typed `common-password`) is not a dead link: it is said on the field, and the same link can be used again.
+  button: nobody is signed in on their behalf. These two screens have no « Retour »: the member came from an e-mail.
 - **Common**: the screen that replaces a form (welcome, confirmation, result) takes the focus on its title (`useFocusOnMount`), so a
   keyboard or screen-reader user is not left on a control that is gone. While a request runs the fields are locked (dashed) and the
   button is `busy` with the board's wording (« Création du compte… », « Envoi… », « Modification… », « Connexion… »). The shared texts
-  and limits are in `app/strings.ts` (`auth`) and `app/authValidation.ts`. **A new password** (registration, account, reset) has 12 to 128
-  characters and at most 72 bytes in UTF-8, as the back end measures it (BCrypt reads no further: an accented letter takes two), « 12
-  caractères minimum » being both the hint and the error; one of the most used passwords is refused by the back end only (its list is not
-  shipped to the browser). A first or last name has 100 characters at most. Members' current passwords are not checked against these rules.
+  and limits are in `app/strings.ts` (`auth`) and `app/authValidation.ts`.
 
 ## AccountScreen (`/compte`)
 
@@ -205,35 +201,22 @@ Built from `Compte-page`, `Compte-etats` and `Compte-grands-ecrans`, checked at 
 - **Layout**: a title, the identity block (96 px avatar, username, address when known, role pill: « Membre » or « Administrateur »),
   three cards (Profil, Adresse e-mail, Mot de passe), the « Mes recettes » row and « Se déconnecter » at the bottom. **From 600 px** the
   sections have a 200 px index on the left (`SectionIndex`, sticky: each entry scrolls to its card, the yellow pill follows the card being
-  read, `useActiveSection`), the cards are the rest of the width (800 px at most), and « Se déconnecter » and « Me déconnecter partout » move
-  into the index after a dashed rule. From 1024 px the first and last names, and the new password and its confirmation, share a row, and the buttons are as wide as their words.
+  read, `useActiveSection`), the cards are the rest of the width (800 px at most), and « Se déconnecter » moves into the index after a dashed
+  rule. From 1024 px the first and last names, and the new password and its confirmation, share a row, and the buttons are as wide as their words.
 - **Each card is saved on its own**: a button that is dashed until something changes, then primary; a « Modifications non enregistrées »
   mark under the title; while it runs the card is locked and the button says « Enregistrement… ». The e-mail card shows the address and
-  « Modifier », and only then opens the new-address and current-password fields, so an address is not changed by accident. The profile
-  card asks for the current password too, but only once the username differs from the saved one: it is what signs in, so the back end
-  guards it like the password (SEC-014); the names alone need nothing.
+  « Modifier », and only then opens the new-address and current-password fields, so an address is not changed by accident.
 - **What a failure says, and where**: a `409` goes to the field it is about (username on the profile, address on the e-mail card; same
-  reading of the problem's `detail` as the registration, `app/conflictedField.ts`); a `403` on the e-mail or password card, or on the profile
-  card for a new username, is the current password, said on its field; a new password the back end finds too common (`400` typed
-  `common-password`) is said on the new password's field, as on the registration and the reset screens (« Le mot de passe actuel est incorrect. »: wrong and missing answer the same on the back end); a form error is
+  reading of the problem's `detail` as the registration, `app/conflictedField.ts`); a `403` on the e-mail or password card is the current
+  password, said on its field (« Le mot de passe actuel est incorrect. »: wrong and missing answer the same on the back end); a form error is
   under its field. Anything else is a **notification** (« Enregistrement impossible. » and the sentence of the cause) that stays until closed,
   with « Réessayer » when trying again can work, which sends exactly what is in the fields. A `401` is the shell's « Ta session a expiré. »
   dialog: the page stays behind it (`useMember` keeps the member while the session is expired), nothing typed is lost.
 - **Notifications** (`Toast`, `ToastsProvider` in `RootLayout`, `useToasts`): ink, a ticked green dot for success (« Profil mis à jour »,
-  « Adresse e-mail modifiée. Ton ancienne adresse reçoit un e-mail pour te prévenir. », « Mot de passe modifié. Tu reçois un e-mail pour te
-  le confirmer. »: the back end writes after those two changes, SEC-030; gone after 4 seconds), a stay-until-closed alert for a failure. Above
-  the tabs on a phone, bottom right on a desktop. Once the password is changed its fields are emptied: no password stays on the screen.
-- **A new password ends every session of the account**, this one included (SEC-010, `token_version` on the back end). The card then signs
-  the member in again with the password just typed (`POST /auth/login`), so the page simply goes on; if that fails (rate limit, network),
-  the token is forgotten and the login screen says « Ton mot de passe a changé : reconnecte-toi. », then brings them back to `/compte`. The
-  notice travels in the history entry's state (`app/loginNotice.ts`), never in the address.
+  « Adresse e-mail modifiée », « Mot de passe modifié », gone after 4 seconds), a stay-until-closed alert for a failure. Above the tabs on a
+  phone, bottom right on a desktop. Once the password is changed its fields are emptied: no password stays on the screen.
 - **« Se déconnecter »** asks first (`Te déconnecter ?`, a butter badge since nothing is destroyed; « Rester connecté » is the primary
-  button and takes the focus), then signs out and goes to the home page. It only forgets the token on this device.
-- **« Me déconnecter partout »** (not on the boards: a quiet button under « Se déconnecter » on a phone, an entry of the index from 600 px)
-  asks the same way (`Te déconnecter partout ?`, same dialog, `LogoutDialog scope="everywhere"`), then `POST /users/logout-everywhere`
-  (`204`): every token of the account, on every device, answers `401` from then on. The token is forgotten here and the login screen says the
-  sessions are closed. A failure closes the question and says so in a notification (« Réessayer » when it can work); a `401` is the session
-  dialog's.
+  button and takes the focus), then signs out and goes to the home page.
 - **What the back end cannot do, and what the page does about it**: there is **no way to read the signed-in account** (no `GET` for the
   profile; the token holds the username, id and roles only). So the address and the first and last names are known only after a registration
   or a change in the same visit (`useKnownAccount`, filled by the answers of `POST /users/create` and `PUT /users/update`, by account id).
@@ -282,10 +265,7 @@ endpoint it calls, including `POST /media` and `POST /ingredients`).
   quantity is the text typed, `1,5` or `1.5`). A new recipe starts from `newRecipeValues()`: nothing written, but one group without title with one
   empty line and one empty step already there (the boards draw no such start; asking for « Ajouter un groupe » then « Ajouter un ingrédient » on a
   phone for every recipe is friction the data model does not need). The rules are one Zod schema (`editorSchema`, limits of the contract: title 200,
-  group title 200, note 200, picture description 500, quantity a decimal of zero or more; and, out of reach of normal use (SEC-015), 20
-  categories, 30 tags, 10 cover pictures, 20 groups of 50 lines, 100 steps of 10 pictures, 20 000 characters of HTML for each rich text, a limit
-  said without its number since the HTML is longer than what the person sees; all of them one entry of the summary, « un élément en trop ou un
-  texte trop long »); the server stays the authority and its `400` is shown.
+  group title 200, note 200, picture description 500, quantity a decimal of zero or more); the server stays the authority and its `400` is shown.
 - **What the recipe makes** (the « Quantités » boards, Q2): « La recette donne combien ? » at the head of the ingredients
   ([quantity-scaling.md](quantity-scaling.md#the-editor)).
 - **Saving is `POST /recipes` or `PUT /recipes/{id}` with the whole form**: an update replaces every collection it carries, so it always sends
