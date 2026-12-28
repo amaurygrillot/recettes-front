@@ -61,6 +61,33 @@ describe('sanitizeRichText', () => {
     expect(clean).not.toMatch(/<(script|img|svg|style|font)|onerror|onload|@import/)
   })
 
+  // Mutation XSS: markup that looks harmless once sanitised but turns into something else when the browser parses the
+  // output again (the shape of DOMPurify's 3.4.18 and 3.5.0 fixes). The output must hold nothing dangerous and be stable:
+  // sanitising it a second time, which re-parses it, gives the same string.
+  it.each([
+    [
+      'nested forms',
+      '<form><form><p>{{x}}</p></form><img src=x onerror="window.hacked = 1"></form>',
+    ],
+    ['orphaned end tags', '</form></p></li><p>a</p></ul><img src=x onerror="window.hacked = 1">'],
+    ['a noscript breakout', '<noscript><p title="</noscript><img src=x onerror=window.hacked=1>">'],
+    [
+      'math and style confusion',
+      '<math><mtext><table><mglyph><style><img src=x onerror=window.hacked=1>',
+    ],
+    ['svg and foreignObject', '<svg><foreignObject><p><img src=x onerror=window.hacked=1></p>'],
+    ['a template', '<template><img src=x onerror="window.hacked = 1"></template><p>a</p>'],
+    ['a comment closing early', '<p><!--</p><img src=x onerror=window.hacked=1>--></p>'],
+    ['an iframe with srcdoc', '<iframe srcdoc="<script>window.hacked = 1</script>"></iframe>'],
+  ])('survives a second parse unchanged and harmless: %s', (_what, html) => {
+    const clean = sanitizeRichText(html)
+
+    expect(clean).not.toMatch(
+      /<(script|img|svg|math|style|form|template|iframe|noscript)|onerror|srcdoc/i,
+    )
+    expect(sanitizeRichText(clean)).toBe(clean)
+  })
+
   it('gives nothing for nothing', () => {
     expect(sanitizeRichText('')).toBe('')
   })

@@ -29,7 +29,7 @@ describe('what a refusal of the server means', () => {
   it.each([
     [{ kind: 'payload-too-large', ...problem }, '8 Mo maximum', false],
     [
-      { kind: 'invalid-request', ...problem },
+      { kind: 'invalid-request', ...problem, reason: undefined },
       'Cette photo ne peut pas être lue ou est trop grande. Choisis-en une autre.',
       false,
     ],

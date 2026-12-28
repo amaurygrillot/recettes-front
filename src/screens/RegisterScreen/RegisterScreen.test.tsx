@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
 import { fakeToken } from '../../test/fakeToken'
-import { problemResponse } from '../../test/problem'
+import { problemResponse, typedProblemResponse } from '../../test/problem'
 import { renderRoutes } from '../../test/renderRoutes'
 import { server } from '../../test/server'
 import { RegisterScreen } from './RegisterScreen'
@@ -46,7 +46,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>, typed: Typed) {
 
 const submitButton = () => screen.getByRole('button', { name: 'Créer mon compte' })
 
-const VALID: Typed = { username: 'odile74', email: 'odile@exemple.fr', password: 'motdepasse' }
+const VALID: Typed = { username: 'odile74', email: 'odile@exemple.fr', password: 'motdepasse12' }
 
 async function registerWith(typed: Typed = VALID) {
   const user = userEvent.setup()
@@ -98,18 +98,18 @@ describe('RegisterScreen', () => {
         '3 à 50 caractères',
       )
       expect(screen.getByLabelText('Mot de passe')).toHaveAccessibleDescription(
-        '8 caractères minimum',
+        '12 caractères minimum',
       )
     })
 
     it('shows the password rule kept as soon as it is, and only then', async () => {
       const user = userEvent.setup()
       renderRegister()
-      const rule = () => screen.getByText('8 caractères minimum')
+      const rule = () => screen.getByText('12 caractères minimum')
 
       await user.type(screen.getByLabelText('Mot de passe'), 'court')
       expect(rule()).not.toHaveClass('text-herb')
-      await user.type(screen.getByLabelText('Mot de passe'), 'ement')
+      await user.type(screen.getByLabelText('Mot de passe'), 'ement 12')
 
       expect(rule()).toHaveClass('text-herb')
     })
@@ -170,7 +170,7 @@ describe('RegisterScreen', () => {
       await waitFor(() => {
         expect(password).toBeInvalid()
       })
-      expect(password).toHaveAccessibleDescription('8 caractères minimum')
+      expect(password).toHaveAccessibleDescription('12 caractères minimum')
     })
 
     it('puts the focus on the first field to correct', async () => {
@@ -201,7 +201,7 @@ describe('RegisterScreen', () => {
       expect(sent).toEqual({
         username: 'odile74',
         email: 'odile@exemple.fr',
-        password: 'motdepasse',
+        password: 'motdepasse12',
       })
     })
 
@@ -326,6 +326,42 @@ describe('RegisterScreen', () => {
       expect(await screen.findByRole('heading', { level: 1, name: /^Bienvenue/ })).toBeVisible()
     })
 
+    it('says a password too common (400 common-password) on the password field, and keeps the rest', async () => {
+      server.use(http.post(createUrl, () => typedProblemResponse(400, 'common-password')))
+      renderRegister()
+
+      await registerWith()
+
+      expect(
+        await screen.findByText(
+          'Ce mot de passe fait partie des plus utilisés : choisis-en un autre.',
+        ),
+      ).toBeVisible()
+      expect(screen.getByLabelText('Mot de passe')).toBeInvalid()
+      expect(screen.getByLabelText("Nom d'utilisateur")).toHaveValue('odile74')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('says a first name longer than 100 characters is too long, and sends nothing', async () => {
+      let calls = 0
+      server.use(
+        http.post(createUrl, () => {
+          calls += 1
+          return created()
+        }),
+      )
+      renderRegister()
+      const user = userEvent.setup()
+      await user.click(screen.getByLabelText(/^Prénom/))
+      await user.paste('a'.repeat(101))
+
+      await registerWith()
+
+      expect(await screen.findByText('Au plus 100 caractères.')).toBeVisible()
+      expect(screen.getByLabelText(/^Prénom/)).toBeInvalid()
+      expect(calls).toBe(0)
+    })
+
     it('says so on top when the server names neither field', async () => {
       server.use(http.post(createUrl, () => problemResponse(409, 'Something exists')))
       renderRegister()
@@ -347,7 +383,7 @@ describe('RegisterScreen', () => {
       ],
       [
         'a request the server found invalid (400)',
-        () => problemResponse(400, 'password: size must be between 8 and 50'),
+        () => problemResponse(400, 'password: size must be between 12 and 128'),
         'Certaines informations ne sont pas valides. Vérifie ta saisie, puis réessaie.',
       ],
       [
@@ -368,7 +404,7 @@ describe('RegisterScreen', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent(sentence)
       expect(screen.getByLabelText("Nom d'utilisateur")).toHaveValue('odile74')
-      expect(screen.getByLabelText('Mot de passe')).toHaveValue('motdepasse')
+      expect(screen.getByLabelText('Mot de passe')).toHaveValue('motdepasse12')
       expect(screen.getByLabelText("Nom d'utilisateur")).toBeEnabled()
     })
   })

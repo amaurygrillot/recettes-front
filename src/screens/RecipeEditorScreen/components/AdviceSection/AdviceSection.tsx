@@ -1,6 +1,7 @@
 import { Controller, useFormContext } from 'react-hook-form'
 import { RichTextEditor } from '../../../../components/RichTextEditor/RichTextEditor'
 import type { EditorValues } from '../../editorModel'
+import { messageOf } from '../../fieldError'
 import { useSaving } from '../../savingContext'
 import { useWritingDone } from '../../useWritingDone'
 import { strings } from '../../strings'
@@ -17,7 +18,7 @@ export function AdviceSection() {
       <Controller
         control={control}
         name="advice"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <RichTextEditor
             variant="advice"
             label={strings.advice.label}
@@ -25,6 +26,7 @@ export function AdviceSection() {
             placeholder={strings.advice.placeholder}
             initialHtml={field.value}
             onChange={field.onChange}
+            error={messageOf(fieldState.error)}
             locked={saving}
             onWritingDone={writingDone}
           />

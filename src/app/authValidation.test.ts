@@ -34,28 +34,34 @@ describe('emailSchema', () => {
 })
 
 describe('newPasswordSchema', () => {
-  it('accepts 8 to 50 characters, spaces included', () => {
-    expect(newPasswordSchema.safeParse('huit car').success).toBe(true)
-    expect(newPasswordSchema.safeParse('x'.repeat(50)).success).toBe(true)
+  const TOO_LONG = 'Trop long : 72 caractères au plus, moins avec des accents.'
+
+  it('accepts 12 to 72 plain characters, spaces included', () => {
+    expect(newPasswordSchema.safeParse('douze carac.').success).toBe(true)
+    expect(newPasswordSchema.safeParse('x'.repeat(72)).success).toBe(true)
   })
 
   it('says the rule itself when the password is empty or too short', () => {
-    expect(newPasswordSchema.safeParse('').error?.issues[0]?.message).toBe('8 caractères minimum')
-    expect(newPasswordSchema.safeParse('court').error?.issues[0]?.message).toBe(
-      '8 caractères minimum',
+    expect(newPasswordSchema.safeParse('').error?.issues[0]?.message).toBe('12 caractères minimum')
+    expect(newPasswordSchema.safeParse('onze carac.').error?.issues[0]?.message).toBe(
+      '12 caractères minimum',
     )
   })
 
-  it('refuses more than 50 characters', () => {
-    expect(newPasswordSchema.safeParse('x'.repeat(51)).error?.issues[0]?.message).toBe(
-      '50 caractères au plus.',
-    )
+  it('refuses more than 72 bytes, as the server counts them: an accent takes two', () => {
+    expect(newPasswordSchema.safeParse('x'.repeat(73)).error?.issues[0]?.message).toBe(TOO_LONG)
+    expect(newPasswordSchema.safeParse('é'.repeat(36)).success).toBe(true)
+    expect(newPasswordSchema.safeParse('é'.repeat(37)).error?.issues[0]?.message).toBe(TOO_LONG)
+  })
+
+  it('refuses more than 128 characters', () => {
+    expect(newPasswordSchema.safeParse('x'.repeat(129)).error?.issues[0]?.message).toBe(TOO_LONG)
   })
 })
 
 describe('keepsPasswordRule', () => {
-  it('is kept from the 8th character on', () => {
-    expect(keepsPasswordRule('1234567')).toBe(false)
-    expect(keepsPasswordRule('12345678')).toBe(true)
+  it('is kept from the 12th character on', () => {
+    expect(keepsPasswordRule('12345678901')).toBe(false)
+    expect(keepsPasswordRule('123456789012')).toBe(true)
   })
 })

@@ -40,7 +40,7 @@ export function InformationSection() {
       <Controller
         control={control}
         name="introduction"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <RichTextEditor
             variant="introduction"
             label={information.introduction}
@@ -48,6 +48,7 @@ export function InformationSection() {
             placeholder={information.introductionPlaceholder}
             initialHtml={field.value}
             onChange={field.onChange}
+            error={messageOf(fieldState.error)}
             locked={saving}
             onWritingDone={introductionDone}
           />
@@ -94,7 +95,7 @@ export function InformationSection() {
       <Controller
         control={control}
         name="tags"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <>
             <ChoiceField
               label={choice.tag.field}
@@ -109,6 +110,7 @@ export function InformationSection() {
               onOpen={() => {
                 setSheet('tags')
               }}
+              error={messageOf(fieldState.error)}
             />
             {sheet === 'tags' && (
               <TagSheet

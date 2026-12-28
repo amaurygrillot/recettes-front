@@ -12,7 +12,7 @@ page only says it.
 ## Where it is
 
 The last card of `/compte` (`components/DeletionCard`, id `suppression`, in the column of sections from a tablet as
-« Supprimer le compte »), after « Se déconnecter » on a phone. A sentence says what goes, and a `danger-outline` button
+« Supprimer le compte »), after « Se déconnecter » and « Me déconnecter partout » on a phone. A sentence says what goes, and a `danger-outline` button
 « Supprimer mon compte » (64 px, the full width on a phone) only **asks**: nothing is sent from the card.
 
 The question is the shared `AlertDialog`, `destructive` (the brick badge with the bin, as for a list or a recipe):
@@ -27,9 +27,9 @@ The question is the shared `AlertDialog`, `destructive` (the brick badge with th
   the focus back), « Garder mon compte » is disabled and the confirm button is busy (« Suppression… »): it cannot be
   sent twice.
 
-**The canvas has no board for it** (nothing in `docs/design-boards.md` either: the boards were drawn when the back end
-had no deletion). It is made of existing pieces only: the account card, the `danger-outline` and `danger` buttons, the
-destructive alert dialog, `ErrorBanner`. If a board is drawn later, it wins.
+It was built before it had a board, from existing pieces only: the account card, the `danger-outline` and `danger`
+buttons, the destructive alert dialog, `ErrorBanner`. The board `Compte-suppression` was drawn from it on
+28 December 2026; from now on the board wins.
 
 ## Each answer
 

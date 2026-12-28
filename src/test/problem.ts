@@ -12,6 +12,19 @@ export function problemResponse(
   )
 }
 
+/** A problem the back end types (`urn:recettes:problem:<reason>`), which the screens tell apart by `reason`. */
+export function typedProblemResponse(status: number, reason: string) {
+  return HttpResponse.json(
+    {
+      type: `urn:recettes:problem:${reason}`,
+      status,
+      title: 'Problem',
+      detail: 'What the back end said',
+    },
+    { status, headers: { 'Content-Type': 'application/problem+json' } },
+  )
+}
+
 /** What a promise rejected with; fails the test if it resolved. */
 export async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
   try {

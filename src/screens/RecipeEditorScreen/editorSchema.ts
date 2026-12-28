@@ -10,7 +10,20 @@ export const LIMITS = {
   altText: 500,
   ingredientName: 100,
   yieldLabel: 30,
+  // How many of each a recipe may hold, and the HTML of a rich text: out of reach of normal use,
+  // mirrored from the contract (SEC-015) so that the editor says it before the server's `400`.
+  steps: 100,
+  groups: 20,
+  linesPerGroup: 50,
+  photos: 10,
+  photosPerStep: 10,
+  categories: 20,
+  tags: 30,
+  richText: 20_000,
 } as const
+
+/** A rich text the back end takes: its HTML, tags included, is what is measured. */
+const richTextSchema = z.string().max(LIMITS.richText, strings.errors.textTooLong)
 
 const choiceSchema = z.object({ id: z.string().min(1), label: z.string() })
 
@@ -21,7 +34,7 @@ const photoSchema = z.object({
 
 const lineSchema = z.object({
   ingredient: choiceSchema.nullable().refine((chosen) => chosen !== null, {
-    message: strings.errors.ingredientRequired,
+    error: strings.errors.ingredientRequired,
   }),
   quantity: z.string().superRefine((typed, context) => {
     const reading = readQuantity(typed)
@@ -37,12 +50,15 @@ const lineSchema = z.object({
 
 const groupSchema = z.object({
   title: z.string().max(LIMITS.groupTitle, strings.errors.groupTitleTooLong),
-  lines: z.array(lineSchema).min(1, strings.errors.groupEmpty),
+  lines: z
+    .array(lineSchema)
+    .min(1, strings.errors.groupEmpty)
+    .max(LIMITS.linesPerGroup, strings.errors.tooManyLines),
 })
 
 const stepSchema = z.object({
-  html: z.string().refine((html) => html.trim() !== '', { message: strings.errors.stepEmpty }),
-  photos: z.array(photoSchema),
+  html: richTextSchema.refine((html) => html.trim() !== '', { error: strings.errors.stepEmpty }),
+  photos: z.array(photoSchema).max(LIMITS.photosPerStep, strings.errors.tooManyStepPhotos),
 })
 
 /** Nothing, or a whole number from 1 to 999: what the contract takes. */
@@ -68,13 +84,22 @@ export const editorSchema = z.object({
       context.addIssue({ code: 'custom', message: strings.errors.titleRequired })
     }
   }),
-  introduction: z.string(),
-  categories: z.array(choiceSchema).min(1, strings.errors.categoriesRequired),
-  tags: z.array(choiceSchema),
-  photos: z.array(photoSchema),
-  groups: z.array(groupSchema).min(1, strings.errors.groupsRequired),
-  steps: z.array(stepSchema).min(1, strings.errors.stepsRequired),
-  advice: z.string(),
+  introduction: richTextSchema,
+  categories: z
+    .array(choiceSchema)
+    .min(1, strings.errors.categoriesRequired)
+    .max(LIMITS.categories, strings.errors.tooManyCategories),
+  tags: z.array(choiceSchema).max(LIMITS.tags, strings.errors.tooManyTags),
+  photos: z.array(photoSchema).max(LIMITS.photos, strings.errors.tooManyPhotos),
+  groups: z
+    .array(groupSchema)
+    .min(1, strings.errors.groupsRequired)
+    .max(LIMITS.groups, strings.errors.tooManyGroups),
+  steps: z
+    .array(stepSchema)
+    .min(1, strings.errors.stepsRequired)
+    .max(LIMITS.steps, strings.errors.tooManySteps),
+  advice: richTextSchema,
   recipeYield: yieldSchema,
 })
 

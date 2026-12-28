@@ -1,21 +1,24 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
 import { accountKeys, type Account } from '../../api/users'
+import { loginNoticeOf } from '../../app/loginNotice'
 import { ToastsProvider } from '../../app/ToastsProvider'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
 import { fakeToken } from '../../test/fakeToken'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
-import { problemResponse } from '../../test/problem'
+import { problemResponse, typedProblemResponse } from '../../test/problem'
 import { renderRoutes } from '../../test/renderRoutes'
 import { server } from '../../test/server'
 import { AccountScreen } from './AccountScreen'
 
 const updateUrl = `${API_BASE_URL}/users/update`
+const loginUrl = `${API_BASE_URL}/auth/login`
+const logoutEverywhereUrl = `${API_BASE_URL}/users/logout-everywhere`
 const MEMBER = { username: 'odile74', userId: 'u-1' }
 const KNOWN: Account = {
   id: 'u-1',
@@ -24,6 +27,17 @@ const KNOWN: Account = {
   firstname: 'Odile',
   lastname: 'Martin',
   roles: ['USER'],
+}
+
+/** Where the app sends the member to log in again, and the notice it asked that page to show. */
+function LoginStandIn() {
+  const location = useLocation()
+  const notice: unknown = location.state
+  return (
+    <p>
+      Page de connexion {location.search} {loginNoticeOf(notice) ?? 'sans message'}
+    </p>
+  )
 }
 
 function renderAccount({ known }: { known?: Account } = {}) {
@@ -39,6 +53,7 @@ function renderAccount({ known }: { known?: Account } = {}) {
           { path: '/compte', element: <AccountScreen /> },
           { path: '/', element: <p>Page d’accueil</p> },
           { path: '/mes-recettes', element: <p>Page de mes recettes</p> },
+          { path: '/connexion', element: <LoginStandIn /> },
         ],
       },
     ],
@@ -62,6 +77,7 @@ const username = () => screen.getByLabelText("Nom d'utilisateur")
 const firstname = () => screen.getByLabelText(/^Prénom/)
 const lastname = () => screen.getByLabelText(/^Nom facultatif/)
 const saveProfile = () => screen.getByRole('button', { name: /^Enregistrer|Enregistrement…/ })
+const profilePassword = () => card('Profil').getByLabelText('Mot de passe actuel')
 
 function card(name: string) {
   return within(screen.getByRole('region', { name }))
@@ -279,7 +295,7 @@ describe('AccountScreen', () => {
       await user.type(card('Adresse e-mail').getByLabelText('Mot de passe actuel'), 'motdepasse')
       await user.click(screen.getByRole('button', { name: "Changer l'adresse" }))
 
-      await screen.findByText('Adresse e-mail modifiée')
+      await screen.findByText(/^Adresse e-mail modifiée/)
       expect(screen.getByText(/laisse-les vides/)).toBeVisible()
       expect(firstname()).toHaveValue('')
     })
@@ -322,10 +338,97 @@ describe('AccountScreen', () => {
 
       await user.clear(username())
       await user.type(username(), 'odile75')
+      await user.type(profilePassword(), 'motdepasse')
       await user.click(saveProfile())
 
       expect(await screen.findByText('Profil mis à jour')).toBeVisible()
-      expect(sent).toEqual({ username: 'odile75' })
+      expect(sent).toEqual({ username: 'odile75', currentPassword: 'motdepasse' })
+    })
+
+    it('asks for the current password only once the username differs from the saved one', async () => {
+      const user = userEvent.setup()
+      renderAccount({ known: KNOWN })
+      expect(card('Profil').queryByLabelText('Mot de passe actuel')).not.toBeInTheDocument()
+
+      await user.type(username(), '5')
+
+      expect(profilePassword()).toHaveAttribute('autocomplete', 'current-password')
+      expect(profilePassword()).toHaveAccessibleDescription(
+        'Ton nom d’utilisateur sert à te connecter : confirme avec ton mot de passe.',
+      )
+      await user.type(username(), '{Backspace}')
+      expect(card('Profil').queryByLabelText('Mot de passe actuel')).not.toBeInTheDocument()
+    })
+
+    it('does not send the current password for a change of the names alone', async () => {
+      let sent: unknown
+      server.use(
+        http.put(updateUrl, async ({ request }) => {
+          sent = await request.json()
+          return updated(sent)
+        }),
+      )
+      const user = userEvent.setup()
+      renderAccount({ known: KNOWN })
+      await user.type(username(), '5')
+      await user.type(profilePassword(), 'motdepasse')
+      await user.type(username(), '{Backspace}')
+
+      await user.clear(lastname())
+      await user.type(lastname(), 'Dupont')
+      await user.click(saveProfile())
+
+      await screen.findByText('Profil mis à jour')
+      expect(sent).toEqual({ lastname: 'Dupont' })
+    })
+
+    it('asks for the current password before a new username is sent', async () => {
+      let calls = 0
+      server.use(
+        http.put(updateUrl, () => {
+          calls += 1
+          return updated()
+        }),
+      )
+      const user = userEvent.setup()
+      renderAccount()
+
+      await user.type(username(), '5')
+      await user.click(saveProfile())
+
+      expect(await card('Profil').findByText('Indique ton mot de passe actuel.')).toBeVisible()
+      expect(profilePassword()).toBeInvalid()
+      expect(calls).toBe(0)
+    })
+
+    it('says the current password is wrong (403) on its field, and keeps the new username', async () => {
+      server.use(http.put(updateUrl, () => problemResponse(403)))
+      const user = userEvent.setup()
+      renderAccount()
+
+      await user.type(username(), '5')
+      await user.type(profilePassword(), 'mauvais')
+      await user.click(saveProfile())
+
+      expect(await screen.findByText('Le mot de passe actuel est incorrect.')).toBeVisible()
+      expect(profilePassword()).toBeInvalid()
+      expect(username()).toHaveValue('odile745')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('empties the current password once the new username is saved', async () => {
+      server.use(http.put(updateUrl, () => updated({ username: 'odile745' })))
+      const user = userEvent.setup()
+      renderAccount()
+
+      await user.type(username(), '5')
+      await user.type(profilePassword(), 'motdepasse')
+      await user.click(saveProfile())
+
+      await screen.findByText('Profil mis à jour')
+      expect(card('Profil').queryByLabelText('Mot de passe actuel')).not.toBeInTheDocument()
+      await user.type(username(), '6')
+      expect(profilePassword()).toHaveValue('')
     })
 
     it('sends a first name that was typed when the names were not known, and leaves the last name alone', async () => {
@@ -369,6 +472,7 @@ describe('AccountScreen', () => {
 
       await user.clear(username())
       await user.type(username(), 'odile75')
+      await user.type(profilePassword(), 'motdepasse')
       await user.click(saveProfile())
 
       await screen.findByText('Profil mis à jour')
@@ -403,6 +507,7 @@ describe('AccountScreen', () => {
 
       await user.clear(username())
       await user.type(username(), 'mamie')
+      await user.type(profilePassword(), 'motdepasse')
       await user.click(saveProfile())
 
       expect(await screen.findByText("Ce nom d'utilisateur est déjà pris.")).toBeVisible()
@@ -425,7 +530,7 @@ describe('AccountScreen', () => {
       )
       const user = userEvent.setup()
       renderAccount()
-      await user.type(username(), '5')
+      await user.type(firstname(), 'Odile')
 
       await user.click(saveProfile())
 
@@ -433,7 +538,7 @@ describe('AccountScreen', () => {
         'aria-busy',
         'true',
       )
-      expect(username()).toBeDisabled()
+      expect(firstname()).toBeDisabled()
       await user.keyboard('{Enter}')
       await screen.findByText('Profil mis à jour')
       expect(calls).toBe(1)
@@ -445,7 +550,7 @@ describe('AccountScreen', () => {
       server.use(http.put(updateUrl, answer))
       const user = userEvent.setup()
       renderAccount()
-      await user.type(username(), '5')
+      await user.type(firstname(), 'Odile')
       await user.click(saveProfile())
       return user
     }
@@ -473,7 +578,7 @@ describe('AccountScreen', () => {
       expect(alert).toHaveTextContent('Enregistrement impossible.')
       expect(alert).toHaveTextContent(sentence)
       expect(within(alert).getByRole('button', { name: 'Réessayer' })).toBeVisible()
-      expect(username()).toHaveValue('odile745')
+      expect(firstname()).toHaveValue('Odile')
       expect(saveProfile()).toBeEnabled()
       expect(card('Profil').getByText('Modifications non enregistrées')).toBeVisible()
     })
@@ -485,18 +590,18 @@ describe('AccountScreen', () => {
         http.put(updateUrl, async ({ request }) => {
           bodies.push(await request.json())
           answers += 1
-          return answers === 1 ? problemResponse(500) : updated({ username: 'odile745' })
+          return answers === 1 ? problemResponse(500) : updated({ firstname: 'Odile' })
         }),
       )
       const user = userEvent.setup()
       renderAccount()
-      await user.type(username(), '5')
+      await user.type(firstname(), 'Odile')
       await user.click(saveProfile())
 
       await user.click(await screen.findByRole('button', { name: 'Réessayer' }))
 
       expect(await screen.findByText('Profil mis à jour')).toBeVisible()
-      expect(bodies).toEqual([{ username: 'odile745' }, { username: 'odile745' }])
+      expect(bodies).toEqual([{ firstname: 'Odile' }, { firstname: 'Odile' }])
     })
 
     it.each([
@@ -521,7 +626,7 @@ describe('AccountScreen', () => {
         expect(sessionStore.getSnapshot()).toEqual({ status: 'expired' })
       })
       expect(screen.getByRole('heading', { level: 1, name: 'Compte' })).toBeVisible()
-      expect(username()).toHaveValue('odile745')
+      expect(firstname()).toHaveValue('Odile')
     })
   })
 
@@ -599,7 +704,11 @@ describe('AccountScreen', () => {
       await user.type(currentPassword(), 'motdepasse')
       await user.click(submitAddress())
 
-      expect(await screen.findByText('Adresse e-mail modifiée')).toBeVisible()
+      expect(
+        await screen.findByText(
+          'Adresse e-mail modifiée. Ton ancienne adresse reçoit un e-mail pour te prévenir.',
+        ),
+      ).toBeVisible()
       expect(sent).toEqual({ email: 'odile.martin@exemple.fr', currentPassword: 'motdepasse' })
       expect(screen.queryByLabelText('Nouvelle adresse e-mail')).not.toBeInTheDocument()
       expect(card('Adresse e-mail').getByText('odile.martin@exemple.fr')).toBeVisible()
@@ -674,7 +783,11 @@ describe('AccountScreen', () => {
       expect(newAddress()).toHaveValue('n@exemple.fr')
       await user.click(within(alert).getByRole('button', { name: 'Réessayer' }))
 
-      expect(await screen.findByText('Adresse e-mail modifiée')).toBeVisible()
+      expect(
+        await screen.findByText(
+          'Adresse e-mail modifiée. Ton ancienne adresse reçoit un e-mail pour te prévenir.',
+        ),
+      ).toBeVisible()
     })
 
     it('shows the password on demand', async () => {
@@ -724,40 +837,98 @@ describe('AccountScreen', () => {
     it('shows the rule kept once the new password is long enough', async () => {
       const user = userEvent.setup()
       renderAccount()
-      const rule = () => card('Mot de passe').getByText('8 caractères minimum')
+      const rule = () => card('Mot de passe').getByText('12 caractères minimum')
 
       await user.type(newPassword(), 'court')
       expect(rule()).not.toHaveClass('text-herb')
-      await user.type(newPassword(), 'ement')
+      await user.type(newPassword(), 'ement 12')
 
       expect(rule()).toHaveClass('text-herb')
     })
 
-    it('sends the new password with the current one, says it was changed, and empties the fields', async () => {
+    async function changePassword(user: ReturnType<typeof userEvent.setup>) {
+      await user.type(current(), 'motdepasse')
+      await user.type(newPassword(), 'nouveau-mdp-12')
+      await user.type(confirmation(), 'nouveau-mdp-12')
+      await user.click(change())
+    }
+
+    const changed = 'Mot de passe modifié. Tu reçois un e-mail pour te le confirmer.'
+    // The token the back end gives once the member signs in again with the new password.
+    const renewedToken = fakeToken({ ...MEMBER, expiresInSeconds: 7200 })
+
+    beforeEach(() => {
+      server.use(http.post(loginUrl, () => HttpResponse.text(renewedToken)))
+    })
+
+    it('sends the new password with the current one, signs in again with it, says it was changed, and empties the fields', async () => {
       let sent: unknown
+      let login: unknown
       server.use(
         http.put(updateUrl, async ({ request }) => {
           sent = await request.json()
           return updated()
         }),
+        http.post(loginUrl, async ({ request }) => {
+          login = await request.json()
+          return HttpResponse.text(renewedToken)
+        }),
       )
       const user = userEvent.setup()
       renderAccount()
 
-      await user.type(current(), 'motdepasse')
-      await user.type(newPassword(), 'nouveaumdp7')
-      await user.type(confirmation(), 'nouveaumdp7')
-      await user.click(change())
+      await changePassword(user)
 
-      expect(await screen.findByText('Mot de passe modifié', { selector: 'p' })).toBeVisible()
-      expect(sent).toEqual({ password: 'nouveaumdp7', currentPassword: 'motdepasse' })
+      expect(await screen.findByText(changed, { selector: 'p' })).toBeVisible()
+      expect(sent).toEqual({ password: 'nouveau-mdp-12', currentPassword: 'motdepasse' })
+      // The change ended every session, this one included: the page goes on with a new token.
+      expect(login).toEqual({ username: 'odile74', password: 'nouveau-mdp-12' })
+      expect(sessionStore.getToken()).toBe(renewedToken)
+      expect(sessionStore.getSnapshot()).toMatchObject({ status: 'member', userId: 'u-1' })
       expect(current()).toHaveValue('')
       expect(newPassword()).toHaveValue('')
       expect(confirmation()).toHaveValue('')
-      expect(sessionStore.getSnapshot()).toMatchObject({ status: 'member' })
       await waitFor(() => {
         expect(change()).toBeDisabled()
       })
+    })
+
+    it('sends the member to the login screen, which says why, when signing in again fails', async () => {
+      server.use(
+        http.put(updateUrl, () => updated()),
+        http.post(loginUrl, () => problemResponse(429, 'Too many', { 'Retry-After': '60' })),
+      )
+      const user = userEvent.setup()
+      renderAccount()
+
+      await changePassword(user)
+
+      expect(
+        await screen.findByText('Page de connexion ?retour=%2Fcompte password-changed'),
+      ).toBeVisible()
+      expect(sessionStore.getSnapshot()).toEqual({ status: 'visitor' })
+      expect(sessionStore.getToken()).toBeNull()
+    })
+
+    it('says a password too common (400 common-password) on the new password, and keeps the typing', async () => {
+      server.use(http.put(updateUrl, () => typedProblemResponse(400, 'common-password')))
+      const user = userEvent.setup()
+      renderAccount()
+
+      await changePassword(user)
+
+      expect(
+        await screen.findByText(
+          'Ce mot de passe fait partie des plus utilisés : choisis-en un autre.',
+        ),
+      ).toBeVisible()
+      expect(newPassword()).toBeInvalid()
+      await waitFor(() => {
+        expect(newPassword()).toHaveFocus()
+      })
+      expect(current()).toHaveValue('motdepasse')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(sessionStore.getSnapshot()).toMatchObject({ status: 'member' })
     })
 
     it('says the two new passwords differ, on the confirmation, and sends nothing', async () => {
@@ -772,8 +943,8 @@ describe('AccountScreen', () => {
       renderAccount()
 
       await user.type(current(), 'motdepasse')
-      await user.type(newPassword(), 'nouveaumdp7')
-      await user.type(confirmation(), 'nouveaumdp8')
+      await user.type(newPassword(), 'nouveau-mdp-12')
+      await user.type(confirmation(), 'nouveau-mdp-13')
       await user.click(change())
 
       expect(
@@ -795,7 +966,7 @@ describe('AccountScreen', () => {
       await waitFor(() => {
         expect(newPassword()).toBeInvalid()
       })
-      expect(newPassword()).toHaveAccessibleDescription('8 caractères minimum')
+      expect(newPassword()).toHaveAccessibleDescription('12 caractères minimum')
       expect(screen.getByText('Indique ton mot de passe actuel.')).toBeVisible()
     })
 
@@ -805,14 +976,14 @@ describe('AccountScreen', () => {
       renderAccount()
 
       await user.type(current(), 'mauvais')
-      await user.type(newPassword(), 'nouveaumdp7')
-      await user.type(confirmation(), 'nouveaumdp7')
+      await user.type(newPassword(), 'nouveau-mdp-12')
+      await user.type(confirmation(), 'nouveau-mdp-12')
       await user.click(change())
 
       expect(await screen.findByText('Le mot de passe actuel est incorrect.')).toBeVisible()
       expect(current()).toBeInvalid()
       expect(current()).toHaveValue('mauvais')
-      expect(newPassword()).toHaveValue('nouveaumdp7')
+      expect(newPassword()).toHaveValue('nouveau-mdp-12')
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
@@ -827,18 +998,94 @@ describe('AccountScreen', () => {
       const user = userEvent.setup()
       renderAccount()
       await user.type(current(), 'motdepasse')
-      await user.type(newPassword(), 'nouveaumdp7')
-      await user.type(confirmation(), 'nouveaumdp7')
+      await user.type(newPassword(), 'nouveau-mdp-12')
+      await user.type(confirmation(), 'nouveau-mdp-12')
       await user.click(change())
 
       const alert = await screen.findByRole('alert')
       expect(alert).toHaveTextContent(
         'Impossible de joindre le serveur. Vérifie ta connexion, puis réessaie.',
       )
-      expect(newPassword()).toHaveValue('nouveaumdp7')
+      expect(newPassword()).toHaveValue('nouveau-mdp-12')
       await user.click(within(alert).getByRole('button', { name: 'Réessayer' }))
 
-      expect(await screen.findByText('Mot de passe modifié', { selector: 'p' })).toBeVisible()
+      expect(await screen.findByText(changed, { selector: 'p' })).toBeVisible()
+    })
+  })
+
+  describe('« Me déconnecter partout »', () => {
+    const everywhere = () => screen.getByRole('button', { name: 'Me déconnecter partout' })
+
+    async function ask(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(everywhere())
+      return within(await screen.findByRole('alertdialog', { name: 'Te déconnecter partout ?' }))
+    }
+
+    it('asks first, with « Rester connecté » in focus, and changes nothing if the answer is to stay', async () => {
+      let calls = 0
+      server.use(
+        http.post(logoutEverywhereUrl, () => {
+          calls += 1
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      const user = userEvent.setup()
+      renderAccount()
+
+      const dialog = await ask(user)
+      expect(dialog.getByRole('button', { name: 'Rester connecté' })).toHaveFocus()
+      await user.click(dialog.getByRole('button', { name: 'Rester connecté' }))
+
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(calls).toBe(0)
+      expect(sessionStore.getSnapshot()).toMatchObject({ status: 'member' })
+    })
+
+    it('ends the sessions (204), forgets the token here and goes to the login screen, which says so', async () => {
+      let calls = 0
+      server.use(
+        http.post(logoutEverywhereUrl, () => {
+          calls += 1
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      const user = userEvent.setup()
+      renderAccount()
+
+      const dialog = await ask(user)
+      await user.click(dialog.getByRole('button', { name: 'Me déconnecter partout' }))
+
+      expect(await screen.findByText(/^Page de connexion\s+signed-out-everywhere$/)).toBeVisible()
+      expect(calls).toBe(1)
+      expect(sessionStore.getToken()).toBeNull()
+      expect(sessionStore.getSnapshot()).toEqual({ status: 'visitor' })
+    })
+
+    it('stays signed in and says so when the server cannot be reached', async () => {
+      server.use(http.post(logoutEverywhereUrl, () => HttpResponse.error()))
+      const user = userEvent.setup()
+      renderAccount()
+
+      const dialog = await ask(user)
+      await user.click(dialog.getByRole('button', { name: 'Me déconnecter partout' }))
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent('Tes sessions n’ont pas été fermées.')
+      expect(within(alert).getByRole('button', { name: 'Réessayer' })).toBeVisible()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(sessionStore.getSnapshot()).toMatchObject({ status: 'member' })
+    })
+
+    it('is in the column of sections on a tablet', () => {
+      installMatchMedia(768)
+      renderAccount()
+
+      expect(
+        within(screen.getByRole('navigation', { name: 'Sections du compte' })).getByRole('button', {
+          name: 'Me déconnecter partout',
+        }),
+      ).toBeVisible()
+      expect(screen.getAllByRole('button', { name: 'Me déconnecter partout' })).toHaveLength(1)
     })
   })
 })

@@ -1,3 +1,4 @@
+import type { Member } from '../../../../api/sessionStore'
 import { strings as appStrings } from '../../../../app/strings'
 import { PasswordField } from '../../../../components/PasswordField/PasswordField'
 import { SubmitButton } from '../../../../components/SubmitButton/SubmitButton'
@@ -6,6 +7,8 @@ import { usePasswordChange } from '../../usePasswordChange'
 import { AccountCard } from '../AccountCard/AccountCard'
 
 export interface PasswordCardProps {
+  /** Who is signed in again with the new password. */
+  member: Member
   /** On a desktop the button is as wide as its words and the two new passwords share a row. */
   wide: boolean
 }
@@ -13,8 +16,8 @@ export interface PasswordCardProps {
 const { password } = strings
 
 /** « Mot de passe »: the current one, the new one twice. All three can be shown, none is kept once changed. */
-export function PasswordCard({ wide }: PasswordCardProps) {
-  const { register, errors, isDirty, isPending, ruleKept, submit } = usePasswordChange()
+export function PasswordCard({ member, wide }: PasswordCardProps) {
+  const { register, errors, isDirty, isPending, ruleKept, submit } = usePasswordChange(member)
 
   return (
     <AccountCard id="mdp" title={password.title} unsaved={isDirty}>

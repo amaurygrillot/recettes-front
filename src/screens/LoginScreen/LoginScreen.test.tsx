@@ -15,7 +15,7 @@ import { LoginScreen } from './LoginScreen'
 
 const loginUrl = `${API_BASE_URL}/auth/login`
 
-function renderLogin(path = '/connexion') {
+function renderLogin(path: Parameters<typeof renderRoutes>[1] = '/connexion') {
   return renderRoutes(
     [
       { path: '/connexion', element: <LoginScreen /> },
@@ -51,6 +51,24 @@ describe('LoginScreen', () => {
       'href',
       '/inscription',
     )
+  })
+
+  it.each([
+    ['password-changed', 'Ton mot de passe a changé : reconnecte-toi.'],
+    [
+      'signed-out-everywhere',
+      'Tes sessions sont fermées sur tous tes appareils, celui-ci compris. Reconnecte-toi quand tu veux.',
+    ],
+  ])('says why the app sent the member here (%s)', (loginNotice, sentence) => {
+    renderLogin({ pathname: '/connexion', state: { loginNotice } })
+
+    expect(screen.getByText(sentence)).toBeVisible()
+  })
+
+  it('says nothing of the kind when reached otherwise, or with a state it does not know', () => {
+    renderLogin({ pathname: '/connexion', state: { loginNotice: 'toString' } })
+
+    expect(screen.queryByText(/reconnecte-toi/i)).not.toBeInTheDocument()
   })
 
   it('is a task of its own: the mascot welcomes, and there are neither tabs nor a top bar', () => {

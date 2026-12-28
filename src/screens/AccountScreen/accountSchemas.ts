@@ -1,14 +1,31 @@
 import { z } from '../../lib/zod'
-import { emailSchema, newPasswordSchema, usernameSchema } from '../../app/authValidation'
+import {
+  emailSchema,
+  nameSchema,
+  newPasswordSchema,
+  usernameSchema,
+} from '../../app/authValidation'
 import { strings } from './strings'
 
-export const profileSchema = z.object({
-  username: usernameSchema,
-  // Both may be empty: an empty one that was not changed is not sent.
-  firstname: z.string().trim(),
-  lastname: z.string().trim(),
-})
-export type ProfileForm = z.infer<typeof profileSchema>
+/**
+ * The profile card, for a member whose saved username is `savedUsername`: another username needs the
+ * current password, the names alone do not (it is then not sent).
+ */
+export function profileSchema(savedUsername: string) {
+  return z
+    .object({
+      username: usernameSchema,
+      // Both may be empty: an empty one that was not changed is not sent.
+      firstname: nameSchema,
+      lastname: nameSchema,
+      currentPassword: z.string(),
+    })
+    .refine(
+      ({ username, currentPassword }) => username === savedUsername || currentPassword !== '',
+      { path: ['currentPassword'], error: strings.currentPassword.required },
+    )
+}
+export type ProfileForm = z.infer<ReturnType<typeof profileSchema>>
 
 export const emailChangeSchema = z.object({
   email: emailSchema,
@@ -24,7 +41,7 @@ export const passwordChangeSchema = z
   })
   .refine(({ password, confirmation }) => password === confirmation, {
     path: ['confirmation'],
-    message: strings.password.mismatch,
+    error: strings.password.mismatch,
   })
 export type PasswordChangeForm = z.infer<typeof passwordChangeSchema>
 

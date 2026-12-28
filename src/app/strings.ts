@@ -48,6 +48,14 @@ export const strings = {
     reconnect: 'Se reconnecter',
   },
 
+  // On top of the login form, when the app sent the member there because the server ended their
+  // sessions (`loginNotice.ts`).
+  loginNotices: {
+    'password-changed': 'Ton mot de passe a changé : reconnecte-toi.',
+    'signed-out-everywhere':
+      'Tes sessions sont fermées sur tous tes appareils, celui-ci compris. Reconnecte-toi quand tu veux.',
+  },
+
   routeError: {
     title: "Cette page n'a pas pu s'afficher",
     description: "Quelque chose s'est mal passé de notre côté. Réessaie, ou retourne à l'accueil.",
@@ -69,6 +77,8 @@ export const strings = {
     usernameRequired: "Indique ton nom d'utilisateur.",
     usernameTooShort: 'Au moins 3 caractères.',
     usernameTooLong: 'Au plus 50 caractères.',
+    // A first or last name.
+    nameTooLong: 'Au plus 100 caractères.',
     // What a 409 says, on the field it is about (registration and account changes).
     conflict: {
       username: "Ce nom d'utilisateur est déjà pris.",
@@ -80,8 +90,10 @@ export const strings = {
     emailInvalid: "Cette adresse e-mail n'a pas l'air valide. Exemple : prenom@exemple.fr",
     passwordLabel: 'Mot de passe',
     // The rule is also its own error: same words, another state.
-    passwordRule: '8 caractères minimum',
-    passwordTooLong: '50 caractères au plus.',
+    passwordRule: '12 caractères minimum',
+    passwordTooLong: 'Trop long : 72 caractères au plus, moins avec des accents.',
+    // The typed 400 `common-password`, on the field of the new password.
+    passwordCommon: 'Ce mot de passe fait partie des plus utilisés : choisis-en un autre.',
   },
 
   // What a failed call means for the person, one sentence per cause (api/failure.ts).
