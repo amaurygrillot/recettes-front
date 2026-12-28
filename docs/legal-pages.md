@@ -23,10 +23,10 @@ in `legal` of `src/app/strings.ts`.
 - The privacy page links to the account page (where the data is corrected and the account deleted) and to the legal
   notice, which links back.
 
-**The canvas « Il en reste un peu - Design system » has no board for legal pages or a footer** (nothing in
-`docs/design-boards.md` either). So they are kept minimal and made of existing tokens only: the reading column
-(`max-w-reading`), `page-title-lg`, `title-3`, `body`, `detail`, the text-link style of the app (`ink-900`, underlined).
-If a board is drawn for them later, it wins.
+The screens were built before they had a board, from existing tokens only: the reading column (`max-w-reading`),
+`page-title-lg`, `title-3`, `body`, `detail`, the text-link style of the app (`ink-900`, underlined). The boards
+`Legales-mobile` and `Legales-grands-ecrans` were drawn from these screens on 28 December 2026. For the layout the boards
+win; for the words of the pages, `strings.ts` does.
 
 ## What the pages claim, and where each claim comes from
 
