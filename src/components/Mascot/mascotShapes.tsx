@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { HAPPY_FACE } from '../Logo/cocotteShapes'
 
 /**
  * The eight moods of the mascot, copied from the symbols `ms-*` of the canvas boards `Retouche-4-mascotte` and, for « À table »,
@@ -118,20 +119,7 @@ export const HAPPY: ReactElement = (
           strokeLinejoin="round"
           strokeLinecap="round"
         />
-        <ellipse cx="50" cy="158" rx="9" ry="5.5" fill="var(--logo-blush)" />
-        <ellipse cx="150" cy="158" rx="9" ry="5.5" fill="var(--logo-blush)" />
-        <circle cx="78" cy="142" r="7" fill="var(--logo-ink)" />
-        <circle cx="122" cy="142" r="7" fill="var(--logo-ink)" />
-        <circle cx="75.5" cy="139.5" r="2.3" fill="var(--logo-cream)" />
-        <circle cx="119.5" cy="139.5" r="2.3" fill="var(--logo-cream)" />
-        <path
-          d="M64 152 Q100.0 160.3 136 152 C134 186.7 66 186.7 64 152 Z"
-          fill="var(--logo-brick)"
-          stroke="var(--logo-ink)"
-          strokeWidth="3.7"
-          strokeLinejoin="round"
-        />
-        <path d="M85.0 171 Q100.0 157 115.0 171 Q100.0 177 85.0 171 Z" fill="var(--logo-blush)" />
+        {HAPPY_FACE}
         <circle
           cx="32"
           cy="103.5"

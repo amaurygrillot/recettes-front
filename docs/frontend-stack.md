@@ -40,13 +40,13 @@ resolved; **re-run `npm view` when scaffolding**, since newer releases may exist
 | Node / npm | 26.x / 11.x | |
 | `react`, `react-dom` | 19.3.1 | Latest 19.x line; no React 20 |
 | **`typescript`** | **~6.0.3** | **7.0.2 is the latest but cannot be used yet, see below** |
-| `vite` · `@vitejs/plugin-react` | 8.3.5 · 6.1.2 | Rolldown-based Vite; plugin 6 requires Vite 8 |
-| `react-router` | 8.5.0 | v8, not v7; `createBrowserRouter` and `RouterProvider` unchanged |
+| `vite` · `@vitejs/plugin-react` | 8.4.6 · 6.1.2 | Rolldown-based Vite; plugin 6 requires Vite 8 |
+| `react-router` | 8.5.5 | v8, not v7; `createBrowserRouter` and `RouterProvider` unchanged |
 | `@tanstack/react-query` | 5.104.x | |
 | `openapi-typescript` · `openapi-fetch` | 7.13.0 · 0.17.0 | Peer range is `typescript ^5.x`, see overrides |
 | `react-hook-form` · `@hookform/resolvers` · `zod` | 7.90.0 · 6.0.0 · 4.6.7 | |
 | `lexical`, `@lexical/*` | 0.52.0 | Pre-1.0: pin the exact version |
-| `dompurify` | 3.4.x | |
+| `dompurify` | 3.5.x | The only barrier against stored XSS: update it as soon as an advisory is out |
 | `radix-ui` | 1.8.x | Unified package |
 | `tailwindcss` · `@tailwindcss/vite` | 4.3.3 | |
 | `vitest` · `@vitest/coverage-v8` | 5.0.5 | Needs Node 22.12+ / 24+ / 26+ |
@@ -54,7 +54,7 @@ resolved; **re-run `npm view` when scaffolding**, since newer releases may exist
 | `msw` | 3.0.3 | Major 3: see note |
 | `axe-core` | 4.14.x | Used directly, see note |
 | `@playwright/test` | 1.64.1 | |
-| `eslint` · `typescript-eslint` | 10.13.0 · 8.72.0 | |
+| `eslint` · `typescript-eslint` | 10.17.0 · 8.77.0 | |
 | `eslint-plugin-react-hooks` · `-jsx-a11y` · `-boundaries` | 7.1.1 · 6.10.2 · 7.2.1 | |
 | `prettier` · `prettier-plugin-tailwindcss` | 3.9.x · 0.8.x | |
 
@@ -125,6 +125,22 @@ Re-check when a new version of `@boundaries/elements` is out.
   the grammar of the back's document written with `\p{Emoji}`, `Emoji_Presentation`, `Emoji_Modifier_Base` and `Emoji_Modifier`, 32 UTF-16 units at most), and every one has its drawing.
 - **The names outside the picker** (« Émoji : Sapin de Noël, changer ») come from the same French data, loaded the first time they are needed (`useEmojiName`).
 - **Search without accents.** Frimousse's search is case-insensitive but accent-sensitive; each emoji's tags also carry its name and tags without accents, so « gateau » finds « Gâteau d'anniversaire ».
+
+### Security updates (2026-12-28)
+
+Audit finding SEC-021 and the open Dependabot alerts. `npm view` re-run: each is the latest stable, the tree resolves with no
+`--force` and the same two overrides, and **`npm audit` reports 0 vulnerabilities** (the `braces` chain above is gone too).
+
+| Package | From → to | Why |
+|---|---|---|
+| `vite` | 8.3.5 → 8.4.6 | GHSA-p4f5-76q4-ffq7 (critical, in CISA KEV): remote code execution through a development server exposed on the network. Development only: production serves the built files, not Vite. |
+| `dompurify` | 3.4.17 → 3.5.2 | GHSA-hrxw-jjj6-2g2j (high) and GHSA-qm7q-q8h9-jg8q (medium): `SAFE_FOR_TEMPLATES` bypasses when the output is parsed again. `sanitizeRichText` does not use that option, but it is the only XSS barrier, so it moves anyway; its test now also checks that mutation-XSS payloads come out harmless and stable when sanitised a second time. |
+| `react-router` | 8.5.0 → 8.5.5 | GHSA-2rq8-3rm6-2w8f and GHSA-qhgm-jj2j-75wj (high): server rendering and the turbo-stream deserialiser of framework mode, neither used by a data-mode single-page app. |
+| `eslint` · `typescript-eslint` | 10.13.0 · 8.72.0 → 10.17.0 · 8.77.0 | They bring `minimatch` 11.0.28 (GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249: denial of service on hostile glob patterns, development only). The newer `no-deprecated` also flags Zod 4's `message` parameter of `refine`: those calls now use `error`, which Zod 4 documents in its place. |
+| `cross-spawn` (transitive, ESLint) | 7.0.6 → 7.1.2 | GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f; within ESLint's `^7.0.6` range. |
+| `parse5` (jsdom) · `semver` 6 (Babel) | 8.0.1 · 6.3.1 → 8.1.1 · 6.3.2 | `npm audit fix` (no `--force`): test and lint tooling only. |
+
+The older `minimatch` 3.1.5 (jsx-a11y) and 5.1.9 (openapi-typescript) are below the alerts' ranges.
 
 ### Things the tooling does that are not obvious
 

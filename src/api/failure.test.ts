@@ -81,11 +81,21 @@ describe('failureFromResponse', () => {
     expect(failureFromResponse(answer(403), conflictType)).toMatchObject({ reason: undefined })
   })
 
+  it('tells a 400 of type « common-password » by its problem type', () => {
+    const body = { ...problem, type: `${PROBLEM_TYPE}common-password` }
+    expect(failureFromResponse(answer(400), body)).toMatchObject({
+      kind: 'invalid-request',
+      reason: 'common-password',
+    })
+    expect(failureFromResponse(answer(400), problem)).toMatchObject({ reason: undefined })
+  })
+
   it('carries the explanation of the problem+json body', () => {
     expect(failureFromResponse(answer(400), problem)).toEqual({
       kind: 'invalid-request',
       status: 400,
       detail: 'The title must not be blank.',
+      reason: undefined,
     })
   })
 

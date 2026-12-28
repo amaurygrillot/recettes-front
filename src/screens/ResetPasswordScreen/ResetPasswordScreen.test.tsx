@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
-import { problemResponse } from '../../test/problem'
+import { problemResponse, typedProblemResponse } from '../../test/problem'
 import { renderRoutes } from '../../test/renderRoutes'
 import { server } from '../../test/server'
 import { ResetPasswordScreen } from './ResetPasswordScreen'
@@ -30,7 +30,7 @@ const newPassword = () => screen.getByLabelText('Nouveau mot de passe')
 const confirmation = () => screen.getByLabelText('Confirmer le mot de passe')
 const changeButton = () => screen.getByRole('button', { name: 'Changer mon mot de passe' })
 
-async function choose(first = 'nouveaumdp7', second = first) {
+async function choose(first = 'nouveau-mdp-12', second = first) {
   const user = userEvent.setup()
   if (first) await user.type(newPassword(), first)
   if (second) await user.type(confirmation(), second)
@@ -92,7 +92,7 @@ describe('ResetPasswordScreen', () => {
           screen.getByRole('heading', { level: 1, name: "Ce lien n'est plus valable" }),
         ).toBeVisible()
         expect(screen.getByRole('alert')).toHaveTextContent(
-          "Ce lien n'est plus valable. Il expire au bout de 15 minutes et ne sert qu'une fois.",
+          "Ce lien n'est plus valable. Il expire au bout de 10 minutes et ne sert qu'une fois.",
         )
         expect(screen.queryByLabelText('Nouveau mot de passe')).not.toBeInTheDocument()
         expect(calls).toBe(0)
@@ -131,14 +131,14 @@ describe('ResetPasswordScreen', () => {
       await waitFor(() => {
         expect(newPassword()).toBeInvalid()
       })
-      expect(newPassword()).toHaveAccessibleDescription('8 caractères minimum')
+      expect(newPassword()).toHaveAccessibleDescription('12 caractères minimum')
       expect(calls).toBe(0)
     })
 
     it('says the two passwords differ, on the confirmation', async () => {
       renderReset()
 
-      await choose('nouveaumdp7', 'nouveaumdp8')
+      await choose('nouveau-mdp-12', 'nouveau-mdp-13')
 
       expect(
         await screen.findByText('Les deux mots de passe ne sont pas identiques.'),
@@ -151,9 +151,9 @@ describe('ResetPasswordScreen', () => {
       const user = userEvent.setup()
       renderReset()
 
-      await user.type(newPassword(), 'nouveaumdp7')
+      await user.type(newPassword(), 'nouveau-mdp-12')
 
-      expect(screen.getByText('8 caractères minimum')).toHaveClass('text-herb')
+      expect(screen.getByText('12 caractères minimum')).toHaveClass('text-herb')
     })
   })
 
@@ -174,7 +174,7 @@ describe('ResetPasswordScreen', () => {
       expect(sent).toEqual({
         email: 'odile@exemple.fr',
         token: 't-123',
-        newPassword: 'nouveaumdp7',
+        newPassword: 'nouveau-mdp-12',
       })
     })
 
@@ -234,6 +234,34 @@ describe('ResetPasswordScreen', () => {
     })
   })
 
+  describe('when the server finds the new password too common (400 common-password)', () => {
+    it('says so on the field, keeps the form and the link, and lets the member choose another', async () => {
+      server.use(http.put(resetUrl, () => typedProblemResponse(400, 'common-password')))
+      renderReset()
+      const user = await choose()
+
+      expect(
+        await screen.findByText(
+          'Ce mot de passe fait partie des plus utilisés : choisis-en un autre.',
+        ),
+      ).toBeVisible()
+      expect(newPassword()).toBeInvalid()
+      expect(screen.queryByRole('heading', { name: "Ce lien n'est plus valable" })).toBeNull()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+      server.use(http.put(resetUrl, changed))
+      await user.clear(newPassword())
+      await user.type(newPassword(), 'un-autre-mdp-12')
+      await user.clear(confirmation())
+      await user.type(confirmation(), 'un-autre-mdp-12')
+      await user.click(changeButton())
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Mot de passe modifié' }),
+      ).toBeVisible()
+    })
+  })
+
   describe('when something else goes wrong, it says which and keeps the form', () => {
     it.each([
       [
@@ -258,7 +286,7 @@ describe('ResetPasswordScreen', () => {
       await choose()
 
       expect(await screen.findByRole('alert')).toHaveTextContent(sentence)
-      expect(newPassword()).toHaveValue('nouveaumdp7')
+      expect(newPassword()).toHaveValue('nouveau-mdp-12')
       expect(newPassword()).toBeEnabled()
     })
 

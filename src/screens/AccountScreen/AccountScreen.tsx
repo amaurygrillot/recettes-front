@@ -23,6 +23,7 @@ import { LogoutDialog } from './components/LogoutDialog/LogoutDialog'
 import { PasswordCard } from './components/PasswordCard/PasswordCard'
 import { ProfileCard } from './components/ProfileCard/ProfileCard'
 import { strings } from './strings'
+import { useSignOutEverywhere } from './useSignOutEverywhere'
 
 const SECTIONS: readonly SectionIndexItem[] = [
   { id: 'profil', label: strings.sections.profile, icon: 'user' },
@@ -34,7 +35,8 @@ const SECTION_IDS = SECTIONS.map(({ id }) => id)
 
 /**
  * `/compte`: who is signed in, and three cards (profile, e-mail, password) each saved on its own,
- * then, last, the account's deletion (docs/account-deletion.md). From a tablet the sections have their index in a column, and « Se déconnecter » moves into it.
+ * then, last, the account's deletion (docs/account-deletion.md). From a tablet the sections have
+ * their index in a column, and « Se déconnecter » and « Me déconnecter partout » move into it.
  */
 export function AccountScreen() {
   const member = useMember()
@@ -50,6 +52,7 @@ function AccountPage({ member }: { member: Member }) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const { active, select } = useActiveSection(SECTION_IDS)
   const [confirmingLogout, setConfirmingLogout] = useState(false)
+  const everywhere = useSignOutEverywhere()
   // The page has its own buttons; the shell's « + » would only cover them.
   useCreateButtonMode('hidden')
 
@@ -84,6 +87,10 @@ function AccountPage({ member }: { member: Member }) {
                 <Icon name="log-out" size={24} strokeWidth={2.4} />
                 {strings.logout.button}
               </button>
+              <button type="button" className={SECTION_INDEX_ENTRY} onClick={everywhere.ask}>
+                <Icon name="log-out" size={24} strokeWidth={2.4} />
+                {strings.everywhere.button}
+              </button>
             </SectionIndex>
           </div>
         )}
@@ -91,13 +98,18 @@ function AccountPage({ member }: { member: Member }) {
           <IdentityBlock member={member} known={known} />
           <ProfileCard member={member} known={known} wide={desktop} />
           <EmailCard known={known} wide={desktop} />
-          <PasswordCard wide={desktop} />
+          <PasswordCard member={member} wide={desktop} />
           <LinkRow to={paths.myRecipes} icon="book" label={strings.myRecipes} />
           <LinkRow to={paths.myLists} icon="list-bullet" label={strings.myLists} />
           {!tabletOrMore && (
-            <Button variant="secondary" icon="log-out" fullWidth onClick={askToLogOut}>
-              {strings.logout.button}
-            </Button>
+            <>
+              <Button variant="secondary" icon="log-out" fullWidth onClick={askToLogOut}>
+                {strings.logout.button}
+              </Button>
+              <Button variant="quiet" icon="log-out" fullWidth onClick={everywhere.ask}>
+                {strings.everywhere.button}
+              </Button>
+            </>
           )}
           <DeletionCard wide={desktop} />
           <EmojiCredit />
@@ -109,6 +121,13 @@ function AccountPage({ member }: { member: Member }) {
           setConfirmingLogout(false)
         }}
         onConfirm={logOut}
+      />
+      <LogoutDialog
+        open={everywhere.asking}
+        scope="everywhere"
+        pending={everywhere.pending}
+        onStay={everywhere.cancel}
+        onConfirm={everywhere.confirm}
       />
     </main>
   )

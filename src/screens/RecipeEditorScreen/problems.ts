@@ -62,9 +62,31 @@ const FIELD_TO_FIX: Problem = {
   link: summary.goTo.fields,
 }
 
+// A limit of the server (too many of something, a text too long): fixed where it is, found by its sentence.
+const { errors } = strings
+const OVER_LIMIT_MESSAGES: ReadonlySet<string> = new Set([
+  errors.textTooLong,
+  errors.tooManyCategories,
+  errors.tooManyTags,
+  errors.tooManyPhotos,
+  errors.tooManyGroups,
+  errors.tooManyLines,
+  errors.tooManySteps,
+  errors.tooManyStepPhotos,
+])
+const OVER_LIMIT: Problem = { ...FIELD_TO_FIX, label: summary.overLimit }
+const OVER_LIMIT_ANCHORS: Readonly<Partial<Record<PropertyKey, ProblemAnchor>>> = {
+  categories: 'categories',
+  groups: 'ingredients',
+  steps: 'steps',
+}
+
 /** What an issue of the schema is, from where it is (`['groups', 0, 'lines', 1, 'ingredient']`) and what it says. */
 function problemAt(path: readonly PropertyKey[], message: string): Problem {
   const [section, , part, , field] = path
+  if (OVER_LIMIT_MESSAGES.has(message)) {
+    return { ...OVER_LIMIT, anchor: OVER_LIMIT_ANCHORS[section ?? ''] ?? 'fields' }
+  }
   if (section === 'title')
     return message === strings.errors.titleRequired ? MISSING_TITLE : LONG_TITLE
   if (section === 'categories') return MISSING_CATEGORY

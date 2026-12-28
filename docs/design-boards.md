@@ -4,22 +4,30 @@ Where each screen is designed in the Claude Design canvas https://claude.ai/arti
 files, read `project/canvas.json`, then read only the boards you need with `path: project/<file>`. The extracted design
 values are in [design-tokens.md](design-tokens.md); the canvas remains the source of truth.
 
+The canvas has two parts: **« Système »** (three pages: foundations, brand, components) and **« Maquettes »** (one page per screen or flow).
+There is one board per subject, and only the validated version is kept. The boards are numbered **1 to 85** in the order of the pages, since
+28 December 2026; the number is on the board (header and footer), in its title and in the references from one board to another. The table
+gives it after each file name. **The file name is the stable name**: numbers can change when a board is added, so write the name here and in
+the code, not the number.
+
 | Screen | Boards (files under `project/`) |
 |---|---|
-| Foundations | `Main` (colors) · `Typographie` · `Fondations` · `Boutons-champs` · `Champs-avances` · `Grille` · `Icones` |
-| Shell and components | `Navigation` · `Bouton-flottant-feuille` · `Retours-chargement` · `Avatar-voir-plus` · `Carte-navigation` · `Logo-bol` (replaced by R2; no longer on the canvas since 5 December 2026) · `Marque-ecrans` |
-| HomeScreen | `Accueil-mobile` · `Accueil-etats` · `Carte-accueil` · `Accueil-tablette` · `Accueil-ordinateur` |
-| SearchScreen | `Rechercher-entrees` · `Rechercher-filtres` · `Rechercher-etats` · `Rechercher-mes-recettes` · `Rechercher-tablette` · `Rechercher-ordinateur` |
-| RecipeScreen | `Fiche-haut` · `Fiche-corps` · `Fiche-audiences` · `Fiche-etats` · `Fiche-grands-ecrans` |
-| CookingScreen | `Pas-a-pas-entree` · `Pas-a-pas-etape` · `Pas-a-pas-fin` · `Pas-a-pas-etats` · `Pas-a-pas-grands-ecrans` |
-| RecipeEditorScreen | `Editeur-cadre` · `Editeur-texte-riche` · `Editeur-categories-tags` · `Editeur-photos` · `Editeur-ingredients` · `Editeur-etapes-conseil` · `Editeur-validation` · `Editeur-session-droits` · `Editeur-grands-ecrans` |
-| Auth screens | `Marque-ecrans` (sign-in) · `Compte-inscription` · `Compte-mot-de-passe-oublie` · `Compte-nouveau-mot-de-passe` · `Compte-public-grands-ecrans` |
-| AccountScreen | `Compte-page` · `Compte-etats` · `Compte-grands-ecrans` |
-| Listes (the canvas page « Listes », 25 boards, see [Listes](#listes-recipe-lists)) | `Listes-carnet` · `-mes-listes` · `-tuile` · `-nom-long` · `-ouverte` · `-recherche` · `-gerer` · `-ouverte-etats` · `-formulaire` · `-formulaire-erreurs` · `-emojis` · `-emojis-rendu` · `-ajouter` · `-ajouter-etats` · `-carte-bouton` · `-carte-ecrans` · `-tablette` · `-ordinateur` · `-session` · `-photo-cadrage` · `-photo-entete` · `-photo-formulaire` · `-photo-erreurs` · `-textes` · `-a-valider` |
-| Retouches (the canvas page « Retouches ») | R1 `Retouche-1-principe` · `Retouche-1-mobile` · `Retouche-1-grands-ecrans` · `Retouche-1-resultats`; R2 `Retouche-2-cocotte`; R3 `Retouche-3-texte-riche-mobile` · `Retouche-3-texte-riche-grands-ecrans`; R4 `Retouche-4-mascotte` · `Retouche-4-situations` · `Retouche-4-logo-en-situation`; R5 `Retouche-5-etape-sans-badge` · `Retouche-5-fin-sans-badge` · `Retouche-5-etats-sans-badge` · `Retouche-5-grands-ecrans-sans-badge`; R6 `Retouche-6-icone-liste`; R7 `Retouche-7-photos` · `Retouche-7-ingredients` · `Retouche-7-etapes` · `Retouche-7-grands-ecrans`; R8 `Retouche-8-miniatures-slider`; R9 `Retouche-9-mijotine-a-table` |
+| Foundations | `Main` (1, colors) · `Typographie` (2) · `Fondations` (3) · `Grille` (4) · `Icones` (5) |
+| Brand | `Retouche-2-cocotte` (6) · `Retouche-4-mascotte` (7) · `Retouche-9-mijotine-a-table` (8) · `Retouche-4-situations` (9) · `Marque-ecrans` (10) |
+| Shell and components | `Boutons-champs` (11) · `Avatar-voir-plus` (12) · `Champs-avances` (13) · `Retours-chargement` (14) · `Bouton-flottant-feuille` (15) · `Navigation` (16) · `Carte-navigation` (17) · `Carte-accueil` (18) · `Listes-carte-bouton` (19) · `Listes-tuile` (20) · `Listes-emojis` (21) · `Listes-emojis-rendu` (22) · `Editeur-texte-riche` (23) |
+| HomeScreen | `Accueil-mobile` (24) · `Accueil-etats` (25) · `Accueil-tablette` (26) · `Accueil-ordinateur` (27) |
+| SearchScreen | `Rechercher-entrees` (28) · `Rechercher-filtres` (29) · `Rechercher-etats` (30) · `Rechercher-mes-recettes` (31) · `Rechercher-tablette` (32) · `Rechercher-ordinateur` (33) |
+| RecipeScreen | `Fiche-haut` (34) · `Fiche-corps` (35) · `Fiche-audiences` (36) · `Fiche-etats` (37) · `Fiche-grands-ecrans` (38) |
+| Quantities (recipe page, cooking mode, editor) | `Quantites-A-dans-la-page` (39) · `Quantites-partout` (40) · `Quantites-comparer` (41) |
+| CookingScreen | `Pas-a-pas-entree` (42) · `Pas-a-pas-etape` (43) · `Pas-a-pas-fin` (44) · `Pas-a-pas-etats` (45) · `Pas-a-pas-grands-ecrans` (46) |
+| RecipeEditorScreen | `Editeur-cadre` (47) · `Editeur-categories-tags` (48) · `Editeur-photos` (49) · `Editeur-ingredients` (50) · `Editeur-etapes-conseil` (51) · `Editeur-validation` (52) · `Editeur-session-droits` (53) · `Editeur-grands-ecrans` (54) |
+| Auth screens | `Marque-ecrans` (10) (sign-in) · `Compte-inscription` (55) · `Compte-mot-de-passe-oublie` (56) · `Compte-nouveau-mot-de-passe` (57) · `Compte-public-grands-ecrans` (58) |
+| AccountScreen | `Compte-page` (59) · `Compte-etats` (60) · `Compte-grands-ecrans` (61) · `Compte-suppression` (62) |
+| Listes (see [Listes](#listes-recipe-lists)) | `Listes-carnet` (63) · `Listes-mes-listes` (64) · `Listes-nom-long` (65) · `Listes-ouverte` (66) · `Listes-recherche` (67) · `Listes-gerer` (68) · `Listes-ouverte-etats` (69) · `Listes-formulaire` (70) · `Listes-formulaire-erreurs` (71) · `Listes-photo-cadrage` (72) · `Listes-photo-entete` (73) · `Listes-photo-formulaire` (74) · `Listes-photo-erreurs` (75) · `Listes-ajouter` (76) · `Listes-ajouter-etats` (77) · `Listes-tablette` (78) · `Listes-ordinateur` (79) · `Listes-carte-ecrans` (80) · `Listes-session` (81) · `Listes-textes` (82) · `Listes-a-valider` (83) |
+| Legal pages, footer | `Legales-mobile` (84) · `Legales-grands-ecrans` (85) |
 
-The **Retouches** boards are design changes applied on top of the screens above; where they name an older board (« ce qui change »),
-the newer board wins, and the older one is marked with « replaced by R… » as each retouche is built (see [Retouches](#retouches)).
+The **retouches** (R1 to R9) were design changes drawn on boards of their own, on top of the screens above. They have since been merged into
+the boards of the screens they changed, and their separate boards are gone; [Retouches](#retouches) says where each one is drawn now.
 
 The boards contain sample data (recipe names, « 35 min · 4 personnes · facile ») that the API cannot provide. Treat it as
 illustration, never as a requirement.
@@ -38,8 +46,8 @@ for the current page, round « + » of 64 px 16 px above the bar and 16 px from 
   button on the pages that do not have one yet** (the home page has it, beside the feed title); each screen adds its own as
   its board draws it (« Mes recettes » has it in the list header). The field is a button that opens the search over the
   page (R1 below); on the two results pages it shows the word searched.
-- **The « + » is named « Nouvelle recette », round or extended.** The `Bouton-flottant-feuille` board says « Créer une recette »,
-  the home board « Nouvelle recette »; a visible label has to be part of the accessible name, and a name that changed as the page
+- **The « + » is named « Nouvelle recette », round or extended.** The `Bouton-flottant-feuille` board used to say « Créer une recette »
+  (corrected since) and the home board « Nouvelle recette »; a visible label has to be part of the accessible name, and a name that changed as the page
   scrolled would be confusing, so there is one string (`navigation.newRecipe`). The extended form is the home screen's: it
   shows its label at the top of the feed, shrinks to the round « + » while the reader goes down and comes back going up
   (`useScrolledDown`), and is hidden when the feed is empty for a member (the empty state has its own « Créer une recette »).
@@ -124,7 +132,7 @@ Public: the content is the same for a visitor, a member and the author; only the
   the preparation and the cook's tip. A tablet is the same in a 640 px column. A desktop is a 12-column grid: gallery (7) beside the title
   block (5, with « Modifier » and « Supprimer » for who may), then the ingredients (5, sticky at 24 px, with the cooking button) beside the
   steps (7, 653 px of text at most). `PhotoSlider` is the shared gallery: one photo shows no controls, none shows the « no photo yet » mascot (R4).
-- **Adapting the quantities** (the « Quantités » boards, Q1 and Q2): the setting card between « Les ingrédients » and the
+- **Adapting the quantities** (`Quantites-A-dans-la-page` and `Quantites-partout`): the setting card between « Les ingrédients » and the
   first line, adapted amounts highlighted. Decisions and differences: [quantity-scaling.md](quantity-scaling.md).
 - **Ingredients**: groups with their title, quantity in bold, `ingredientLine` adds « de » or « d' » between the unit and the name (silent
   or aspirated h: the short list of aspirated words is in `lib/ingredientLine.ts`) and writes quantities with the French comma.
@@ -202,21 +210,24 @@ Built from `Compte-page`, `Compte-etats` and `Compte-grands-ecrans`, checked at 
   three cards (Profil, Adresse e-mail, Mot de passe), the « Mes recettes » row and « Se déconnecter » at the bottom. **From 600 px** the
   sections have a 200 px index on the left (`SectionIndex`, sticky: each entry scrolls to its card, the yellow pill follows the card being
   read, `useActiveSection`), the cards are the rest of the width (800 px at most), and « Se déconnecter » moves into the index after a dashed
-  rule. From 1024 px the first and last names, and the new password and its confirmation, share a row, and the buttons are as wide as their words.
+  rule, with « Me déconnecter partout » after it (not on the boards, [security-follow-up.md](security-follow-up.md#the-account-page)). From 1024 px the first and last names, and the new password and its confirmation, share a row, and the buttons are as wide as their words.
 - **Each card is saved on its own**: a button that is dashed until something changes, then primary; a « Modifications non enregistrées »
   mark under the title; while it runs the card is locked and the button says « Enregistrement… ». The e-mail card shows the address and
-  « Modifier », and only then opens the new-address and current-password fields, so an address is not changed by accident.
+  « Modifier », and only then opens the new-address and current-password fields, so an address is not changed by accident. The profile
+  card asks for the current password too, once the username differs from the saved one (SEC-014).
 - **What a failure says, and where**: a `409` goes to the field it is about (username on the profile, address on the e-mail card; same
-  reading of the problem's `detail` as the registration, `app/conflictedField.ts`); a `403` on the e-mail or password card is the current
-  password, said on its field (« Le mot de passe actuel est incorrect. »: wrong and missing answer the same on the back end); a form error is
+  reading of the problem's `detail` as the registration, `app/conflictedField.ts`); a `403` on the e-mail or password card, or on the profile
+  card for a new username, is the current password, said on its field (« Le mot de passe actuel est incorrect. »: wrong and missing answer the same on the back end); a form error is
   under its field. Anything else is a **notification** (« Enregistrement impossible. » and the sentence of the cause) that stays until closed,
   with « Réessayer » when trying again can work, which sends exactly what is in the fields. A `401` is the shell's « Ta session a expiré. »
   dialog: the page stays behind it (`useMember` keeps the member while the session is expired), nothing typed is lost.
 - **Notifications** (`Toast`, `ToastsProvider` in `RootLayout`, `useToasts`): ink, a ticked green dot for success (« Profil mis à jour »,
-  « Adresse e-mail modifiée », « Mot de passe modifié », gone after 4 seconds), a stay-until-closed alert for a failure. Above the tabs on a
+  « Adresse e-mail modifiée. Ton ancienne adresse reçoit un e-mail pour te prévenir. », « Mot de passe modifié. Tu reçois un e-mail pour te
+  le confirmer. », gone after 4 seconds), a stay-until-closed alert for a failure. Above the tabs on a
   phone, bottom right on a desktop. Once the password is changed its fields are emptied: no password stays on the screen.
 - **« Se déconnecter »** asks first (`Te déconnecter ?`, a butter badge since nothing is destroyed; « Rester connecté » is the primary
-  button and takes the focus), then signs out and goes to the home page.
+  button and takes the focus), then signs out and goes to the home page. A new password ends every session of the account: the card signs
+  the member in again with it ([security-follow-up.md](security-follow-up.md#the-account-page)).
 - **What the back end cannot do, and what the page does about it**: there is **no way to read the signed-in account** (no `GET` for the
   profile; the token holds the username, id and roles only). So the address and the first and last names are known only after a registration
   or a change in the same visit (`useKnownAccount`, filled by the answers of `POST /users/create` and `PUT /users/update`, by account id).
@@ -266,7 +277,7 @@ endpoint it calls, including `POST /media` and `POST /ingredients`).
   empty line and one empty step already there (the boards draw no such start; asking for « Ajouter un groupe » then « Ajouter un ingrédient » on a
   phone for every recipe is friction the data model does not need). The rules are one Zod schema (`editorSchema`, limits of the contract: title 200,
   group title 200, note 200, picture description 500, quantity a decimal of zero or more); the server stays the authority and its `400` is shown.
-- **What the recipe makes** (the « Quantités » boards, Q2): « La recette donne combien ? » at the head of the ingredients
+- **What the recipe makes** (`Quantites-partout`): « La recette donne combien ? » at the head of the ingredients
   ([quantity-scaling.md](quantity-scaling.md#the-editor)).
 - **Saving is `POST /recipes` or `PUT /recipes/{id}` with the whole form**: an update replaces every collection it carries, so it always sends
   them all, and an emptied introduction or tip is `{ text: '' }` / `''` (an absent field would leave it). The button is `Enregistrer`, not a form
@@ -377,7 +388,22 @@ link (like the recipe, no login). Checked in the browser pane at 390, 768 and 12
 
 ## Retouches
 
-The canvas page « Retouches » holds five design changes applied on top of the screens above. Each one is written here before it is
+Nine design changes applied on top of the screens above, each first drawn on its own boards (the names in the titles below). In December 2026
+they were merged into the boards of the screens, and the separate boards were removed from the canvas:
+
+| Retouche | Drawn now in |
+|---|---|
+| R1 the search overlay | `Rechercher-entrees` (28) · `Rechercher-filtres` (29) · `Rechercher-etats` (30) · `Rechercher-mes-recettes` (31) · `Rechercher-tablette` (32) · `Rechercher-ordinateur` (33) |
+| R2 the logo | `Retouche-2-cocotte` (6) |
+| R3 rich text | `Editeur-texte-riche` (23) |
+| R4 Mijotine, the logo in situation | `Retouche-4-mascotte` (7) · `Retouche-4-situations` (9) · `Marque-ecrans` (10) |
+| R5 the step without the stamp | `Pas-a-pas-etape` (43) · `Pas-a-pas-fin` (44) · `Pas-a-pas-etats` (45) · `Pas-a-pas-grands-ecrans` (46) |
+| R6 the numbered-list icon | `Icones` (5) |
+| R7 no drag handles | `Editeur-photos` (49) · `Editeur-ingredients` (50) · `Editeur-etapes-conseil` (51) · `Editeur-grands-ecrans` (54) |
+| R8 the cards as sliders | `Carte-accueil` (18) |
+| R9 Mijotine « À table », the sign-in | `Retouche-9-mijotine-a-table` (8) · `Pas-a-pas-fin` (44) · `Marque-ecrans` (10) |
+
+What follows is how each one was built, and the board names in it are those of the time. Each one was written here before it was
 built; the newest board wins over an older one, and the API contract wins over any board. Where a board is ambiguous the most
 conservative reading is taken (it changes the least, invents no data and keeps the existing behaviour) and written down.
 
@@ -410,6 +436,9 @@ at 18° on the right edge of the pot, three thin steam lines, thin highlights, a
   rivets, cheeks, tongue, lid band or foot; thicker line), compact mark (`pb-S`: silhouette, lid with its knob, steam, eyes, small mouth,
   highlights), icon (`pb-XS`: no steam, lid opened to 24°). They are copied into `cocotteShapes.tsx` as they are on the board, with their
   colours turned into `--logo-*` variables.
+- **The logo has the face of Mijotine « contente »** (28 December 2026). The mascot's face had been redrawn after the logo, which kept the
+  older one (dimples, a smaller mouth); the board is corrected. The large logo and the mascot now share one drawing, `HAPPY_FACE`; the
+  lockup keeps its simpler face, without the dimples.
 - **`Logo` API**: `variant` is now `large` | `lockup` | `mark` (it was `seal` | `lockup` | `bowl`: the old names no longer describe anything).
   `size` is still the rendered height. The large logo and the lockup **carry the name** (Fraunces 800 in the SVG: the board sets it in HTML, so
   the optical size of the font is pinned to the board's, 36 under the large logo and 29 beside the lockup, and the widths measured there are
@@ -510,9 +539,10 @@ undo and redo stay, and **text size, underline and strikethrough** are added; th
 ### R1 · the search opens as an overlay (`Retouche-1-principe`, `-mobile`, `-grands-ecrans`, `-resultats`)
 
 A search button no longer goes to a « Rechercher » page: it opens the search engine (the title field and every filter) over the current page, and
-**validating** leads to the results page. **No button ever leads to an unfiltered list.** It replaces boards 20 (openings), takes the filter
-blocks of 21 into the overlay (the sort stays on the results page), changes 22 and 23 (no entry state, no « Pendant la saisie », no « toutes les
-recettes »), 24 and 25 (the overlay is a centred panel on a tablet and a panel under the bar on a desktop) and the bars of boards 6, 18, 19 and 24.
+**validating** leads to the results page. **No button ever leads to an unfiltered list.** It replaces the first `Rechercher-*` boards: `-entrees` (openings), takes the filter
+blocks of `-filtres` into the overlay (the sort stays on the results page), changes `-etats` and `-mes-recettes` (no entry state, no « Pendant la saisie », no « toutes les
+recettes »), `-tablette` and `-ordinateur` (the overlay is a centred panel on a tablet and a panel under the bar on a desktop) and the bars of `Navigation`, `Accueil-tablette`,
+`Accueil-ordinateur` and `Rechercher-tablette`.
 
 - **One overlay, owned by the app** (`app/SearchOverlayProvider`, in `RootLayout`; the container is `app/recipeSearch/SearchOverlay`,
   beside the rest of the shared search). Every entry point asks it to open through `useSearchOverlay()` (outside the app, in a screen under test, that opener does
@@ -620,8 +650,7 @@ the recipes that use **every** one of them, in any group (the back's `docs/recip
 
 The « liste numérotée » icon is redrawn so that 1, 2 and 3 can be told apart from 24 px up: the digits are taller (5 units, well separated) and drawn
 thinner (1.4) than the rest of the icon, and the three lines of text stay at the usual weight. It is the `list-number` shape of `iconShapes.tsx`, so
-the rich-text toolbar and the styleguide use it. The board says to adopt it everywhere and does not replace its own « Icônes » board (11), whose
-drawing stays the old one.
+the rich-text toolbar and the styleguide use it. The « Icônes » board (`Icones`) now draws it too.
 
 ### R7 · the editor without drag handles (`Retouche-7-photos`, `-ingredients`, `-etapes`, `-grands-ecrans`)
 
@@ -730,20 +759,23 @@ Found on the same phone, with the keyboard up (about 330 CSS px of page left, of
 
 ## Listes (recipe lists)
 
-The canvas page « Listes »: 25 boards, all validated. **`Listes-a-valider` (L25, « Les décisions »)** holds the 31 decisions, built as written and not reopened; **`Listes-textes` (L24)**
+25 boards, all validated: 21 on the canvas page « Listes » and 4 (`-carte-bouton`, `-tuile`, `-emojis`, `-emojis-rendu`) with the components. **`Listes-a-valider` (L25, « Les décisions »)** holds the 31 decisions, built as written and not reopened; **`Listes-textes` (L24)**
 holds every text, word for word (they go into `strings.ts` files). The API contract wins over any board, and the newest board over an older one. The back end's notes are `recettes-back/docs/recipe-lists.md`
 and `recipe-list-cover.md`. It is built in five parts, one PR each: **1** the foundations (this section's first block), **2** the carnet and the list's frame, **3** the content of an open list,
 **4** « Ajouter à une liste », **5** the photo of a list. Each part adds its block below.
 
+**L1 to L25 are the numbers these boards had when the lists were built**; this section and the comments in the code still use them. The number in
+brackets is the one on the canvas now:
+
 | Part | Boards |
 |---|---|
-| The carnet, « Mes listes », the tile | L1 `Listes-carnet`, L2 `-mes-listes`, L3 `-tuile`, L4 `-nom-long` |
-| An open list | L5 `-ouverte`, L6 `-recherche`, L7 `-gerer`, L8 `-ouverte-etats` |
-| The form and the emoji picker | L9 `-formulaire`, L10 `-formulaire-erreurs`, L11 `-emojis`, L12 `-emojis-rendu` |
-| « Ajouter à une liste » | L13 `-ajouter`, L14 `-ajouter-etats`, L22 `-carte-bouton`, L23 `-carte-ecrans` |
-| Large screens, session, visitor | L15 `-tablette`, L16 `-ordinateur`, L17 `-session` |
-| The photo of a list | L18 `-photo-cadrage`, L19 `-photo-entete`, L20 `-photo-formulaire`, L21 `-photo-erreurs` |
-| Everything | L24 `-textes`, L25 `-a-valider` |
+| The carnet, « Mes listes », the tile | L1 `Listes-carnet` (63), L2 `-mes-listes` (64), L3 `-tuile` (20), L4 `-nom-long` (65) |
+| An open list | L5 `-ouverte` (66), L6 `-recherche` (67), L7 `-gerer` (68), L8 `-ouverte-etats` (69) |
+| The form and the emoji picker | L9 `-formulaire` (70), L10 `-formulaire-erreurs` (71), L11 `-emojis` (21), L12 `-emojis-rendu` (22) |
+| « Ajouter à une liste » | L13 `-ajouter` (76), L14 `-ajouter-etats` (77), L22 `-carte-bouton` (19), L23 `-carte-ecrans` (80) |
+| Large screens, session, visitor | L15 `-tablette` (78), L16 `-ordinateur` (79), L17 `-session` (81) |
+| The photo of a list | L18 `-photo-cadrage` (72), L19 `-photo-entete` (73), L20 `-photo-formulaire` (74), L21 `-photo-erreurs` (75) |
+| Everything | L24 `-textes` (82), L25 `-a-valider` (83) |
 
 ### Part 1: the foundations (no list screen yet)
 
