@@ -13,7 +13,7 @@ const resetSchema = z
   .object({ password: newPasswordSchema, confirmation: z.string() })
   .refine(({ password, confirmation }) => password === confirmation, {
     path: ['confirmation'],
-    message: strings.mismatch,
+    error: strings.mismatch,
   })
 
 type ResetForm = z.infer<typeof resetSchema>

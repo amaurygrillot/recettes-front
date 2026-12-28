@@ -21,7 +21,7 @@ const photoSchema = z.object({
 
 const lineSchema = z.object({
   ingredient: choiceSchema.nullable().refine((chosen) => chosen !== null, {
-    message: strings.errors.ingredientRequired,
+    error: strings.errors.ingredientRequired,
   }),
   quantity: z.string().superRefine((typed, context) => {
     const reading = readQuantity(typed)
@@ -41,7 +41,7 @@ const groupSchema = z.object({
 })
 
 const stepSchema = z.object({
-  html: z.string().refine((html) => html.trim() !== '', { message: strings.errors.stepEmpty }),
+  html: z.string().refine((html) => html.trim() !== '', { error: strings.errors.stepEmpty }),
   photos: z.array(photoSchema),
 })
 

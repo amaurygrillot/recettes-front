@@ -24,7 +24,7 @@ export const passwordChangeSchema = z
   })
   .refine(({ password, confirmation }) => password === confirmation, {
     path: ['confirmation'],
-    message: strings.password.mismatch,
+    error: strings.password.mismatch,
   })
 export type PasswordChangeForm = z.infer<typeof passwordChangeSchema>
 
