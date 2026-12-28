@@ -42,9 +42,11 @@ export function useCreateUser() {
 }
 
 /**
- * Updates the calling account. Changing the password or the e-mail needs `currentPassword`; a
- * missing or wrong one is a `403`, not a `400`. What comes back is remembered (see
- * `useKnownAccount`), and a new username is shown from now on.
+ * Updates the calling account. Changing the password or the e-mail, or the username to another one,
+ * needs `currentPassword`; a missing or wrong one is a `403`, not a `400`. What comes back is
+ * remembered (see `useKnownAccount`), and a new username is shown from now on. **A new password ends
+ * every session of the account**, this one included (docs/token-revocation.md in recettes-back): the
+ * screen signs in again with it.
  */
 export function useUpdateUser() {
   const queryClient = useQueryClient()
@@ -58,6 +60,16 @@ export function useUpdateUser() {
         sessionStore.rename(updated.username)
       }
     },
+  })
+}
+
+/**
+ * Ends every session of the calling account, on every device, this one included: every token issued
+ * so far answers `401` from then on. The screen then forgets the token here.
+ */
+export function useLogoutEverywhere() {
+  return useMutation({
+    mutationFn: () => unwrapEmpty(api.POST('/users/logout-everywhere')),
   })
 }
 

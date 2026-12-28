@@ -117,7 +117,7 @@ describe('ForgotPasswordScreen', () => {
       await askFor()
 
       expect(await screen.findByRole('status')).toHaveTextContent(
-        'Si cette adresse correspond à un compte, un e-mail vient de partir. Le lien est valable 15 minutes.',
+        'Si cette adresse correspond à un compte, un e-mail vient de partir. Le lien est valable 10 minutes.',
       )
       expect(document.body).not.toHaveTextContent('odile@exemple.fr')
     })

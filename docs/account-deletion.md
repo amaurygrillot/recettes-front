@@ -12,7 +12,7 @@ page only says it.
 ## Where it is
 
 The last card of `/compte` (`components/DeletionCard`, id `suppression`, in the column of sections from a tablet as
-« Supprimer le compte »), after « Se déconnecter » on a phone. A sentence says what goes, and a `danger-outline` button
+« Supprimer le compte »), after « Se déconnecter » and « Me déconnecter partout » on a phone. A sentence says what goes, and a `danger-outline` button
 « Supprimer mon compte » (64 px, the full width on a phone) only **asks**: nothing is sent from the card.
 
 The question is the shared `AlertDialog`, `destructive` (the brick badge with the bin, as for a list or a recipe):

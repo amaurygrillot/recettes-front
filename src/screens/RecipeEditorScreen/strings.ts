@@ -215,6 +215,16 @@ export const strings = {
     stepsRequired: 'Ajoute au moins une étape.',
     yieldQuantity: 'Un nombre de 1 à 999, ou laisse vide.',
     yieldLabelTooLong: 'Trop long : 30 caractères au plus.',
+    // The limits of the server (SEC-015), out of reach of normal use. A rich text is measured with its
+    // formatting, so no number is said: the person sees fewer characters than are counted.
+    textTooLong: 'Ce texte est trop long pour être enregistré : raccourcis-le.',
+    tooManyCategories: 'Trop de catégories : 20 au plus.',
+    tooManyTags: 'Trop de tags : 30 au plus.',
+    tooManyPhotos: 'Trop de photos : 10 au plus.',
+    tooManyGroups: 'Trop de groupes : 20 au plus.',
+    tooManyLines: 'Trop d’ingrédients dans ce groupe : 50 au plus.',
+    tooManySteps: 'Trop d’étapes : 100 au plus.',
+    tooManyStepPhotos: 'Trop de photos pour cette étape : 10 au plus.',
   },
 
   // The summary under the bar after « Enregistrer »: what is missing, with a link to each.
@@ -232,6 +242,7 @@ export const strings = {
     stepToWrite: 'une étape à écrire',
     yieldToFix: 'ce que donne la recette',
     fieldToFix: 'un champ à corriger',
+    overLimit: 'un élément en trop ou un texte trop long',
     close: 'Fermer le message',
     goTo: {
       title: 'Aller au titre',

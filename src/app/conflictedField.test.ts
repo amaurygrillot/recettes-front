@@ -28,7 +28,12 @@ describe('conflictedField', () => {
   it('names no field for a failure that is not a conflict', () => {
     expect(conflictedField({ kind: 'network' })).toBeUndefined()
     expect(
-      conflictedField({ kind: 'invalid-request', status: 400, detail: 'Username is blank' }),
+      conflictedField({
+        kind: 'invalid-request',
+        status: 400,
+        detail: 'Username is blank',
+        reason: undefined,
+      }),
     ).toBeUndefined()
   })
 })

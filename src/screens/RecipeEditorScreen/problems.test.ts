@@ -4,6 +4,8 @@ import { editorSchema } from './editorSchema'
 import { validValues } from './editorFixtures'
 import { problemCounts, problemsOf, summaryText } from './problems'
 
+type Values = ReturnType<typeof validValues>
+
 function messagesAt(values: ReturnType<typeof validValues>, first: string): string[] {
   const result = editorSchema.safeParse(values)
   if (result.success) return []
@@ -202,6 +204,145 @@ describe('the rules of a recipe', () => {
 
     expect(messagesAt(values, 'photos')).toEqual(['Trop long : 500 caractères au plus.'])
     expect(messagesAt(values, 'steps')).toEqual(['Trop long : 500 caractères au plus.'])
+  })
+
+  describe('the limits of the server (SEC-015)', () => {
+    const times = <T>(count: number, item: (index: number) => T): T[] =>
+      Array.from({ length: count }, (_, index) => item(index))
+    const choice = (index: number) => ({ id: `c-${index}`, label: `Choix ${index}` })
+    const photo = (index: number) => ({ mediaId: `m-${index}`, altText: '' })
+
+    it('accepts each limit reached exactly', () => {
+      const values = validValues()
+      values.categories = times(20, choice)
+      values.tags = times(30, choice)
+      values.photos = times(10, photo)
+      const [group] = values.groups
+      const [step] = values.steps
+      if (group === undefined || step === undefined) throw new Error('fixture without a group')
+      values.groups = times(20, () => group)
+      group.lines = times(50, () => ({
+        ...group.lines[0],
+        ingredient: choice(0),
+        quantity: '1',
+        unitId: '',
+        note: '',
+      }))
+      step.photos = times(10, photo)
+      step.html = 'a'.repeat(20_000)
+      values.steps = times(100, () => step)
+      values.introduction = 'a'.repeat(20_000)
+      values.advice = 'a'.repeat(20_000)
+
+      expect(problemsOf(values)).toEqual([])
+    })
+
+    it.each([
+      [
+        'categories',
+        'Trop de catégories : 20 au plus.',
+        (values: Values) => {
+          values.categories = times(21, choice)
+        },
+      ],
+      [
+        'tags',
+        'Trop de tags : 30 au plus.',
+        (values: Values) => {
+          values.tags = times(31, choice)
+        },
+      ],
+      [
+        'photos',
+        'Trop de photos : 10 au plus.',
+        (values: Values) => {
+          values.photos = times(11, photo)
+        },
+      ],
+      [
+        'introduction',
+        'Ce texte est trop long pour être enregistré : raccourcis-le.',
+        (values: Values) => {
+          values.introduction = 'a'.repeat(20_001)
+        },
+      ],
+      [
+        'advice',
+        'Ce texte est trop long pour être enregistré : raccourcis-le.',
+        (values: Values) => {
+          values.advice = 'a'.repeat(20_001)
+        },
+      ],
+    ])('says when %s are over the limit', (section, sentence, overdo) => {
+      const values = validValues()
+      overdo(values)
+
+      expect(messagesAt(values, section)).toEqual([sentence])
+      expect(problemsOf(values).map(({ label }) => label)).toEqual([
+        'un élément en trop ou un texte trop long',
+      ])
+    })
+
+    it.each([
+      [
+        'groups',
+        'Trop de groupes : 20 au plus.',
+        (values: Values) => {
+          const [group] = values.groups
+          if (group === undefined) throw new Error('fixture without a group')
+          values.groups = times(21, () => group)
+        },
+      ],
+      [
+        'groups',
+        'Trop d’ingrédients dans ce groupe : 50 au plus.',
+        (values: Values) => {
+          const [group] = values.groups
+          if (group === undefined) throw new Error('fixture without a group')
+          group.lines = times(51, () => ({
+            ingredient: choice(0),
+            quantity: '1',
+            unitId: '',
+            note: '',
+          }))
+        },
+      ],
+      [
+        'steps',
+        'Trop d’étapes : 100 au plus.',
+        (values: Values) => {
+          const [step] = values.steps
+          if (step === undefined) throw new Error('fixture without a step')
+          values.steps = times(101, () => step)
+        },
+      ],
+      [
+        'steps',
+        'Trop de photos pour cette étape : 10 au plus.',
+        (values: Values) => {
+          const [step] = values.steps
+          if (step === undefined) throw new Error('fixture without a step')
+          step.photos = times(11, photo)
+        },
+      ],
+      [
+        'steps',
+        'Ce texte est trop long pour être enregistré : raccourcis-le.',
+        (values: Values) => {
+          const [step] = values.steps
+          if (step === undefined) throw new Error('fixture without a step')
+          step.html = 'a'.repeat(20_001)
+        },
+      ],
+    ])('says when the %s hold too much: « %s »', (section, sentence, overdo) => {
+      const values = validValues()
+      overdo(values)
+
+      expect(messagesAt(values, section)).toEqual([sentence])
+      expect(problemsOf(values).map(({ label }) => label)).toEqual([
+        'un élément en trop ou un texte trop long',
+      ])
+    })
   })
 
   it('does not ask for tags, an introduction, photos or a tip', () => {

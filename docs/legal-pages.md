@@ -38,7 +38,7 @@ Every sentence must stay true to the code. When one of these sources changes, ch
 | Recipes readable without an account; new accounts validated by hand                      | `recettes-back` `docs/account-approval.md`                                                                                                |
 | Stored: username, e-mail, password hash, optional first and last name, creation and approval dates | `recettes-back` `UserEntity` (`username`, `email`, `password`, `firstname`, `lastname`, `approvedAt`, `createdAt` from `V4__account_creation_date.sql`) |
 | Username public next to the recipes; names shown to nobody                               | `openapi.yaml`: `RecipeAuthorResponse` carries `id` and `username` only                                                                   |
-| The e-mail only serves the password reset                                                | `recettes-back`: `MailService.sendPasswordResetEmail` is its only use (`PasswordResetService`); nothing else sends mail                    |
+| The e-mail only serves the password reset and the notices of a change of password, address (sent to the former address) or username | `recettes-back`: `MailService` is its only use, for the reset (`PasswordResetService`) and the change notices (`AccountChangeNotifier`, recettes-back#57, `docs/account-notices.md`); nothing for a change of first or last name |
 | Password never stored in clear                                                           | `BCryptPasswordEncoder` (`SecurityBeansConfig`)                                                                                           |
 | Recipes and their photos public; lists and their photo private, even to an administrator | `docs/api-layer.md` (private data), `recettes-back` `docs/recipe-lists.md`, `docs/media-storage.md` (`findPublicById`)                     |
 | Photos re-encoded, metadata (place, camera) dropped                                      | `recettes-back` `docs/media-storage.md`, « Why re-encoding is the centrepiece »                                                           |
@@ -55,7 +55,7 @@ Every sentence must stay true to the code. When one of these sources changes, ch
 | Nightly backup on the same server, kept 14 days                                          | `recettes-infra` `backup.sh`, `docs/environments.md` « Backups »                                                                          |
 | Deleting the account deletes the recipes, their photos and the lists                     | `recettes-back` `docs/account-deletion.md` (PR recettes-back#45), the front's `docs/account-deletion.md`; see below                       |
 | A waiting account is deleted 30 days after its creation; the administrator can do it sooner | `recettes-back` `docs/data-retention.md` (`RetentionPurge`, `app.retention.pending-account` 30d, recettes-back#47), `docs/account-approval.md` (`DELETE /admin/registrations/{id}`) |
-| A reset link works 15 minutes, once; deleted when used, or within the hour after it expires | `recettes-back` `docs/password-reset.md` (`token-expiry-minutes` 15), `docs/data-retention.md` (hourly purge of expired tokens)          |
+| A reset link works 10 minutes, once; deleted when used, or within the hour after it expires | `recettes-back` `docs/password-reset.md` (`token-expiry-minutes` 10, recettes-back#53), `docs/data-retention.md` (hourly purge of expired tokens)          |
 | Corrections and deletion from the account page                                           | `src/screens/AccountScreen` (profile, e-mail, password and deletion cards)                                                                             |
 | E-mails sent from the site's Gmail account                                                | the owner's decision of 2026-12-22: the production SMTP account (`recettes-infra` `.env.example`, `MAIL_*`) is that Gmail account |
 | Host: Hostinger International Ltd, 61 Lordou Vironos Street, 6023 Larnaca, Cyprus         | Hostinger's universal terms of service and data processing addendum (hostinger.com/legal), which name it the contracting entity for EU countries |
@@ -81,7 +81,7 @@ or `index.html`.
   privé ».
 - **Contact: `ilenresteunpeu.recettes@gmail.com`**, on both pages (the editor's contact, the rights requests) and as the
   first `Contact` of `public/.well-known/security.txt` (`docs/deployment-images.md`).
-- **E-mail provider: Gmail (Google).** The site's e-mails (the password reset) are sent through that Gmail account.
+- **E-mail provider: Gmail (Google).** The site's e-mails (the password reset, and the notices of a change of password, address or username of recettes-back#57) are sent through that Gmail account.
 - **Host: no phone number.** The LCEN asks for the host's phone number, but Hostinger publishes none for Hostinger
   International Ltd. Checked on 2026-12-22: its terms of service, its data processing addendum and its contact page
   (https://www.hostinger.com/contacts) give e-mail addresses and a chat only. So the page gives the registered address

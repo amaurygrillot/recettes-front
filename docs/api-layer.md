@@ -39,9 +39,9 @@ Every failed call is an `ApiRequestError` whose `failure` is an `ApiFailure` (`f
 | Status | `kind` | Notes |
 |---|---|---|
 | no answer | `network` | Offline, server down, or a request the browser blocked (CORS). |
-| 400 | `invalid-request` | `detail` is the back's explanation (English): the field that was wrong. Always displayed, never swallowed. |
-| 401 | `unauthorized` | On login: wrong credentials. Elsewhere: no or broken token (see below). |
-| 403 | `forbidden` | Also a wrong or missing `currentPassword` on `PUT /users/update`. |
+| 400 | `invalid-request` | `detail` is the back's explanation (English): the field that was wrong. Always displayed, never swallowed. `reason` `common-password` (a new password on the back's list of the most used ones: registration, account, reset) comes from the problem's `type`, and is said on the new password's field (`isCommonPassword`). |
+| 401 | `unauthorized` | On login: wrong credentials. Elsewhere: no, broken, expired or **revoked** token (see below): a revoked one (after a password change, a reset or « Me déconnecter partout », on any device) is treated exactly like an expired one. |
+| 403 | `forbidden` | Also a wrong or missing `currentPassword` on `PUT /users/update` (a new password, e-mail or username). |
 | 404 | `not-found` | |
 | 408 | `network` | Tomcat's answer to a client that stopped sending (a plain JSON body, not a problem): to the person, a connection that failed. |
 | 409 | `conflict` | Duplicate username, e-mail, name. `reason` (`recipe-list-name-taken`, `too-many-recipe-lists`, `recipe-list-full`, `last-administrator` on `POST /users/delete`) comes from the problem's `type` (`urn:recettes:problem:…`), never from `detail`; any other 409 has none. |

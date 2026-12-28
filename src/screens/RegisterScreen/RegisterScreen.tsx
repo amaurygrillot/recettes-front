@@ -70,6 +70,7 @@ export function RegisterScreen() {
         placeholder={strings.firstnamePlaceholder}
         autoComplete="given-name"
         disabled={isPending}
+        error={errors.firstname?.message}
         {...register('firstname')}
       />
       <TextField
@@ -78,6 +79,7 @@ export function RegisterScreen() {
         placeholder={strings.lastnamePlaceholder}
         autoComplete="family-name"
         disabled={isPending}
+        error={errors.lastname?.message}
         {...register('lastname')}
       />
       <div className="mt-1.5">

@@ -12,7 +12,7 @@ export const strings = {
   sent: {
     title: 'Regarde ta boîte mail',
     // The same words whether or not the address has an account: the screen must never say which.
-    text: 'Si cette adresse correspond à un compte, un e-mail vient de partir. Le lien est valable 15 minutes.',
+    text: 'Si cette adresse correspond à un compte, un e-mail vient de partir. Le lien est valable 10 minutes.',
     resend: 'Renvoyer un e-mail',
     wait: (seconds: number) => `· dans ${seconds} s`,
   },

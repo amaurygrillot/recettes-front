@@ -1,9 +1,11 @@
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { LoginIntentNote } from '../../app/addToList/LoginIntentNote'
+import { loginNoticeOf } from '../../app/loginNotice'
 import { paths, returnPathFrom } from '../../app/paths'
 import { strings as appStrings } from '../../app/strings'
 import { AuthFrame } from '../../components/AuthFrame/AuthFrame'
 import { ErrorBanner } from '../../components/ErrorBanner/ErrorBanner'
+import { InfoNote } from '../../components/InfoNote/InfoNote'
 import { LinkButton } from '../../components/LinkButton/LinkButton'
 import { PasswordField } from '../../components/PasswordField/PasswordField'
 import { SubmitButton } from '../../components/SubmitButton/SubmitButton'
@@ -21,6 +23,7 @@ const { auth } = appStrings
 export function LoginScreen() {
   const { register, errors, isPending, failureText, rejected, submit } = useLoginForm()
   const [search] = useSearchParams()
+  const notice = loginNoticeOf(useLocation().state)
 
   return (
     <AuthFrame
@@ -33,6 +36,7 @@ export function LoginScreen() {
       <h1 className="sr-only font-title text-page-title-lg tablet:not-sr-only desktop:text-auth-title-lg">
         {strings.title}
       </h1>
+      {notice && <InfoNote>{appStrings.loginNotices[notice]}</InfoNote>}
       <LoginIntentNote returnPath={returnPathFrom(search)} />
       {failureText && <ErrorBanner message={failureText} />}
       <TextField

@@ -6,7 +6,7 @@ const problem = { status: 400, detail: undefined }
 
 const KINDS: readonly ApiFailure[] = [
   { kind: 'network' },
-  { kind: 'invalid-request', ...problem },
+  { kind: 'invalid-request', ...problem, reason: undefined },
   { kind: 'unauthorized', ...problem },
   { kind: 'forbidden', ...problem, reason: undefined },
   { kind: 'not-found', ...problem },

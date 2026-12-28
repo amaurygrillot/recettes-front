@@ -210,21 +210,24 @@ Built from `Compte-page`, `Compte-etats` and `Compte-grands-ecrans`, checked at 
   three cards (Profil, Adresse e-mail, Mot de passe), the « Mes recettes » row and « Se déconnecter » at the bottom. **From 600 px** the
   sections have a 200 px index on the left (`SectionIndex`, sticky: each entry scrolls to its card, the yellow pill follows the card being
   read, `useActiveSection`), the cards are the rest of the width (800 px at most), and « Se déconnecter » moves into the index after a dashed
-  rule. From 1024 px the first and last names, and the new password and its confirmation, share a row, and the buttons are as wide as their words.
+  rule, with « Me déconnecter partout » after it (not on the boards, [security-follow-up.md](security-follow-up.md#the-account-page)). From 1024 px the first and last names, and the new password and its confirmation, share a row, and the buttons are as wide as their words.
 - **Each card is saved on its own**: a button that is dashed until something changes, then primary; a « Modifications non enregistrées »
   mark under the title; while it runs the card is locked and the button says « Enregistrement… ». The e-mail card shows the address and
-  « Modifier », and only then opens the new-address and current-password fields, so an address is not changed by accident.
+  « Modifier », and only then opens the new-address and current-password fields, so an address is not changed by accident. The profile
+  card asks for the current password too, once the username differs from the saved one (SEC-014).
 - **What a failure says, and where**: a `409` goes to the field it is about (username on the profile, address on the e-mail card; same
-  reading of the problem's `detail` as the registration, `app/conflictedField.ts`); a `403` on the e-mail or password card is the current
-  password, said on its field (« Le mot de passe actuel est incorrect. »: wrong and missing answer the same on the back end); a form error is
+  reading of the problem's `detail` as the registration, `app/conflictedField.ts`); a `403` on the e-mail or password card, or on the profile
+  card for a new username, is the current password, said on its field (« Le mot de passe actuel est incorrect. »: wrong and missing answer the same on the back end); a form error is
   under its field. Anything else is a **notification** (« Enregistrement impossible. » and the sentence of the cause) that stays until closed,
   with « Réessayer » when trying again can work, which sends exactly what is in the fields. A `401` is the shell's « Ta session a expiré. »
   dialog: the page stays behind it (`useMember` keeps the member while the session is expired), nothing typed is lost.
 - **Notifications** (`Toast`, `ToastsProvider` in `RootLayout`, `useToasts`): ink, a ticked green dot for success (« Profil mis à jour »,
-  « Adresse e-mail modifiée », « Mot de passe modifié », gone after 4 seconds), a stay-until-closed alert for a failure. Above the tabs on a
+  « Adresse e-mail modifiée. Ton ancienne adresse reçoit un e-mail pour te prévenir. », « Mot de passe modifié. Tu reçois un e-mail pour te
+  le confirmer. », gone after 4 seconds), a stay-until-closed alert for a failure. Above the tabs on a
   phone, bottom right on a desktop. Once the password is changed its fields are emptied: no password stays on the screen.
 - **« Se déconnecter »** asks first (`Te déconnecter ?`, a butter badge since nothing is destroyed; « Rester connecté » is the primary
-  button and takes the focus), then signs out and goes to the home page.
+  button and takes the focus), then signs out and goes to the home page. A new password ends every session of the account: the card signs
+  the member in again with it ([security-follow-up.md](security-follow-up.md#the-account-page)).
 - **What the back end cannot do, and what the page does about it**: there is **no way to read the signed-in account** (no `GET` for the
   profile; the token holds the username, id and roles only). So the address and the first and last names are known only after a registration
   or a change in the same visit (`useKnownAccount`, filled by the answers of `POST /users/create` and `PUT /users/update`, by account id).
