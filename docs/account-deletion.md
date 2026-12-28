@@ -27,9 +27,9 @@ The question is the shared `AlertDialog`, `destructive` (the brick badge with th
   the focus back), « Garder mon compte » is disabled and the confirm button is busy (« Suppression… »): it cannot be
   sent twice.
 
-**The canvas has no board for it** (nothing in `docs/design-boards.md` either: the boards were drawn when the back end
-had no deletion). It is made of existing pieces only: the account card, the `danger-outline` and `danger` buttons, the
-destructive alert dialog, `ErrorBanner`. If a board is drawn later, it wins.
+It was built before it had a board, from existing pieces only: the account card, the `danger-outline` and `danger`
+buttons, the destructive alert dialog, `ErrorBanner`. The board `Compte-suppression` was drawn from it on
+28 December 2026; from now on the board wins.
 
 ## Each answer
 
