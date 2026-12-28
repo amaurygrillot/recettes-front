@@ -436,6 +436,9 @@ at 18° on the right edge of the pot, three thin steam lines, thin highlights, a
   rivets, cheeks, tongue, lid band or foot; thicker line), compact mark (`pb-S`: silhouette, lid with its knob, steam, eyes, small mouth,
   highlights), icon (`pb-XS`: no steam, lid opened to 24°). They are copied into `cocotteShapes.tsx` as they are on the board, with their
   colours turned into `--logo-*` variables.
+- **The logo has the face of Mijotine « contente »** (28 December 2026). The mascot's face had been redrawn after the logo, which kept the
+  older one (dimples, a smaller mouth); the board is corrected. The large logo and the mascot now share one drawing, `HAPPY_FACE`; the
+  lockup keeps its simpler face, without the dimples.
 - **`Logo` API**: `variant` is now `large` | `lockup` | `mark` (it was `seal` | `lockup` | `bowl`: the old names no longer describe anything).
   `size` is still the rendered height. The large logo and the lockup **carry the name** (Fraunces 800 in the SVG: the board sets it in HTML, so
   the optical size of the font is pinned to the board's, 36 under the large logo and 29 beside the lockup, and the widths measured there are
