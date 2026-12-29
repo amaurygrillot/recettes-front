@@ -5,7 +5,7 @@ files, read `project/canvas.json`, then read only the boards you need with `path
 values are in [design-tokens.md](design-tokens.md); the canvas remains the source of truth.
 
 The canvas has two parts: **« Système »** (three pages: foundations, brand, components) and **« Maquettes »** (one page per screen or flow).
-There is one board per subject, and only the validated version is kept. The boards are numbered **1 to 105** in the order of the pages (last
+There is one board per subject, and only the validated version is kept. The boards are numbered **1 to 108** in the order of the pages (last
 renumbered on 29 December 2026, when the administration boards were added); the number is on the board (header and footer), in its title and
 in the references from one board to another. The table gives it after each file name. **The file name is the stable name**: numbers can
 change when a board is added, so write the name here and in the code, not the number.
@@ -22,15 +22,28 @@ change when a board is added, so write the name here and in the code, not the nu
 | CookingScreen | `Pas-a-pas-entree` (43) · `Pas-a-pas-etape` (44) · `Pas-a-pas-fin` (45) · `Pas-a-pas-etats` (46) · `Pas-a-pas-grands-ecrans` (47) |
 | RecipeEditorScreen | `Editeur-cadre` (48) · `Editeur-categories-tags` (49) · `Editeur-photos` (50) · `Editeur-ingredients` (51) · `Editeur-etapes-conseil` (52) · `Editeur-validation` (53) · `Editeur-session-droits` (54) · `Editeur-grands-ecrans` (55) |
 | Auth screens | `Marque-ecrans` (10) (sign-in) · `Compte-inscription` (56) · `Compte-mot-de-passe-oublie` (57) · `Compte-nouveau-mot-de-passe` (58) · `Compte-public-grands-ecrans` (59) |
-| AccountScreen | `Compte-page` (60) · `Compte-etats` (61) · `Compte-grands-ecrans` (62) · `Compte-suppression` (63) |
-| Listes (see [Listes](#listes-recipe-lists)) | `Listes-carnet` (64) · `Listes-mes-listes` (65) · `Listes-nom-long` (66) · `Listes-ouverte` (67) · `Listes-recherche` (68) · `Listes-gerer` (69) · `Listes-ouverte-etats` (70) · `Listes-formulaire` (71) · `Listes-formulaire-erreurs` (72) · `Listes-photo-cadrage` (73) · `Listes-photo-entete` (74) · `Listes-photo-formulaire` (75) · `Listes-photo-erreurs` (76) · `Listes-ajouter` (77) · `Listes-ajouter-etats` (78) · `Listes-tablette` (79) · `Listes-ordinateur` (80) · `Listes-carte-ecrans` (81) · `Listes-session` (82) · `Listes-textes` (83) · `Listes-a-valider` (84) |
-| Legal pages, footer | `Legales-mobile` (85) · `Legales-grands-ecrans` (86) |
-| Administration, shared screens (**not validated yet**) | `Admin-connexion` (87) · `Admin-code-mise-en-place` (88) · `Admin-hors-reseau` (89) · `Admin-confirmation` (90) · `Admin-journal` (91) · `Admin-questions` (92) |
-| Administration of the site, `/admin` (**not validated yet**) | `Admin-tableau-de-bord` (93) · `Admin-comptes` (94) · `Admin-membres` (95) · `Admin-recettes` (96) · `Admin-categories` (97) |
-| Operations console (**not validated yet**) | `Console-accueil` (98) · `Console-deploiements` (99) · `Console-infra` (100) · `Console-sauvegardes` (101) · `Console-restaurer` (102) · `Console-serveur` (103) · `Console-journaux` (104) · `Console-securite` (105) |
+| AccountScreen | `Compte-page` (60) · `Compte-etats` (61) · `Compte-grands-ecrans` (62) · `Compte-suppression` (63) · `Compte-double-authentification` (64, not built yet) |
+| Listes (see [Listes](#listes-recipe-lists)) | `Listes-carnet` (65) · `Listes-mes-listes` (66) · `Listes-nom-long` (67) · `Listes-ouverte` (68) · `Listes-recherche` (69) · `Listes-gerer` (70) · `Listes-ouverte-etats` (71) · `Listes-formulaire` (72) · `Listes-formulaire-erreurs` (73) · `Listes-photo-cadrage` (74) · `Listes-photo-entete` (75) · `Listes-photo-formulaire` (76) · `Listes-photo-erreurs` (77) · `Listes-ajouter` (78) · `Listes-ajouter-etats` (79) · `Listes-tablette` (80) · `Listes-ordinateur` (81) · `Listes-carte-ecrans` (82) · `Listes-session` (83) · `Listes-textes` (84) · `Listes-a-valider` (85) |
+| Legal pages, footer | `Legales-mobile` (86) · `Legales-grands-ecrans` (87) |
+| Administration, shared screens (not built yet) | `Admin-connexion` (88) · `Admin-code-mise-en-place` (89) · `Admin-hors-reseau` (90) · `Admin-confirmation` (91) · `Admin-journal` (92) · `Admin-questions` (93) |
+| Administration of the site, `/admin` (not built yet) | `Admin-tableau-de-bord` (94) · `Admin-visites` (95) · `Admin-comptes` (96) · `Admin-membres` (97) · `Admin-admins` (98) · `Admin-recettes` (99) · `Admin-categories` (100) |
+| Operations console (not built yet) | `Console-accueil` (101) · `Console-deploiements` (102) · `Console-infra` (103) · `Console-sauvegardes` (104) · `Console-restaurer` (105) · `Console-serveur` (106) · `Console-journaux` (107) · `Console-securite` (108) |
 
-The **administration boards** are mockups waiting for the owner's validation: nothing of them is built. `Admin-questions` gathers the open
-questions with a proposed answer, the data and services that do not exist yet, and what differs from the brief.
+The **administration boards** were validated by the owner on 29 December 2026; nothing of them is built. `Admin-questions` lists every
+decision, the data and services that do not exist yet, and what differs from the brief. The account boards (`Compte-page`,
+`Compte-grands-ecrans`, `Compte-suppression`) already show the two-factor card, which is not built either. The decisions that shape the code:
+
+- **Two spaces, two roles.** `/admin` is for administrators and is reachable from the Internet. The operations console is for a separate
+  role, « Exploitation », held by the owner alone and granted on the server, never from a screen; it stays on the private Tailscale
+  network. Being an administrator gives no access to the console, and `/admin` shows no link to it.
+- **`/admin` does not reveal itself.** A visitor or an ordinary member gets the site's own not-found page. That only hides the door: the
+  API must refuse the data on its own.
+- **Two-factor authentication** is a member's choice, from the account page. It is mandatory for an administrator, who must set it up at the
+  first sign-in after being named, and cannot turn it off while still an administrator.
+- **An administrator can name another one**, and remove the rights of any other, by typing the username and a code. Granting takes effect at the
+  next sign-in, removing at once. Nobody can remove their own rights, so one administrator always remains, and the owner's account is
+  protected from the others.
+- **Visits are counted per recipe as well as for the site**: one person, one recipe, one day. Only daily totals are kept, for 24 months.
 
 The **retouches** (R1 to R9) were design changes drawn on boards of their own, on top of the screens above. They have since been merged into
 the boards of the screens they changed, and their separate boards are gone; [Retouches](#retouches) says where each one is drawn now.
@@ -775,13 +788,13 @@ brackets is the one on the canvas now:
 
 | Part | Boards |
 |---|---|
-| The carnet, « Mes listes », the tile | L1 `Listes-carnet` (64), L2 `-mes-listes` (65), L3 `-tuile` (20), L4 `-nom-long` (66) |
-| An open list | L5 `-ouverte` (67), L6 `-recherche` (68), L7 `-gerer` (69), L8 `-ouverte-etats` (70) |
-| The form and the emoji picker | L9 `-formulaire` (71), L10 `-formulaire-erreurs` (72), L11 `-emojis` (21), L12 `-emojis-rendu` (22) |
-| « Ajouter à une liste » | L13 `-ajouter` (77), L14 `-ajouter-etats` (78), L22 `-carte-bouton` (19), L23 `-carte-ecrans` (81) |
-| Large screens, session, visitor | L15 `-tablette` (79), L16 `-ordinateur` (80), L17 `-session` (82) |
-| The photo of a list | L18 `-photo-cadrage` (73), L19 `-photo-entete` (74), L20 `-photo-formulaire` (75), L21 `-photo-erreurs` (76) |
-| Everything | L24 `-textes` (83), L25 `-a-valider` (84) |
+| The carnet, « Mes listes », the tile | L1 `Listes-carnet` (65), L2 `-mes-listes` (66), L3 `-tuile` (20), L4 `-nom-long` (67) |
+| An open list | L5 `-ouverte` (68), L6 `-recherche` (69), L7 `-gerer` (70), L8 `-ouverte-etats` (71) |
+| The form and the emoji picker | L9 `-formulaire` (72), L10 `-formulaire-erreurs` (73), L11 `-emojis` (21), L12 `-emojis-rendu` (22) |
+| « Ajouter à une liste » | L13 `-ajouter` (78), L14 `-ajouter-etats` (79), L22 `-carte-bouton` (19), L23 `-carte-ecrans` (82) |
+| Large screens, session, visitor | L15 `-tablette` (80), L16 `-ordinateur` (81), L17 `-session` (83) |
+| The photo of a list | L18 `-photo-cadrage` (74), L19 `-photo-entete` (75), L20 `-photo-formulaire` (76), L21 `-photo-erreurs` (77) |
+| Everything | L24 `-textes` (84), L25 `-a-valider` (85) |
 
 ### Part 1: the foundations (no list screen yet)
 
