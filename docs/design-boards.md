@@ -291,7 +291,7 @@ Built from `Compte-page`, `Compte-etats` and `Compte-grands-ecrans`, checked at 
 
 ### The frame, the accounts at the door, the journal (`Admin-comptes`, 96, `Admin-journal`, 92, `Admin-connexion`, 88, and `Admin-questions`, 90 and 94)
 
-Built and checked at 390, 1024 and 1280 px, and against a real back end. The pages built so far are the ones in the menus: the dashboard, the members,
+Built and checked at 390, 1024 and 1280 px, and against a real back end. The pages built so far are the ones in the menus: the dashboard,
 the recipes, the categories and the visits each come with their own entry.
 
 - **For anybody else, `/admin` is an unknown address** (`AdminFrame`): the « page introuvable » of the site, in the shell of the site, for a
@@ -311,6 +311,25 @@ the recipes, the categories and the visits each come with their own entry.
   recipe has no name left: « Un compte refusé », « un compte supprimé ». The filters are in the address.
 - **From 1024 to 1199 px** the column of the menu leaves no room for a table: the lines stay cards, and « Admin » stays by the title (`--breakpoint-wide`).
 - « Actions » in the menu, « Journal des actions » in the page, as on the boards.
+
+### The members and the administrators (`Admin-membres`, 97, `Admin-admins`, 98, `Admin-questions`, 91)
+
+`/admin/membres` (name, « Admins » and order in the address), `/admin/membres/nommer`, `/admin/membres/:id`. Checked at 390 and 1280 px against a
+real back end: name, disable an administrator (code), enable, a refused code, delete.
+
+- **« Admins » is a filter, not a page**: it reads `/admin/admins`, which has no search, so the name is filtered in the browser.
+- **Three orders in the list, five in the headers of the table** (`DataColumn.sort`): one chosen from a header is added to the list, so that
+  the list never lies about what is shown.
+- **Naming happens on the member's page**: « Nommer un admin » only finds the member, then opens their page on the question (`naming.ts`, in the state of
+  the link). A disabled account is not offered; an administrator is shown, without a link.
+- **Two kinds of questions.** `DangerSheet` (summary, name to type, code) for what cannot be undone or gives power: naming, removing the rights,
+  deleting. `QuestionSheet` (a yes) for the rest; nothing for « Déconnecter partout » and « Réactiver ». Whether a yes also needs a code is
+  the **server's** decision (it does for another administrator): `useCodeStep` turns the question into a code on `two-factor-code-required`.
+- An administrator without a second factor cannot do the dangerous actions, whatever the server's option: the sheet says so before anything is typed.
+- **« Code à mettre en place » follows the server's option**: with `ADMIN_TWO_FACTOR_REQUIRED` off, it is « Pas de code » and nothing is announced (`useCodeMandatory`).
+- **Your own account and the protected one** have no action at all, only the sentence that says why. The server refuses them as well.
+- The last login is a day, kept only since the administration exists: « pas encore vue » does not mean « never came ». Past thirty days it is a date.
+- A `409` or a `404` closes the question, reads the account again and says what changed (`conflicts` in the strings of the screen).
 
 ## RichTextEditor (`Editeur-texte-riche`)
 

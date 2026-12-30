@@ -5,6 +5,7 @@ export const strings = {
     phone: 'Administration',
     desktop: 'Administration, ordinateur',
     registrations: 'Comptes',
+    members: 'Membres',
     // The board's word: « Journal » would be mistaken for the server's logs.
     actions: 'Actions',
     more: 'Plus',
@@ -12,6 +13,14 @@ export const strings = {
     waiting: (count: number) => `${count} en attente`,
   },
   retry: 'Réessayer',
+  code: { active: 'Code en place', todo: 'Code à mettre en place', none: 'Pas de code' },
+  // Every action that cannot be taken back asks for the same three things (board 91).
+  danger: {
+    typeToConfirm: (word: string) => `Tape « ${word} » pour confirmer`,
+    cancel: 'Annuler',
+    noCode:
+      'Il faut un code de ton téléphone. Active d’abord la double authentification sur ta page Compte.',
+  },
   // The server closed it: 15 minutes without a request.
   reopening: {
     title: 'Espace admin',

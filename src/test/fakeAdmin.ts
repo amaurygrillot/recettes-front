@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import type { AdminAction } from '../api/adminActions'
 import { API_BASE_URL } from '../api/apiConfig'
+import type { Administrator, Member, MemberSummary } from '../api/members'
 import type { Registration } from '../api/registrations'
 import { sessionStore } from '../api/sessionStore'
 import { fakeToken } from './fakeToken'
@@ -12,6 +13,12 @@ export const adminUrls = {
   registration: `${API_BASE_URL}/admin/registrations/:id`,
   actions: `${API_BASE_URL}/admin/actions`,
   admins: `${API_BASE_URL}/admin/admins`,
+  members: `${API_BASE_URL}/admin/members`,
+  member: `${API_BASE_URL}/admin/members/:id`,
+  adminRole: `${API_BASE_URL}/admin/members/:id/admin-role`,
+  suspension: `${API_BASE_URL}/admin/members/:id/suspension`,
+  codeReset: `${API_BASE_URL}/admin/members/:id/two-factor-reset`,
+  memberLogout: `${API_BASE_URL}/admin/members/:id/logout-everywhere`,
 }
 
 export const ADMIN_ID = 'admin-1'
@@ -54,6 +61,52 @@ export function adminAction(changes: Partial<AdminAction> = {}): AdminAction {
     targetType: 'RECIPE',
     targetId: 'recipe-1',
     targetLabel: 'Soupe de panais',
+    ...changes,
+  }
+}
+
+export function memberSummary(
+  username: string,
+  changes: Partial<MemberSummary> = {},
+): MemberSummary {
+  return {
+    id: username,
+    username,
+    admin: false,
+    suspended: false,
+    recipeCount: 14,
+    listCount: 3,
+    createdAt: '2026-12-03T10:00:00Z',
+    lastLoginOn: null,
+    ...changes,
+  }
+}
+
+export function memberAccount(username: string, changes: Partial<Member> = {}): Member {
+  return {
+    ...memberSummary(username),
+    email: `${username}@exemple.fr`,
+    firstname: 'Odile',
+    lastname: 'Martin',
+    protectedAccount: false,
+    twoFactorActive: false,
+    approvedAt: '2026-12-03T10:00:00Z',
+    ...changes,
+  }
+}
+
+export function administrator(
+  username: string,
+  changes: Partial<Administrator> = {},
+): Administrator {
+  return {
+    id: username,
+    username,
+    twoFactorActive: true,
+    grantedAt: '2026-11-20T10:00:00Z',
+    grantedById: ADMIN_ID,
+    grantedByUsername: 'papi.lu',
+    protectedAccount: false,
     ...changes,
   }
 }

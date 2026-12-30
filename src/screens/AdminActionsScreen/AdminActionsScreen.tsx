@@ -1,13 +1,14 @@
-import { useAdminActions, useAdministrators } from '../../api/adminActions'
+import { useAdminActions } from '../../api/adminActions'
+import { useAdministrators } from '../../api/members'
 import { AdminPage } from '../../app/admin/AdminPage'
 import { LoadFailure } from '../../app/admin/LoadFailure'
-import { nextPageFailureText } from '../../app/failureMessage'
+import { loadMoreStateOf } from '../../app/loadMoreState'
 import { useMember } from '../../app/useMember'
 import { Button } from '../../components/Button/Button'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { Icon } from '../../components/Icon/Icon'
 import { LoadingRegion } from '../../components/LoadingRegion/LoadingRegion'
-import { LoadMore, type LoadMoreState } from '../../components/LoadMore/LoadMore'
+import { LoadMore } from '../../components/LoadMore/LoadMore'
 import { PillSelect } from '../../components/PillSelect/PillSelect'
 import { Skeleton } from '../../components/Skeleton/Skeleton'
 import { WIDE_QUERY } from '../../lib/breakpoints'
@@ -24,18 +25,6 @@ const PERIODS: readonly { value: JournalPeriod; label: string }[] = [
   { value: 'quarter', label: strings.periods.quarter },
   { value: 'year', label: strings.periods.year },
 ]
-
-type Journal = ReturnType<typeof useAdminActions>
-
-function moreOf(journal: Journal, incoming: number): LoadMoreState {
-  const load = () => void journal.fetchNextPage()
-  if (journal.isFetchingNextPage) return { status: 'loading', incoming }
-  if (journal.isFetchNextPageError) {
-    const message = nextPageFailureText(journal.error.failure)
-    return { status: 'failed', message, retry: load }
-  }
-  return journal.hasNextPage ? { status: 'available', load } : { status: 'exhausted' }
-}
 
 /** `/admin/actions`: who did what on the site, and whether it worked (board 92). Nothing here can be erased. */
 export function AdminActionsScreen() {
@@ -118,7 +107,7 @@ function JournalContent({ filters, narrowed, clear }: ReturnType<typeof useActio
       <LoadMore
         shown={lines.length}
         total={total}
-        more={moreOf(journal, total - lines.length)}
+        more={loadMoreStateOf(journal, total - lines.length)}
         lastBatch={pages.length > 1 ? pages.at(-1)?.content?.length : undefined}
         words={loadMoreWords}
       />

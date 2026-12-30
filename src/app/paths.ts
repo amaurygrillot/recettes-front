@@ -39,6 +39,10 @@ export const paths = {
   // For whoever is not an administrator, these are addresses the app does not know.
   admin: '/admin',
   adminRegistrations: '/admin/comptes',
+  adminMembers: '/admin/membres',
+  adminMemberPattern: '/admin/membres/:id',
+  adminMember: (id: string) => `/admin/membres/${id}`,
+  adminNaming: '/admin/membres/nommer',
   adminActions: '/admin/actions',
   adminMore: '/admin/plus',
   privacy: '/confidentialite',

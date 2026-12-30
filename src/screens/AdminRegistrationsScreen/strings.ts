@@ -1,13 +1,12 @@
+import { formatDaysAgo } from '../../lib/formatDaysAgo'
+
 const days = (count: number) => `${count} ${count < 2 ? 'jour' : 'jours'}`
 
 export const strings = {
   title: 'Comptes en attente',
   loading: 'Chargement des comptes en attente…',
   failure: 'La liste ne se charge pas.',
-  signedUp: (daysAgo: number) => {
-    if (daysAgo <= 0) return 'aujourd’hui'
-    return daysAgo === 1 ? 'hier' : `il y a ${days(daysAgo)}`
-  },
+  signedUp: formatDaysAgo,
   signedUpLine: (when: string) => `Inscrit ${when}`,
   // The server deletes an account nobody approved after thirty days.
   purgedLine: (daysLeft: number) =>
@@ -39,7 +38,6 @@ export const strings = {
     text: 'Le compte est supprimé tout de suite. La personne pourra se réinscrire avec la même adresse.',
     confirm: 'Refuser le compte',
     pending: 'Suppression…',
-    cancel: 'Annuler',
     done: (username: string) => `Le compte ${username} est refusé.`,
   },
 } as const
