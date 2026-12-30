@@ -7,40 +7,62 @@ interface ProblemInfo {
   readonly detail: string | undefined
 }
 
-/**
- * Why a `409` was answered, for the conflicts the back types by their problem `type` (the recipe
- * lists, the last administrator who cannot delete their account). Screens branch on this and never
- * read `detail`, which is an English sentence for the logs.
- */
-export type ConflictReason =
-  'recipe-list-name-taken' | 'too-many-recipe-lists' | 'recipe-list-full' | 'last-administrator'
-
-const CONFLICT_REASONS: Readonly<Record<string, ConflictReason>> = {
-  'urn:recettes:problem:recipe-list-name-taken': 'recipe-list-name-taken',
-  'urn:recettes:problem:too-many-recipe-lists': 'too-many-recipe-lists',
-  'urn:recettes:problem:recipe-list-full': 'recipe-list-full',
-  'urn:recettes:problem:last-administrator': 'last-administrator',
-}
-
-/**
- * Why a `403` was answered, when the back types it: an account that still waits for an
- * administrator's approval (only told to whoever typed its right password).
- */
-export type ForbiddenReason = 'account-pending-approval'
-
-const FORBIDDEN_REASONS: Readonly<Record<string, ForbiddenReason>> = {
-  'urn:recettes:problem:account-pending-approval': 'account-pending-approval',
-}
+const PROBLEM_TYPE_PREFIX = 'urn:recettes:problem:'
 
 /**
  * Why a `400` was answered, when the back types it: a new password on its list of the most used
  * ones (registration, account change, reset).
  */
-export type InvalidReason = 'common-password'
+const INVALID_REASONS = ['common-password'] as const
+export type InvalidReason = (typeof INVALID_REASONS)[number]
 
-const INVALID_REASONS: Readonly<Record<string, InvalidReason>> = {
-  'urn:recettes:problem:common-password': 'common-password',
-}
+/** Why the second step of a login was refused: the code, or the password typed too long ago. */
+const UNAUTHORIZED_REASONS = ['two-factor-code-invalid', 'two-factor-login-expired'] as const
+export type UnauthorizedReason = (typeof UNAUTHORIZED_REASONS)[number]
+
+/**
+ * Why a `403` was answered, when the back types it. An untyped one is a plain refusal: not the
+ * author, not an administrator, a wrong current password.
+ */
+const FORBIDDEN_REASONS = [
+  // At the login, only told to whoever typed the right password.
+  'account-pending-approval',
+  'two-factor-required',
+  // Also on a dangerous action, for an administrator who has no second factor yet.
+  'two-factor-setup-required',
+  // Once logged in.
+  'two-factor-code-required',
+  'two-factor-code-invalid',
+  'admin-session-closed',
+] as const
+export type ForbiddenReason = (typeof FORBIDDEN_REASONS)[number]
+
+/**
+ * Why a `409` was answered, for the conflicts the back types by their problem `type`. Screens
+ * branch on this and never read `detail`, which is an English sentence for the logs.
+ */
+const CONFLICT_REASONS = [
+  'recipe-list-name-taken',
+  'too-many-recipe-lists',
+  'recipe-list-full',
+  'last-administrator',
+  // The member's own second factor.
+  'two-factor-setup-expired',
+  'two-factor-not-active',
+  'two-factor-mandatory',
+  // What an administrator does to an account.
+  'already-approved',
+  'already-admin',
+  'account-not-active',
+  'own-account',
+  'own-admin-rights',
+  'protected-account',
+] as const
+export type ConflictReason = (typeof CONFLICT_REASONS)[number]
+
+/** Why a `503` was answered, when waiting changes nothing: the server has no key for the second factor. */
+const UNAVAILABLE_REASONS = ['two-factor-unavailable'] as const
+export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number]
 
 /** Seconds to wait before asking again; absent when the back did not say. */
 interface RetryHint {
@@ -54,20 +76,27 @@ export type ApiFailure =
   | { readonly kind: 'aborted' }
   /** 400: the input is wrong; `detail` names the field, `reason` says when the password is a common one. */
   | (ProblemInfo & { readonly kind: 'invalid-request'; readonly reason: InvalidReason | undefined })
-  /** 401: no token, a broken or expired token, or (on login) wrong credentials. */
-  | (ProblemInfo & { readonly kind: 'unauthorized' })
-  /** 403: authenticated but not allowed (also a wrong current password on account updates, an account waiting for approval on login: `reason`). */
+  /** 401: no token, a broken or expired token, or (on login) wrong credentials or a wrong code (`reason`). */
+  | (ProblemInfo & {
+      readonly kind: 'unauthorized'
+      readonly reason: UnauthorizedReason | undefined
+    })
+  /** 403: authenticated but not allowed (also a wrong current password on account updates), or something is still missing (an approval, a code: `reason`). */
   | (ProblemInfo & { readonly kind: 'forbidden'; readonly reason: ForbiddenReason | undefined })
   /** 404: the resource in the path does not exist. */
   | (ProblemInfo & { readonly kind: 'not-found' })
-  /** 409: duplicate username, e-mail or name; a row still in use; a limit of the recipe lists, the last administrator (`reason`). */
+  /** 409: duplicate username, e-mail or name; a row still in use; a limit of the recipe lists, an account that cannot be changed that way (`reason`). */
   | (ProblemInfo & { readonly kind: 'conflict'; readonly reason: ConflictReason | undefined })
   /** 413: the upload is over the size limit. */
   | (ProblemInfo & { readonly kind: 'payload-too-large' })
   /** 429: too many uploads from this caller. */
   | (ProblemInfo & RetryHint & { readonly kind: 'rate-limited' })
-  /** 503: the server is momentarily at capacity. */
-  | (ProblemInfo & RetryHint & { readonly kind: 'unavailable' })
+  /** 503: the server is momentarily at capacity, or lacks what this needs (`reason`). */
+  | (ProblemInfo &
+      RetryHint & {
+        readonly kind: 'unavailable'
+        readonly reason: UnavailableReason | undefined
+      })
   /** Any other 5xx. */
   | (ProblemInfo & { readonly kind: 'server-error' })
   /** Anything the contract does not describe: 406, 415, a redirect, an empty success where a body was due, a bug. */
@@ -101,7 +130,7 @@ export function requestFailureOf(error: unknown): ApiFailure {
 export function isTransient(failure: ApiFailure): boolean {
   return (
     failure.kind === 'network' ||
-    failure.kind === 'unavailable' ||
+    (failure.kind === 'unavailable' && failure.reason === undefined) ||
     failure.kind === 'server-error' ||
     failure.kind === 'rate-limited'
   )
@@ -112,13 +141,13 @@ function readDetail(body: unknown): string | undefined {
   return typeof body.detail === 'string' && body.detail !== '' ? body.detail : undefined
 }
 
-/** The reason a typed problem gives, among those a status knows; `undefined` for any other `type`. */
-function readReason<Reason>(
+/** The reason a typed problem gives, among those its status knows; `undefined` for any other `type`. */
+function readReason<Reason extends string>(
   body: unknown,
-  reasons: Readonly<Record<string, Reason>>,
+  reasons: readonly Reason[],
 ): Reason | undefined {
   if (typeof body !== 'object' || body === null || !('type' in body)) return undefined
-  return typeof body.type === 'string' ? reasons[body.type] : undefined
+  return reasons.find((reason) => body.type === `${PROBLEM_TYPE_PREFIX}${reason}`)
 }
 
 /** `Retry-After` is whole seconds on this back end; an HTTP date or garbage reads as « not said ». */
@@ -139,7 +168,7 @@ export function failureFromResponse(response: Response, body: unknown): ApiFailu
     case 400:
       return { kind: 'invalid-request', ...info, reason: readReason(body, INVALID_REASONS) }
     case 401:
-      return { kind: 'unauthorized', ...info }
+      return { kind: 'unauthorized', ...info, reason: readReason(body, UNAUTHORIZED_REASONS) }
     case 403:
       return { kind: 'forbidden', ...info, reason: readReason(body, FORBIDDEN_REASONS) }
     case 404:
@@ -155,7 +184,12 @@ export function failureFromResponse(response: Response, body: unknown): ApiFailu
     case 429:
       return { kind: 'rate-limited', ...info, retryAfterSeconds: readRetryAfter(response) }
     case 503:
-      return { kind: 'unavailable', ...info, retryAfterSeconds: readRetryAfter(response) }
+      return {
+        kind: 'unavailable',
+        ...info,
+        reason: readReason(body, UNAVAILABLE_REASONS),
+        retryAfterSeconds: readRetryAfter(response),
+      }
     default:
       return response.status >= 500
         ? { kind: 'server-error', ...info }

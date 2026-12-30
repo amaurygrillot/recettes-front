@@ -40,14 +40,14 @@ Every failed call is an `ApiRequestError` whose `failure` is an `ApiFailure` (`f
 |---|---|---|
 | no answer | `network` | Offline, server down, or a request the browser blocked (CORS). |
 | 400 | `invalid-request` | `detail` is the back's explanation (English): the field that was wrong. Always displayed, never swallowed. `reason` `common-password` (a new password on the back's list of the most used ones: registration, account, reset) comes from the problem's `type`, and is said on the new password's field (`isCommonPassword`). |
-| 401 | `unauthorized` | On login: wrong credentials. Elsewhere: no, broken, expired or **revoked** token (see below): a revoked one (after a password change, a reset or « Me déconnecter partout », on any device) is treated exactly like an expired one. |
-| 403 | `forbidden` | Also a wrong or missing `currentPassword` on `PUT /users/update` (a new password, e-mail or username). |
+| 401 | `unauthorized` | On login: wrong credentials; on its second step, `reason` `two-factor-code-invalid` (wrong or already used) or `two-factor-login-expired` (the password was typed too long ago). Elsewhere: no, broken, expired or **revoked** token (see below): a revoked one (after a password change, a reset or « Me déconnecter partout », on any device) is treated exactly like an expired one. |
+| 403 | `forbidden` | Also a wrong or missing `currentPassword` on `PUT /users/update` (a new password, e-mail or username). `reason` when the back types it: `account-pending-approval`, `two-factor-required` and `two-factor-setup-required` at the login, `two-factor-code-required`, `two-factor-code-invalid` and `admin-session-closed` once logged in. Without a reason it is a plain refusal. |
 | 404 | `not-found` | |
 | 408 | `network` | Tomcat's answer to a client that stopped sending (a plain JSON body, not a problem): to the person, a connection that failed. |
-| 409 | `conflict` | Duplicate username, e-mail, name. `reason` (`recipe-list-name-taken`, `too-many-recipe-lists`, `recipe-list-full`, `last-administrator` on `POST /users/delete`) comes from the problem's `type` (`urn:recettes:problem:…`), never from `detail`; any other 409 has none. |
+| 409 | `conflict` | Duplicate username, e-mail, name. `reason` (`recipe-list-name-taken`, `too-many-recipe-lists`, `recipe-list-full`, `last-administrator` on `POST /users/delete`, those of the second factor and of what an administrator does to an account: `CONFLICT_REASONS` in `failure.ts`) comes from the problem's `type` (`urn:recettes:problem:…`), never from `detail`; any other 409 has none. |
 | 413 | `payload-too-large` | Upload over 8 MB. |
 | 429 | `rate-limited` | `retryAfterSeconds` from `Retry-After`. |
-| 503 | `unavailable` | `retryAfterSeconds` from `Retry-After`. |
+| 503 | `unavailable` | `retryAfterSeconds` from `Retry-After`. `reason` `two-factor-unavailable`: the server has no key for the second factor, so trying again changes nothing (`isTransient` says no). |
 | other 5xx | `server-error` | |
 | anything else | `unexpected` | 406, 415, a redirect, an empty success where a body was due, a bug on our side. |
 | (the caller gave up) | `aborted` | An `AbortError`, decided in `unwrap.ts`: logged at `info`, never at `error`, and no screen says anything about it (`failureMessage` has a sentence only to keep its switch whole). |
