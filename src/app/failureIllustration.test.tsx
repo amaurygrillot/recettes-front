@@ -21,7 +21,7 @@ describe('failureIllustration', () => {
   it.each<ApiFailure>([
     { kind: 'not-found', ...problem },
     { kind: 'server-error', ...problem },
-    { kind: 'unavailable', ...problem, retryAfterSeconds: 30 },
+    { kind: 'unavailable', ...problem, retryAfterSeconds: 30, reason: undefined },
     { kind: 'unexpected', status: undefined, detail: undefined },
   ])('leaves the warning badge to any other cause (%j)', (failure) => {
     expect(failureIllustration(failure)).toBeUndefined()

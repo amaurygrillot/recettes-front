@@ -19,7 +19,7 @@ export interface LegalPageProps {
 
 /**
  * A page of text that the law asks for (confidentialité, mentions légales): one reading column, a
- * heading per part, nothing else. The canvas has no board for it (docs/legal-pages.md).
+ * heading per part, nothing else (docs/legal-pages.md).
  */
 export function LegalPage({ title, updated, intro, sections, children }: LegalPageProps) {
   return (

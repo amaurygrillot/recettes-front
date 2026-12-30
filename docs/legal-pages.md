@@ -37,19 +37,25 @@ Every sentence must stay true to the code. When one of these sources changes, ch
 | Run by a private individual, hobby, no revenue                                           | the project's `CLAUDE.md`                                                                                                                 |
 | Recipes readable without an account; new accounts validated by hand                      | `recettes-back` `docs/account-approval.md`                                                                                                |
 | Stored: username, e-mail, password hash, optional first and last name, creation and approval dates | `recettes-back` `UserEntity` (`username`, `email`, `password`, `firstname`, `lastname`, `approvedAt`, `createdAt` from `V4__account_creation_date.sql`) |
-| Username public next to the recipes; names shown to nobody                               | `openapi.yaml`: `RecipeAuthorResponse` carries `id` and `username` only                                                                   |
-| The e-mail only serves the password reset and the notices of a change of password, address (sent to the former address) or username | `recettes-back`: `MailService` is its only use, for the reset (`PasswordResetService`) and the change notices (`AccountChangeNotifier`, recettes-back#57, `docs/account-notices.md`); nothing for a change of first or last name |
+| Username public next to the recipes; first and last names, e-mail and dates seen by the administrators only | `openapi.yaml`: `RecipeAuthorResponse` carries `id` and `username` only; `GET /admin/members/{id}` and `GET /admin/registrations` |
+| The e-mail serves the password reset, the notices about the account (approved, made administrator, a change of password, address (sent to the former one), username or second factor), and tells the administrators that an account waits | `recettes-back`: `MailService` is its only use; `docs/account-notices.md` lists every notice; nothing for a change of first or last name |
 | Password never stored in clear                                                           | `BCryptPasswordEncoder` (`SecurityBeansConfig`)                                                                                           |
 | Recipes and their photos public; lists and their photo private, even to an administrator | `docs/api-layer.md` (private data), `recettes-back` `docs/recipe-lists.md`, `docs/media-storage.md` (`findPublicById`)                     |
 | Photos re-encoded, metadata (place, camera) dropped                                      | `recettes-back` `docs/media-storage.md`, « Why re-encoding is the centrepiece »                                                           |
 | Unused uploads deleted after a day                                                       | `recettes-back` `docs/media-storage.md`, orphan purge (24 h)                                                                              |
-| IP address: rate limits in memory, an hour at most                                       | `recettes-back` `docs/rate-limiting.md` (longest window 1 h, in memory; a refusal is also logged with the client address) |
+| IP address: rate limits in memory, an hour at most; wrong second-factor codes counted by account, a day at most, without the address | `recettes-back` `docs/rate-limiting.md`, `docs/data-retention.md` (a refusal is also logged with the client address) |
 | Every request logged by the edge: date, IP, path without the query string, status, what the browser says of itself (`User-Agent`, `Accept-Language`); never `Authorization`, cookies, `Referer` | `recettes-infra` `edge/Caddyfile` (`log`, `format filter`: query cut, `Referer`, `Cookie`, `Authorization`, `Set-Cookie` deleted; the other request headers stay), `docs/logs.md` |
 | Back-end lines name accounts by id; a username or e-mail only in a unique-constraint race | `recettes-back` log lines name user ids only, but `ApiExceptionHandler.handleDataIntegrityViolation` logs the exception of a lost race (PostgreSQL's « Key (email)=(…) already exists », which PostgreSQL's own log also writes); the services pre-check uniqueness, so only two simultaneous writes get there |
 | Logs for security and repairs, on the server, read only by the administrator, each line deleted after 90 days (sooner past 1 GB) | `recettes-infra` `server/journald.conf` (`MaxRetentionSec=90day`, `SystemMaxUse=1G`), `docs/logs.md` (reading needs `sudo`; why 90 days), recettes-infra#19 applied on 2026-12-27 |
 | No cookie; the session in `sessionStorage`, an hour at most                              | `src/api/sessionStore.ts`, `docs/frontend-stack.md`; checked: `document.cookie` is empty, the back is `STATELESS` and sets none          |
 | On the device (`localStorage`): recipe draft, list being created, cooking step, quantities; drafts forgotten when someone else signs in | `editorDraft.ts`, `ListFormDialog/formResume.ts`, `cookingProgress.ts`, `quantityMemory.ts`, `lib/memberStorage.ts`  |
-| No ads, analytics, trackers or social buttons; fonts and drawings from the site itself   | the enforced Content-Security-Policy (`Caddyfile`: every source `'self'`), self-hosted fonts and Twemoji                                  |
+| No ads, trackers, social buttons or outside analytics; fonts and drawings from the site itself | the enforced Content-Security-Policy (`Caddyfile`: every source `'self'`), self-hosted fonts and Twemoji |
+| Day of the last login, replaced at each login | `recettes-back` `docs/members.md`, `docs/data-retention.md` |
+| Second factor: encrypted secret, hashed recovery codes, set-up date, last accepted code; deleted when turned off, reset or with the account; the date of a reset stays until a new set-up | `recettes-back` `docs/two-factor.md`, `TwoFactorEntity`, `TwoFactorService.turnOff`, `UserEntity.twoFactorResetAt` |
+| Journal of the administrators' actions: ids only, a year | `recettes-back` `docs/admin-actions.md`, `docs/data-retention.md` (365 days, hourly purge) |
+| Who named an administrator and when; last use of the administration, forgotten 15 minutes later, an hour more at most for the purge | `recettes-back` `docs/admin-role.md`, `AdminSessionEntity`, `docs/data-retention.md` |
+| Visits: daily totals of the site and of each recipe, 24 months, administrators not counted; who already came today is a salted hash of the address, in memory for the day | `recettes-back` `docs/visits.md` (`DailyVisitors`, `VisitPurge`) |
+| A hidden recipe is seen by its author and the administrators only | `recettes-back` `openapi.yaml` (`/admin/recipes/{id}/hiding`), `docs/hidden-recipes.md` |
 | Robots and AI crawlers turned away                                                       | `robots.txt`, `X-Robots-Tag`, the edge's crawler block (`recettes-infra` `edge/Caddyfile`, `docs/public-access.md`)                       |
 | Server rented from Hostinger, in Paris (France)                                          | `recettes-infra` `docs/environments.md` (Hostinger VPS); data centre read from the Hostinger account on 2026-12-21: `int2`, Paris, `fr`   |
 | Nightly backup on the same server, kept 14 days                                          | `recettes-infra` `backup.sh`, `docs/environments.md` « Backups »                                                                          |
@@ -59,6 +65,13 @@ Every sentence must stay true to the code. When one of these sources changes, ch
 | Corrections and deletion from the account page                                           | `src/screens/AccountScreen` (profile, e-mail, password and deletion cards)                                                                             |
 | E-mails sent from the site's Gmail account                                                | the owner's decision of 2026-12-22: the production SMTP account (`recettes-infra` `.env.example`, `MAIL_*`) is that Gmail account |
 | Host: Hostinger International Ltd, 61 Lordou Vironos Street, 6023 Larnaca, Cyprus         | Hostinger's universal terms of service and data processing addendum (hostinger.com/legal), which name it the contracting entity for EU countries |
+
+### Written ahead of the two server options
+
+Since 30 December 2026 the page describes the second factor and the counting of visits. Both depend on options of the
+server (`TWO_FACTOR_ENCRYPTION_KEY`, `VISITS_ENABLED`) that the owner turns on afterwards: the back end asks that the
+page say it **first** (`recettes-back` `docs/visits.md`). Until then the page announces a little more than the site
+does, never less.
 
 ### Account deletion
 

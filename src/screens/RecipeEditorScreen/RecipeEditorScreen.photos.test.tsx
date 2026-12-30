@@ -224,7 +224,13 @@ describe('RecipeEditorScreen: the cover photos', () => {
     it('says that the service is saturated (503), and sends the same picture again when asked', async () => {
       useEditorBackend()
       upload.mockImplementationOnce(
-        refusedWith({ kind: 'unavailable', ...problem, status: 503, retryAfterSeconds: undefined }),
+        refusedWith({
+          kind: 'unavailable',
+          ...problem,
+          status: 503,
+          retryAfterSeconds: undefined,
+          reason: undefined,
+        }),
       )
       storeEveryPicture()
       const user = userEvent.setup()

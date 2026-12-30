@@ -7,13 +7,13 @@ const problem = { status: 400, detail: undefined }
 const KINDS: readonly ApiFailure[] = [
   { kind: 'network' },
   { kind: 'invalid-request', ...problem, reason: undefined },
-  { kind: 'unauthorized', ...problem },
+  { kind: 'unauthorized', ...problem, reason: undefined },
   { kind: 'forbidden', ...problem, reason: undefined },
   { kind: 'not-found', ...problem },
   { kind: 'conflict', ...problem, reason: undefined },
   { kind: 'payload-too-large', ...problem },
   { kind: 'rate-limited', ...problem, retryAfterSeconds: 30 },
-  { kind: 'unavailable', ...problem, retryAfterSeconds: 30 },
+  { kind: 'unavailable', ...problem, retryAfterSeconds: 30, reason: undefined },
   { kind: 'server-error', ...problem },
   { kind: 'unexpected', status: undefined, detail: undefined },
 ]
@@ -31,13 +31,16 @@ describe('failureMessage', () => {
   })
 
   it.each([
-    ['rate-limited', 30, 'Tu vas un peu vite. Réessaie dans 30 secondes.'],
-    ['rate-limited', 1, 'Tu vas un peu vite. Réessaie dans 1 seconde.'],
-    ['rate-limited', undefined, 'Tu vas un peu vite. Réessaie dans un instant.'],
-    ['unavailable', 30, 'Le serveur est très sollicité. Réessaie dans 30 secondes.'],
-    ['unavailable', undefined, 'Le serveur est très sollicité. Réessaie dans un instant.'],
-  ] as const)('tells a %s caller how long to wait (%s s)', (kind, retryAfterSeconds, expected) => {
-    expect(failureMessage({ kind, ...problem, retryAfterSeconds })).toBe(expected)
+    [30, 'dans 30 secondes'],
+    [1, 'dans 1 seconde'],
+    [undefined, 'dans un instant'],
+  ])('tells how long to wait (%s s)', (retryAfterSeconds, delay) => {
+    expect(failureMessage({ kind: 'rate-limited', ...problem, retryAfterSeconds })).toBe(
+      `Tu vas un peu vite. Réessaie ${delay}.`,
+    )
+    expect(
+      failureMessage({ kind: 'unavailable', ...problem, retryAfterSeconds, reason: undefined }),
+    ).toBe(`Le serveur est très sollicité. Réessaie ${delay}.`)
   })
 })
 
@@ -67,7 +70,12 @@ describe('nextPageFailureText', () => {
   })
 
   it('gives the sentence of the cause otherwise', () => {
-    const failure: ApiFailure = { kind: 'unavailable', ...problem, retryAfterSeconds: 30 }
+    const failure: ApiFailure = {
+      kind: 'unavailable',
+      ...problem,
+      retryAfterSeconds: 30,
+      reason: undefined,
+    }
 
     expect(nextPageFailureText(failure)).toBe(
       'Le serveur est très sollicité. Réessaie dans 30 secondes.',

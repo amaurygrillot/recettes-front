@@ -45,6 +45,15 @@ describe('failureFromResponse', () => {
     ['too-many-recipe-lists'],
     ['recipe-list-full'],
     ['last-administrator'],
+    ['two-factor-setup-expired'],
+    ['two-factor-not-active'],
+    ['two-factor-mandatory'],
+    ['already-approved'],
+    ['already-admin'],
+    ['account-not-active'],
+    ['own-account'],
+    ['own-admin-rights'],
+    ['protected-account'],
   ] as const)('tells a 409 of type « %s » by its problem type', (reason) => {
     const body = { ...problem, type: `${PROBLEM_TYPE}${reason}` }
 
@@ -67,12 +76,37 @@ describe('failureFromResponse', () => {
     expect(failureFromResponse(answer(409), body)).toMatchObject({ reason: undefined })
   })
 
-  it('reads an account waiting for approval from a typed 403', () => {
-    const body = { ...problem, type: `${PROBLEM_TYPE}account-pending-approval` }
-    expect(failureFromResponse(answer(403), body)).toMatchObject({
-      kind: 'forbidden',
-      reason: 'account-pending-approval',
-    })
+  it.each([
+    ['account-pending-approval'],
+    ['two-factor-required'],
+    ['two-factor-setup-required'],
+    ['two-factor-code-required'],
+    ['two-factor-code-invalid'],
+    ['admin-session-closed'],
+  ] as const)('tells a 403 of type « %s » by its problem type', (reason) => {
+    const body = { ...problem, type: `${PROBLEM_TYPE}${reason}` }
+
+    expect(failureFromResponse(answer(403), body)).toMatchObject({ kind: 'forbidden', reason })
+  })
+
+  it.each([['two-factor-code-invalid'], ['two-factor-login-expired']] as const)(
+    'tells a 401 of type « %s » by its problem type',
+    (reason) => {
+      const body = { ...problem, type: `${PROBLEM_TYPE}${reason}` }
+
+      expect(failureFromResponse(answer(401), body)).toMatchObject({ kind: 'unauthorized', reason })
+      expect(failureFromResponse(answer(401), problem)).toMatchObject({ reason: undefined })
+    },
+  )
+
+  it('tells a second factor the server cannot offer from a server at capacity', () => {
+    const body = { ...problem, type: `${PROBLEM_TYPE}two-factor-unavailable` }
+    const unavailable = failureFromResponse(answer(503), body)
+
+    expect(unavailable).toMatchObject({ kind: 'unavailable', reason: 'two-factor-unavailable' })
+    // Asking again changes nothing, unlike a server at capacity.
+    expect(isTransient(unavailable)).toBe(false)
+    expect(isTransient(failureFromResponse(answer(503), problem))).toBe(true)
   })
 
   it('gives no reason to a 403 that is not typed, or typed as a conflict', () => {

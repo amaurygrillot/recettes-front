@@ -24,6 +24,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/login/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a login with a code
+         * @description The second step for an account protected by a second factor: the `twoFactorToken` that `POST /auth/login` answered with its 403, and the 6 digits of the authenticator application or a recovery code, which then no longer works. Answers the token as `POST /auth/login` does. For an administrator, it also opens the administration. See docs/two-factor.md.
+         */
+        post: operations["loginWithCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a login for an MCP client
+         * @description Instead of `POST /auth/login/code`, with the same body: answers a token valid 12 hours that opens `/mcp` and nothing else. Only for the owner of the site, whose account holds both the `ADMIN` and the `EXPLOITATION` roles. See docs/mcp-server.md.
+         */
+        post: operations["loginForMcp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/reinit-password": {
         parameters: {
             query?: never;
@@ -73,7 +113,7 @@ export interface paths {
         };
         /**
          * List the accounts waiting for approval
-         * @description Every account not approved yet, by username. Requires the `ADMIN` role.
+         * @description Every account not approved yet, the one waiting the longest first, with the date it is deleted at if nobody approves it. Requires the `ADMIN` role.
          */
         get: operations["listPendingRegistrations"];
         put?: never;
@@ -95,7 +135,7 @@ export interface paths {
         put?: never;
         /**
          * Approve an account
-         * @description Lets the account log in. Requires the `ADMIN` role. An account that is not waiting (already approved, or no such account) is a 404.
+         * @description Lets the account log in; an e-mail tells its holder. Requires the `ADMIN` role. An account approved already is a 409, one that does not exist (any more) a 404.
          */
         post: operations["approveRegistration"];
         delete?: never;
@@ -116,9 +156,321 @@ export interface paths {
         post?: never;
         /**
          * Reject an account
-         * @description Deletes an account that is still waiting for approval, which frees its username and e-mail. Requires the `ADMIN` role. An approved account is never deleted here: it is a 404, like an account that does not exist.
+         * @description Deletes an account that is still waiting for approval, which frees its username and e-mail. Requires the `ADMIN` role. An approved account is never deleted here: it is a 409.
          */
         delete: operations["rejectRegistration"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read my second factor
+         * @description Whether the caller's account is protected by a second factor, since when, and how many recovery codes are left.
+         */
+        get: operations["getTwoFactor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/two-factor/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set up a phone, step 1
+         * @description Answers the secret to scan or type. **Nothing is stored or changed before step 3**, so leaving in the middle leaves the account as it was. Also how to change phones. What proves the caller may do it: a code (or a recovery code) when a second factor is active, their current password otherwise, and nothing when the token is the one `POST /auth/login` gave an administrator to do just this.
+         */
+        post: operations["startTwoFactorSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/two-factor/setup/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set up a phone, step 2
+         * @description The phone's first code. Answers the ten recovery codes, shown this once, and the `setupToken` step 3 needs. Still nothing is active.
+         */
+        post: operations["verifyTwoFactorSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/two-factor/setup/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set up a phone, step 3
+         * @description The recovery codes are put away: the second factor is active, a phone it replaces stops working, and an e-mail says so. Answers a new token, to use instead of the caller's; for an administrator it comes with the administration open. Other devices stay logged in.
+         */
+        post: operations["completeTwoFactorSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/two-factor/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get new recovery codes
+         * @description Ten new recovery codes, shown this once. The previous ones stop working. Needs a code, or a recovery code.
+         */
+        post: operations["renewRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/two-factor/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn off my second factor
+         * @description The password is enough to log in again, the recovery codes stop working, and an e-mail says so. Needs a code, or a recovery code. An administrator cannot.
+         */
+        post: operations["disableTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the administration again
+         * @description The administration closes after 15 minutes without a request to an admin route; the login goes on. Every admin route then answers 403 with the `type` `urn:recettes:problem:admin-session-closed`, until a new code is sent here. The token does not change. Only a code of the application: with a recovery code, log in again. Needed only by an administrator who has a second factor.
+         */
+        post: operations["openAdminSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the members
+         * @description A page of the approved accounts, the newest first unless `sortBy` says otherwise. The accounts waiting for approval are at `/admin/registrations`. Requires the `ADMIN` role.
+         */
+        get: operations["searchMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a member
+         * @description Their recipes are at `GET /recipes?authorId=`. Their lists are private: only how many there are. Requires the `ADMIN` role. An account waiting for approval is a 404.
+         */
+        get: operations["getMember"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a member
+         * @description For good, with their recipes, also out of the lists of others, their lists and their pictures. Always needs a fresh code in `X-Two-Factor-Code`. Requires the `ADMIN` role.
+         */
+        delete: operations["deleteMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members/{id}/logout-everywhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End every session of a member
+         * @description They can log in again. Requires the `ADMIN` role.
+         */
+        post: operations["logoutMemberEverywhere"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members/{id}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Disable an account
+         * @description At once: its sessions end and it can no longer log in. Its recipes stay online. For another administrator, needs a fresh code in `X-Two-Factor-Code`. Requires the `ADMIN` role. An account already disabled is a 204 too.
+         */
+        put: operations["suspendMember"];
+        post?: never;
+        /**
+         * Enable an account again
+         * @description It can log in again, with the same rights. Requires the `ADMIN` role. An account that is not disabled is a 204 too.
+         */
+        delete: operations["reinstateMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members/{id}/two-factor-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn off the second factor of a member
+         * @description For someone who lost their phone and their recovery codes; an e-mail tells them. For another administrator, needs a fresh code in `X-Two-Factor-Code`. Requires the `ADMIN` role.
+         */
+        post: operations["resetMemberTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the administrators
+         * @description Every administrator, by username. Requires the `ADMIN` role.
+         */
+        get: operations["listAdmins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members/{id}/admin-role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make a member an administrator
+         * @description From their next login on; an e-mail tells them. Always needs a fresh code in `X-Two-Factor-Code`, so a caller without a second factor sets one up first. Requires the `ADMIN` role.
+         */
+        put: operations["nameAdmin"];
+        post?: never;
+        /**
+         * Remove an administrator's rights
+         * @description At once, whatever they are doing. Their account, recipes, lists and second factor stay. Always needs a fresh code in `X-Two-Factor-Code`. Requires the `ADMIN` role. Someone who is not an administrator is a 404.
+         */
+        delete: operations["removeAdmin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the journal of actions
+         * @description What administrators did on the site, newest first, refused and failed actions included. Kept a year. No route changes or deletes a line. The actions of the operations console are never listed here. Requires the `ADMIN` role.
+         */
+        get: operations["searchAdminActions"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -204,6 +556,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the recipes, hidden ones included
+         * @description A page of recipe summaries, the newest first unless `sortBy` says otherwise. Requires the `ADMIN` role.
+         */
+        get: operations["searchAdminRecipes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/recipes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a recipe as an administrator
+         * @description The recipe, hidden or not, and in how many lists it is. To delete it: `DELETE /recipes/{id}`. Requires the `ADMIN` role.
+         */
+        get: operations["getAdminRecipe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/recipes/{id}/hiding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hide a recipe
+         * @description For everybody else than its author and the administrators it no longer exists, nor do its pictures; it stays in the lists it is in, as a row that is `unavailable`. Requires the `ADMIN` role. A recipe already hidden is a 204 too, and keeps its date.
+         */
+        put: operations["hideRecipe"];
+        post?: never;
+        /**
+         * Show a hidden recipe again
+         * @description It is back everywhere, at the same place in the lists. Requires the `ADMIN` role. A recipe that is not hidden is a 204 too.
+         */
+        delete: operations["showRecipe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The site in figures
+         * @description The members, the recipes and the lists over a period, compared with as many days just before it. The visits are `GET /admin/visits`, so that one failing leaves the other. Requires the `ADMIN` role.
+         */
+        get: operations["getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The visits of the site
+         * @description One person counts once a day, however much they read; administrators and known robots do not count. Not the sum of the recipes' visits. Requires the `ADMIN` role.
+         */
+        get: operations["getVisits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/visits/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The visits of every recipe
+         * @description A page of recipes with their figures, the most visited first unless `sortBy` says otherwise. Those nobody opened and the hidden ones are there too. Requires the `ADMIN` role.
+         */
+        get: operations["searchRecipeVisits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/visits/recipes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The visits of one recipe
+         * @description One person counts once a day for a recipe. Requires the `ADMIN` role.
+         */
+        get: operations["getRecipeVisits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/vocabulary/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many recipes use each category, tag and unit
+         * @description Requires the `ADMIN` role.
+         */
+        get: operations["getVocabularyUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recipes": {
         parameters: {
             query?: never;
@@ -220,6 +736,8 @@ export interface paths {
          *     `tagIds` keeps the recipes that carry **all** of the given tags, and `ingredientIds` the recipes that use **all** of the given ingredients, in any of their groups.
          *
          *     `listId` keeps the recipes of one of the caller's recipe lists, and is how the content of a list is read. It is the one criterion that needs a login: the operation stays public, but a request with `listId` and no token is a 401, and a list that is not the caller's (or does not exist) is a 404. With `listId` and no `sortBy`, the recipes come most recently added first (`ADDED_AT`).
+         *
+         *     A recipe an administrator hid is found only by its author and the administrators, with its `hiddenAt`. In the whole content of a list (`listId` and no other criterion) it keeps its place for the others too, as a row that is `unavailable` and gives nothing but its id; sorted by title, those rows come last.
          */
         get: operations["searchRecipes"];
         put?: never;
@@ -244,7 +762,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Get one recipe */
+        /**
+         * Get one recipe
+         * @description A recipe an administrator hid is a 404 like one that does not exist, except for its author and the administrators, who get it with its `hiddenAt`.
+         */
         get: operations["getRecipe"];
         /**
          * Update a recipe
@@ -461,7 +982,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a category
-         * @description A 409 rather than a cascade if any recipe still uses it, or if it still has subcategories. Requires the `ADMIN` role.
+         * @description The recipes that have it lose it: `GET /admin/vocabulary/usage` says how many. A 409 if it still has subcategories. Requires the `ADMIN` role.
          */
         delete: operations["deleteCategory"];
         options?: never;
@@ -556,7 +1077,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a tag
-         * @description A 409 rather than a cascade if any recipe still uses it. Requires the `ADMIN` role.
+         * @description The recipes that have it lose it: `GET /admin/vocabulary/usage` says how many. A 409 only if a recipe is given it at the same moment. Requires the `ADMIN` role.
          */
         delete: operations["deleteTag"];
         options?: never;
@@ -702,6 +1223,8 @@ export interface paths {
          * @description Public, since recipes are public. Content never changes behind an id (editing a picture means uploading a new one), which is what makes the year-long `immutable` cache header honest; the `ETag` answers a conditional request with `If-None-Match` by a 304 and no body, which repeats the `Cache-Control` of the 200.
          *
          *     **Never serves the photo of a recipe list**, whoever asks, its owner and an administrator included: that answers 404, exactly like an id that does not exist. A list's photo is read only through its list, `GET /lists/{id}/cover`.
+         *
+         *     **Nor the pictures of a hidden recipe**, except to its author and the administrators, who must then send their token: a 404 again for the others. A picture that a visible recipe or an ingredient uses too stays public.
          */
         get: operations["downloadMedia"];
         put?: never;
@@ -726,6 +1249,8 @@ export interface components {
             detail?: string;
             /** Format: uri */
             instance?: string;
+            /** @description Only on the 403 of `POST /auth/login` that asks for a second factor. */
+            twoFactorToken?: string;
         };
         AuthenticationRequest: {
             username: string;
@@ -733,6 +1258,132 @@ export interface components {
         };
         ReinitPasswordRequest: {
             email: string;
+        };
+        MemberSummaryResponse: {
+            id: string;
+            username: string;
+            admin: boolean;
+            suspended: boolean;
+            /** Format: int64 */
+            recipeCount: number;
+            /** Format: int64 */
+            listCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date
+             * @description The day, in Paris time. Null when they have not logged in since it is recorded.
+             */
+            lastLoginOn: string | null;
+        };
+        MemberResponse: {
+            id: string;
+            username: string;
+            email: string;
+            firstname: string | null;
+            lastname: string | null;
+            admin: boolean;
+            suspended: boolean;
+            /** @description Nobody can disable it, delete it or take its rights away here. */
+            protectedAccount: boolean;
+            twoFactorActive: boolean;
+            /** Format: int64 */
+            recipeCount: number;
+            /** Format: int64 */
+            listCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            approvedAt: string;
+            /**
+             * Format: date
+             * @description The day, in Paris time. Null when they have not logged in since it is recorded.
+             */
+            lastLoginOn: string | null;
+        };
+        RegistrationResponse: {
+            id: string;
+            username: string;
+            email: string;
+            firstname: string | null;
+            lastname: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When it is deleted if nobody approves it by then.
+             */
+            purgedAt: string;
+        };
+        AdminResponse: {
+            id: string;
+            username: string;
+            /** @description False while they still have to set up their codes. */
+            twoFactorActive: boolean;
+            /**
+             * Format: date-time
+             * @description Null when it was not recorded.
+             */
+            grantedAt: string | null;
+            /** @description Null when named on the server, or by an account deleted since. */
+            grantedById: string | null;
+            grantedByUsername: string | null;
+            /** @description Nobody can change this account here. */
+            protectedAccount: boolean;
+        };
+        LoginCodeRequest: {
+            twoFactorToken: string;
+            code: string;
+        };
+        TwoFactorCodeRequest: {
+            code: string;
+        };
+        StartTwoFactorSetupRequest: {
+            currentPassword?: string;
+            code?: string;
+        };
+        VerifyTwoFactorSetupRequest: {
+            setupToken: string;
+            code: string;
+        };
+        CompleteTwoFactorSetupRequest: {
+            setupToken: string;
+        };
+        TwoFactorStatusResponse: {
+            active: boolean;
+            /** Format: date-time */
+            activatedAt: string | null;
+            /**
+             * Format: int32
+             * @description Out of ten.
+             */
+            recoveryCodesLeft: number;
+            /** @description True for an administrator, who cannot turn it off. */
+            mandatory: boolean;
+            /**
+             * Format: date-time
+             * @description When an administrator turned it off. Null again once another one is set up.
+             */
+            resetByAdminAt: string | null;
+        };
+        TwoFactorSetupResponse: {
+            /** @description 32 base32 characters, to type by hand. */
+            secret: string;
+            /** @description What the QR code says. The client draws it. */
+            otpauthUri: string;
+            /** @description To send back with the first code. Opaque. */
+            setupToken: string;
+        };
+        TwoFactorSetupVerifiedResponse: {
+            recoveryCodes: string[];
+            /** @description To send back to finish. Opaque, and not the one of step 1. */
+            setupToken: string;
+        };
+        RecoveryCodesResponse: {
+            recoveryCodes: string[];
+        };
+        AccessTokenResponse: {
+            accessToken: string;
         };
         CreateUserRequest: {
             username: string;
@@ -791,6 +1442,21 @@ export interface components {
             id?: string;
             name?: string;
             subcategories?: components["schemas"]["CategoryTreeResponse"][];
+        };
+        /** @description Each is the number of recipes by id. An id that no recipe uses is absent. */
+        VocabularyUsageResponse: {
+            /** @description Those filed under the category itself, without its subcategories. */
+            categories: {
+                [key: string]: number;
+            };
+            /** @description By tag id. */
+            tags: {
+                [key: string]: number;
+            };
+            /** @description By unit id. */
+            units: {
+                [key: string]: number;
+            };
         };
         TagRequest: {
             name: string;
@@ -942,6 +1608,11 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+            /**
+             * Format: date-time
+             * @description When an administrator hid the recipe. Only its author and the administrators get a hidden one.
+             */
+            hiddenAt?: string | null;
         };
         RecipeSummaryResponse: {
             id?: string;
@@ -955,6 +1626,145 @@ export interface components {
             author?: components["schemas"]["RecipeAuthorResponse"];
             /** Format: date-time */
             createdAt?: string;
+            /**
+             * Format: date-time
+             * @description When an administrator hid the recipe. Only its author and the administrators get a hidden one.
+             */
+            hiddenAt?: string | null;
+            /** @description Only in a list: the recipe is hidden from the caller. Everything but `id` is then null or empty; the id is there to take the recipe out of the list. */
+            unavailable?: boolean;
+        };
+        AdminRecipeResponse: {
+            recipe: components["schemas"]["RecipeResponse"];
+            /**
+             * Format: int64
+             * @description In how many lists it is, all members together. The lists themselves are private.
+             */
+            listCount: number;
+            /**
+             * Format: int64
+             * @description Its visits over the last 30 days.
+             */
+            recentVisits: number;
+        };
+        ComparedPeriod: {
+            /**
+             * Format: date
+             * @description The first day, included, in Paris time.
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description The last day, included.
+             */
+            to: string;
+            /**
+             * Format: date
+             * @description The first day of the period it is compared with, which is as long.
+             */
+            previousFrom: string;
+            /**
+             * Format: date
+             * @description The day before `from`.
+             */
+            previousTo: string;
+        };
+        DailyComparison: {
+            /**
+             * Format: int64
+             * @description The total of the period.
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @description The total of the period before.
+             */
+            previousCount: number;
+            /** @description One number for each day of the period, in order; 0 for a day with nothing. */
+            daily: number[];
+            /** @description The same for the period before. */
+            previousDaily: number[];
+        };
+        VisitCounting: {
+            /** @description Whether visits are being counted. */
+            enabled: boolean;
+            /**
+             * Format: date
+             * @description The first day with a visit, null if there never was one. Before it, a 0 means that nobody counted.
+             */
+            since?: string;
+        };
+        Growth: {
+            /**
+             * Format: int64
+             * @description How many of what exists today were there at the end of the period.
+             */
+            total: number;
+            /**
+             * Format: int64
+             * @description How many of them came during it.
+             */
+            added: number;
+        };
+        DashboardResponse: {
+            period: components["schemas"]["ComparedPeriod"];
+            /**
+             * Format: int64
+             * @description How many accounts wait for an approval, now.
+             */
+            pendingRegistrations: number;
+            members: components["schemas"]["Growth"];
+            recipes: components["schemas"]["Growth"];
+            lists: components["schemas"]["Growth"];
+            createdRecipes: components["schemas"]["DailyComparison"];
+        };
+        VisitsResponse: {
+            period: components["schemas"]["ComparedPeriod"];
+            counting: components["schemas"]["VisitCounting"];
+            visits: components["schemas"]["DailyComparison"];
+        };
+        RecipeVisitsResponse: {
+            id: string;
+            title: string;
+            author: components["schemas"]["RecipeAuthorResponse"];
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When an administrator hid it, or null.
+             */
+            hiddenAt?: string;
+            /**
+             * Format: int64
+             * @description Over the period.
+             */
+            visits: number;
+            /**
+             * Format: int64
+             * @description Over the period before.
+             */
+            previousVisits: number;
+            /**
+             * Format: int64
+             * @description Since it was published, as far as the totals are kept (24 months).
+             */
+            totalVisits: number;
+        };
+        RecipeVisitsDetailResponse: {
+            period: components["schemas"]["ComparedPeriod"];
+            counting: components["schemas"]["VisitCounting"];
+            recipe: components["schemas"]["RecipeVisitsResponse"];
+            /**
+             * Format: int64
+             * @description Its place among all the recipes over the period, 1 for the most visited. Equal ones share it.
+             */
+            rank: number;
+            /**
+             * Format: int64
+             * @description How many recipes there are.
+             */
+            recipeCount: number;
+            visits: components["schemas"]["DailyComparison"];
         };
         RecipeListRequest: {
             /** @description Trimmed. Unique among the caller's lists once accents, case and spacing are ignored. Must contain at least one visible character: a name made only of spaces, zero-width characters, blank-looking letters (the Hangul fillers, the blank Braille pattern) or accents is a 400, and so is a name with a control character or a line break anywhere in it. The 100 characters are counted as UTF-16 units, as Java counts them, so a name of 51 emojis is a 400. */
@@ -1002,6 +1812,62 @@ export interface components {
             sort?: components["schemas"]["SortObject"];
             unpaged?: boolean;
         };
+        /** @description One line of the journal. It holds ids, never names: the names here are looked up when it is read, so those of a deleted member or recipe are null. */
+        AdminActionResponse: {
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** @enum {string} */
+            type: "REGISTRATION_APPROVED" | "REGISTRATION_REJECTED" | "ADMIN_NAMED" | "ADMIN_REMOVED" | "MEMBER_LOGGED_OUT" | "MEMBER_SUSPENDED" | "MEMBER_REINSTATED" | "MEMBER_TWO_FACTOR_RESET" | "MEMBER_DELETED" | "LOGIN_CODE_REFUSED" | "ADMIN_SPACE_CODE_REFUSED" | "RECIPE_UPDATED" | "RECIPE_DELETED" | "RECIPE_HIDDEN" | "RECIPE_SHOWN" | "CATEGORY_CREATED" | "CATEGORY_UPDATED" | "CATEGORY_DELETED" | "TAG_CREATED" | "TAG_UPDATED" | "TAG_DELETED" | "UNIT_CREATED" | "UNIT_UPDATED" | "UNIT_DELETED" | "INGREDIENT_UPDATED" | "INGREDIENT_DELETED";
+            /** @enum {string} */
+            outcome: "SUCCESS" | "FAILURE";
+            /** @description The administrator's account id. */
+            actorId: string;
+            /** @description Null once that account is deleted. */
+            actorUsername: string | null;
+            /** @enum {string} */
+            targetType: "MEMBER" | "RECIPE" | "CATEGORY" | "TAG" | "UNIT" | "INGREDIENT";
+            /** @description Null when the creation of a category, tag or unit failed, since there is nothing to name. */
+            targetId: string | null;
+            /** @description The username, the title or the name of the target. Null once the member or the recipe is deleted; the name of a category, tag, unit or ingredient stays. */
+            targetLabel: string | null;
+        };
+        PageAdminActionResponse: {
+            /** Format: int32 */
+            totalPages?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            size?: number;
+            content?: components["schemas"]["AdminActionResponse"][];
+            /** Format: int32 */
+            number?: number;
+            sort?: components["schemas"]["SortObject"];
+            pageable?: components["schemas"]["PageableObject"];
+            /** Format: int32 */
+            numberOfElements?: number;
+            first?: boolean;
+            last?: boolean;
+            empty?: boolean;
+        };
+        PageMemberSummaryResponse: {
+            /** Format: int32 */
+            totalPages?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            size?: number;
+            content?: components["schemas"]["MemberSummaryResponse"][];
+            /** Format: int32 */
+            number?: number;
+            sort?: components["schemas"]["SortObject"];
+            pageable?: components["schemas"]["PageableObject"];
+            /** Format: int32 */
+            numberOfElements?: number;
+            first?: boolean;
+            last?: boolean;
+            empty?: boolean;
+        };
         PageIngredientResponse: {
             /** Format: int32 */
             totalPages?: number;
@@ -1028,6 +1894,24 @@ export interface components {
             /** Format: int32 */
             size?: number;
             content?: components["schemas"]["RecipeSummaryResponse"][];
+            /** Format: int32 */
+            number?: number;
+            sort?: components["schemas"]["SortObject"];
+            pageable?: components["schemas"]["PageableObject"];
+            /** Format: int32 */
+            numberOfElements?: number;
+            first?: boolean;
+            last?: boolean;
+            empty?: boolean;
+        };
+        PageRecipeVisitsResponse: {
+            /** Format: int32 */
+            totalPages?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            size?: number;
+            content?: components["schemas"]["RecipeVisitsResponse"][];
             /** Format: int32 */
             number?: number;
             sort?: components["schemas"]["SortObject"];
@@ -1119,6 +2003,25 @@ export interface components {
                 "application/problem+json": components["schemas"]["ProblemDetail"];
             };
         };
+        /** @description The caller is not an administrator; or the administration is closed (`type` `urn:recettes:problem:admin-session-closed`); or the code is missing (`urn:recettes:problem:two-factor-code-required`) or wrong (`urn:recettes:problem:two-factor-code-invalid`); or the caller has no second factor yet (`urn:recettes:problem:two-factor-setup-required`). */
+        AdminCodeForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /** @description Too many wrong codes for this account: 5 in 5 minutes, or 20 in a day. */
+        TooManyWrongCodes: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
         /** @description This caller has used up its allowance. The request itself is fine; try again after the delay. */
         TooManyRequests: {
             headers: {
@@ -1141,10 +2044,16 @@ export interface components {
         };
     };
     parameters: {
+        /** @description The first day (`2026-12-01`), in Paris time. Absent: 30 days in all. After `to`, or more than 731 days, is a 400. */
+        PeriodFrom: string;
+        /** @description The last day, included. Absent, today. A day to come is a 400. */
+        PeriodTo: string;
         /** @description The identifier of the resource. */
         ResourceId: string;
         /** @description The identifier of a recipe. */
         RecipeId: string;
+        /** @description A fresh code of the authenticator application. For a recipe, needed only by an administrator who has a second factor and acts on somebody else's. To disable an account or reset its second factor, needed when it is another administrator's. To delete an account or change an administrator's rights, always. */
+        TwoFactorCode: string;
         /** @description Zero-based page index. */
         Page: number;
         /** @description Page size. A value above 100 is capped to 100, not rejected. */
@@ -1193,7 +2102,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description The username and password are right, but an administrator has not approved the account yet. The problem's `type` is `urn:recettes:problem:account-pending-approval`. Only told to whoever knows the password, so it reveals nothing about which accounts exist. */
+            /** @description The username and password are right, and are not enough. The problem's `type` says why: `urn:recettes:problem:account-pending-approval` (an administrator has not approved the account yet), `urn:recettes:problem:two-factor-required` (send a code to `POST /auth/login/code`) or `urn:recettes:problem:two-factor-setup-required` (an administrator must set up their second factor first). The last two carry a `twoFactorToken`, valid 15 minutes: the one to send with the code, or the bearer token for `/users/two-factor/setup`. Only told to whoever knows the password, so it reveals nothing about which accounts exist. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1212,6 +2121,85 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+        };
+    };
+    loginWithCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The signed token. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description The code is wrong or was already used (`type` `urn:recettes:problem:two-factor-code-invalid`), or more than 15 minutes have passed since the password (`urn:recettes:problem:two-factor-login-expired`): start again from `POST /auth/login`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
+        };
+    };
+    loginForMcp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The signed token. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description As for `POST /auth/login/code`: `urn:recettes:problem:two-factor-code-invalid` or `urn:recettes:problem:two-factor-login-expired`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The account is not the owner's. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
         };
     };
     requestPasswordReset: {
@@ -1307,7 +2295,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserResponse"][];
+                    "application/json": components["schemas"]["RegistrationResponse"][];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -1336,6 +2324,15 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description Approved already, by another administrator maybe (`type` `urn:recettes:problem:already-approved`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     rejectRegistration: {
@@ -1360,6 +2357,664 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description Approved already, by another administrator maybe (`type` `urn:recettes:problem:already-approved`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's second factor. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorStatusResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    startTwoFactorSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTwoFactorSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description What to put in the phone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetupResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The password is missing or wrong, or the code is (`type` `urn:recettes:problem:two-factor-code-invalid`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
+            /** @description The server has no encryption key (`type` `urn:recettes:problem:two-factor-unavailable`). Not momentary, so without `Retry-After`. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    verifyTwoFactorSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyTwoFactorSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description The recovery codes to put away. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetupVerifiedResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The code is wrong (`type` `urn:recettes:problem:two-factor-code-invalid`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The setup is more than 15 minutes old, or another one was completed since (`type` `urn:recettes:problem:two-factor-setup-expired`): start again with a new QR code. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The server has no encryption key (`type` `urn:recettes:problem:two-factor-unavailable`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    completeTwoFactorSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteTwoFactorSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description Active. The token to use from now on. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessTokenResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The setup is more than 15 minutes old, or another one was completed since (`type` `urn:recettes:problem:two-factor-setup-expired`): start again with a new QR code. Also when step 2 was skipped. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The server has no encryption key (`type` `urn:recettes:problem:two-factor-unavailable`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    renewRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The new codes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The code is wrong or was already used (`type` `urn:recettes:problem:two-factor-code-invalid`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No second factor is active (`type` `urn:recettes:problem:two-factor-not-active`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
+        };
+    };
+    disableTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Turned off. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The code is wrong or was already used (`type` `urn:recettes:problem:two-factor-code-invalid`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No second factor is active (`type` `urn:recettes:problem:two-factor-not-active`), or the caller is an administrator (`urn:recettes:problem:two-factor-mandatory`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
+        };
+    };
+    openAdminSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Open, for this token. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The code is wrong or was already used (`type` `urn:recettes:problem:two-factor-code-invalid`), the second factor is mandatory and not set up (`urn:recettes:problem:two-factor-setup-required`), or the caller is not an administrator. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No second factor is active (`type` `urn:recettes:problem:two-factor-not-active`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
+        };
+    };
+    searchMembers: {
+        parameters: {
+            query?: {
+                /** @description Part of the username, the first name or the last name, whatever the case. */
+                name?: string;
+                /** @description Only the administrators. */
+                adminsOnly?: boolean;
+                /** @description The column to order by, from a closed set. Defaults to `CREATED_AT`. Any other value is a 400. With `LAST_LOGIN`, those without a date come last in both directions. */
+                sortBy?: "CREATED_AT" | "USERNAME" | "RECIPE_COUNT" | "LIST_COUNT" | "LAST_LOGIN";
+                /** @description Defaults to `DESC`. */
+                direction?: "ASC" | "DESC";
+                /** @description Zero-based page index. */
+                page?: components["parameters"]["Page"];
+                /** @description Page size. A value above 100 is capped to 100, not rejected. */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of members. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageMemberSummaryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The member. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteMember: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A fresh code of the authenticator application. For a recipe, needed only by an administrator who has a second factor and acts on somebody else's. To disable an account or reset its second factor, needed when it is another administrator's. To delete an account or change an administrator's rights, always. */
+                "X-Two-Factor-Code"?: components["parameters"]["TwoFactorCode"];
+            };
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AdminCodeForbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description It is the caller's own account (`type` `urn:recettes:problem:own-account`), or a protected one (`urn:recettes:problem:protected-account`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
+        };
+    };
+    logoutMemberEverywhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    suspendMember: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A fresh code of the authenticator application. For a recipe, needed only by an administrator who has a second factor and acts on somebody else's. To disable an account or reset its second factor, needed when it is another administrator's. To delete an account or change an administrator's rights, always. */
+                "X-Two-Factor-Code"?: components["parameters"]["TwoFactorCode"];
+            };
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AdminCodeForbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description It is the caller's own account (`type` `urn:recettes:problem:own-account`), or a protected one (`urn:recettes:problem:protected-account`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
+        };
+    };
+    reinstateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    resetMemberTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A fresh code of the authenticator application. For a recipe, needed only by an administrator who has a second factor and acts on somebody else's. To disable an account or reset its second factor, needed when it is another administrator's. To delete an account or change an administrator's rights, always. */
+                "X-Two-Factor-Code"?: components["parameters"]["TwoFactorCode"];
+            };
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AdminCodeForbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description No second factor is active (`type` `urn:recettes:problem:two-factor-not-active`), or it is the caller's own account (`urn:recettes:problem:own-account`), or a protected one (`urn:recettes:problem:protected-account`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
+        };
+    };
+    listAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The administrators, the caller included. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminResponse"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    nameAdmin: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A fresh code of the authenticator application. For a recipe, needed only by an administrator who has a second factor and acts on somebody else's. To disable an account or reset its second factor, needed when it is another administrator's. To delete an account or change an administrator's rights, always. */
+                "X-Two-Factor-Code"?: components["parameters"]["TwoFactorCode"];
+            };
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AdminCodeForbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description They are an administrator already (`type` `urn:recettes:problem:already-admin`), or the account is disabled or not approved yet (`urn:recettes:problem:account-not-active`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
+        };
+    };
+    removeAdmin: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A fresh code of the authenticator application. For a recipe, needed only by an administrator who has a second factor and acts on somebody else's. To disable an account or reset its second factor, needed when it is another administrator's. To delete an account or change an administrator's rights, always. */
+                "X-Two-Factor-Code"?: components["parameters"]["TwoFactorCode"];
+            };
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AdminCodeForbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description They are the caller's own rights (`type` `urn:recettes:problem:own-admin-rights`), or the account is protected (`urn:recettes:problem:protected-account`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyWrongCodes"];
+        };
+    };
+    searchAdminActions: {
+        parameters: {
+            query?: {
+                /** @description The first day to include (`2026-12-29`), in Paris time. Absent, from the oldest line. */
+                from?: string;
+                /** @description The last day to include, whole. A day before `from` is a 400. Absent, up to now. */
+                to?: string;
+                /** @description Only what this administrator did. */
+                actorId?: string;
+                /** @description Only this kind of action. Any other value is a 400. */
+                type?: "REGISTRATION_APPROVED" | "REGISTRATION_REJECTED" | "ADMIN_NAMED" | "ADMIN_REMOVED" | "MEMBER_LOGGED_OUT" | "MEMBER_SUSPENDED" | "MEMBER_REINSTATED" | "MEMBER_TWO_FACTOR_RESET" | "MEMBER_DELETED" | "LOGIN_CODE_REFUSED" | "ADMIN_SPACE_CODE_REFUSED" | "RECIPE_UPDATED" | "RECIPE_DELETED" | "RECIPE_HIDDEN" | "RECIPE_SHOWN" | "CATEGORY_CREATED" | "CATEGORY_UPDATED" | "CATEGORY_DELETED" | "TAG_CREATED" | "TAG_UPDATED" | "TAG_DELETED" | "UNIT_CREATED" | "UNIT_UPDATED" | "UNIT_DELETED" | "INGREDIENT_UPDATED" | "INGREDIENT_DELETED";
+                /** @description Zero-based page index. */
+                page?: components["parameters"]["Page"];
+                /** @description Page size. A value above 100 is capped to 100, not rejected. */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of actions, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminActionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     updateUser: {
@@ -1504,6 +3159,266 @@ export interface operations {
             };
         };
     };
+    searchAdminRecipes: {
+        parameters: {
+            query?: {
+                /** @description Part of the title or of the author's username, whatever the case. */
+                titleOrAuthor?: string;
+                /** @description The recipes of this category and of everything filed under it. */
+                categoryId?: string;
+                /** @description `true` for the hidden recipes only, `false` for the others only. Absent means both. */
+                hidden?: boolean;
+                /** @description The column to order by, from a closed set. Defaults to `CREATED_AT`. Any other value is a 400. */
+                sortBy?: "CREATED_AT" | "TITLE" | "AUTHOR";
+                /** @description Defaults to `DESC`. */
+                direction?: "ASC" | "DESC";
+                /** @description Zero-based page index. */
+                page?: components["parameters"]["Page"];
+                /** @description Page size. A value above 100 is capped to 100, not rejected. */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of recipe summaries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageRecipeSummaryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getAdminRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recipe. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRecipeResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    hideRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    showRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query?: {
+                /** @description The first day (`2026-12-01`), in Paris time. Absent: 30 days in all. After `to`, or more than 731 days, is a 400. */
+                from?: components["parameters"]["PeriodFrom"];
+                /** @description The last day, included. Absent, today. A day to come is a 400. */
+                to?: components["parameters"]["PeriodTo"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getVisits: {
+        parameters: {
+            query?: {
+                /** @description The first day (`2026-12-01`), in Paris time. Absent: 30 days in all. After `to`, or more than 731 days, is a 400. */
+                from?: components["parameters"]["PeriodFrom"];
+                /** @description The last day, included. Absent, today. A day to come is a 400. */
+                to?: components["parameters"]["PeriodTo"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    searchRecipeVisits: {
+        parameters: {
+            query?: {
+                /** @description The first day (`2026-12-01`), in Paris time. Absent: 30 days in all. After `to`, or more than 731 days, is a 400. */
+                from?: components["parameters"]["PeriodFrom"];
+                /** @description The last day, included. Absent, today. A day to come is a 400. */
+                to?: components["parameters"]["PeriodTo"];
+                /** @description Part of the title or of the author's username, whatever the case. */
+                titleOrAuthor?: string;
+                /** @description The column to order by, from a closed set. Defaults to `VISITS`. `CHANGE` is the visits gained since the period before. Any other value is a 400. */
+                sortBy?: "VISITS" | "PREVIOUS_VISITS" | "CHANGE" | "TOTAL_VISITS" | "TITLE" | "AUTHOR";
+                /** @description Defaults to `DESC`. */
+                direction?: "ASC" | "DESC";
+                /** @description Zero-based page index. */
+                page?: components["parameters"]["Page"];
+                /** @description Page size. A value above 100 is capped to 100, not rejected. */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of recipes with their figures. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageRecipeVisitsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getRecipeVisits: {
+        parameters: {
+            query?: {
+                /** @description The first day (`2026-12-01`), in Paris time. Absent: 30 days in all. After `to`, or more than 731 days, is a 400. */
+                from?: components["parameters"]["PeriodFrom"];
+                /** @description The last day, included. Absent, today. A day to come is a 400. */
+                to?: components["parameters"]["PeriodTo"];
+            };
+            header?: never;
+            path: {
+                /** @description The identifier of the resource. */
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeVisitsDetailResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getVocabularyUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The number of recipes, by id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VocabularyUsageResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     searchRecipes: {
         parameters: {
             query?: {
@@ -1627,7 +3542,10 @@ export interface operations {
     updateRecipe: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description A fresh code of the authenticator application. For a recipe, needed only by an administrator who has a second factor and acts on somebody else's. To disable an account or reset its second factor, needed when it is another administrator's. To delete an account or change an administrator's rights, always. */
+                "X-Two-Factor-Code"?: components["parameters"]["TwoFactorCode"];
+            };
             path: {
                 /** @description The identifier of the resource. */
                 id: components["parameters"]["ResourceId"];
@@ -1651,7 +3569,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description The recipe is somebody else's and the caller is not an admin. */
+            /** @description The recipe is somebody else's and the caller is not an admin; or is one with a second factor, and the code is missing (`type` `urn:recettes:problem:two-factor-code-required`) or wrong (`urn:recettes:problem:two-factor-code-invalid`), or still has to set one up (`urn:recettes:problem:two-factor-setup-required`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1661,12 +3579,16 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyWrongCodes"];
         };
     };
     deleteRecipe: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description A fresh code of the authenticator application. For a recipe, needed only by an administrator who has a second factor and acts on somebody else's. To disable an account or reset its second factor, needed when it is another administrator's. To delete an account or change an administrator's rights, always. */
+                "X-Two-Factor-Code"?: components["parameters"]["TwoFactorCode"];
+            };
             path: {
                 /** @description The identifier of the resource. */
                 id: components["parameters"]["ResourceId"];
@@ -1683,7 +3605,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            /** @description The recipe is somebody else's and the caller is not an admin. */
+            /** @description The recipe is somebody else's and the caller is not an admin; or is one with a second factor, and the code is missing (`type` `urn:recettes:problem:two-factor-code-required`) or wrong (`urn:recettes:problem:two-factor-code-invalid`), or still has to set one up (`urn:recettes:problem:two-factor-setup-required`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1693,6 +3615,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyWrongCodes"];
         };
     };
     listRecipeLists: {
@@ -2748,7 +4671,7 @@ export interface operations {
                 headers: {
                     /** @description A strong validator built from the stored checksum. */
                     ETag?: string;
-                    /** @description `public, max-age=31536000, immutable` */
+                    /** @description `public, max-age=31536000, immutable`; `no-cache, private` for the picture of a hidden recipe */
                     "Cache-Control"?: string;
                     /** @description `inline`, with a file name we generated, never one the uploader supplied. */
                     "Content-Disposition"?: string;

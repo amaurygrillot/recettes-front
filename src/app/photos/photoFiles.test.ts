@@ -34,7 +34,7 @@ describe('what a refusal of the server means', () => {
       false,
     ],
     [
-      { kind: 'unavailable', ...problem, retryAfterSeconds: 10 },
+      { kind: 'unavailable', ...problem, retryAfterSeconds: 10, reason: undefined },
       'Service momentanément saturé, réessaie',
       true,
     ],

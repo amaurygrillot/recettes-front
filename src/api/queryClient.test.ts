@@ -4,7 +4,13 @@ import { shouldRetryQuery } from './queryClient'
 
 const failures: Record<string, ApiFailure> = {
   network: { kind: 'network' },
-  unavailable: { kind: 'unavailable', status: 503, detail: undefined, retryAfterSeconds: 3 },
+  unavailable: {
+    kind: 'unavailable',
+    status: 503,
+    detail: undefined,
+    retryAfterSeconds: 3,
+    reason: undefined,
+  },
   serverError: { kind: 'server-error', status: 500, detail: undefined },
   notFound: { kind: 'not-found', status: 404, detail: undefined },
   forbidden: { kind: 'forbidden', status: 403, detail: undefined, reason: undefined },
