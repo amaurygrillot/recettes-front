@@ -12,6 +12,7 @@ export function AdminMoreScreen() {
   return (
     <AdminPage title={strings.title}>
       <nav aria-label={strings.title} className="flex flex-col gap-3.5">
+        <LinkRow to={paths.adminCategories} icon="grid" label={strings.vocabulary} />
         <LinkRow to={paths.adminActions} icon="list-bullet" label={strings.actions} />
         <LinkRow to={paths.twoFactor} icon="lock" {...strings.twoFactor} />
         <LinkRow to={paths.home} icon="home" label={strings.backToSite} />

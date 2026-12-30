@@ -1,9 +1,8 @@
 import type { Member } from '../../../api/members'
 import { AdminCard } from '../../../app/admin/AdminCard'
 import { LoadFailure } from '../../../app/admin/LoadFailure'
-import { paths } from '../../../app/paths'
+import { adminRecipeSearchPath, paths } from '../../../app/paths'
 import { isUnavailable } from '../../../app/recipeCards'
-import { criteriaToParams, EMPTY_CRITERIA } from '../../../app/searchCriteria'
 import { useRecipeFeed } from '../../../app/useRecipeFeed'
 import { EntryRow } from '../../../components/EntryRow/EntryRow'
 import { LinkButton } from '../../../components/LinkButton/LinkButton'
@@ -44,10 +43,10 @@ function LatestRecipes({ member: { id, username, recipeCount } }: { member: Memb
   return (
     <>
       <ul>
-        {recipes.map(({ id: recipeId, path, title, coverUrls, createdAt }) => (
+        {recipes.map(({ id: recipeId, title, coverUrls, createdAt }) => (
           <li key={recipeId}>
             <EntryRow
-              to={path}
+              to={paths.adminRecipe(recipeId)}
               leading={<Thumbnail url={coverUrls[0]} />}
               title={title}
               detail={createdAt === undefined ? undefined : formatShortDate(createdAt)}
@@ -55,12 +54,7 @@ function LatestRecipes({ member: { id, username, recipeCount } }: { member: Memb
           </li>
         ))}
       </ul>
-      <LinkButton
-        to={`${paths.search}?${criteriaToParams({ ...EMPTY_CRITERIA, author: username }).toString()}`}
-        variant="quiet"
-        size="medium"
-        fullWidth
-      >
+      <LinkButton to={adminRecipeSearchPath(username)} variant="quiet" size="medium" fullWidth>
         {words.all(recipeCount)}
       </LinkButton>
     </>

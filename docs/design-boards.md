@@ -291,8 +291,8 @@ Built from `Compte-page`, `Compte-etats` and `Compte-grands-ecrans`, checked at 
 
 ### The frame, the accounts at the door, the journal (`Admin-comptes`, 96, `Admin-journal`, 92, `Admin-connexion`, 88, and `Admin-questions`, 90 and 94)
 
-Built and checked at 390, 1024 and 1280 px, and against a real back end. The pages built so far are the ones in the menus: the dashboard,
-the recipes, the categories and the visits each come with their own entry.
+Built and checked at 390, 1024 and 1280 px, and against a real back end. The pages built so far are the ones in the menus: the dashboard
+and the visits each come with their own entry.
 
 - **For anybody else, `/admin` is an unknown address** (`AdminFrame`): the « page introuvable » of the site, in the shell of the site, for a
   visitor too. No login is offered, which would admit that something is there. An administrator whose session ended logs in as usual, then
@@ -330,6 +330,31 @@ real back end: name, disable an administrator (code), enable, a refused code, de
 - **Your own account and the protected one** have no action at all, only the sentence that says why. The server refuses them as well.
 - The last login is a day, kept only since the administration exists: « pas encore vue » does not mean « never came ». Past thirty days it is a date.
 - A `409` or a `404` closes the question, reads the account again and says what changed (`conflicts` in the strings of the screen).
+
+### The recipes (`Admin-recettes`, 99)
+
+`/admin/recettes` (search over titles and authors, main category and order in the address), `/admin/recettes/:id`. Checked at 390, 1024 and 1280 px and
+against a real back end.
+
+- **« La page du site, en lecture »**: both pages lay the recipe out with the same `src/app/recipePage/RecipeLayout`, which takes what is around it: on the
+  site the setting of the quantities, the cooking mode and « Ajouter à une liste »; here only « Masquer » and « Supprimer », in the bar above the tabs on a phone.
+- **Hiding and showing again ask nothing**: both are undone by the same button. No code either (the contract has none).
+- **Deleting** is the `DangerSheet`, with the title to type. Unlike an account, the server deletes a recipe for an administrator who has no
+  second factor (when the option is off): the sheet then has no code field (`codeOptional`).
+- The other orders and the empty search's « Voir toutes les recettes » are additions; the order is a drop-down on a wide screen only, as on the board.
+- « 96 visites » comes with the page of the visits it opens.
+
+### The shared words (`Admin-categories`, 100)
+
+`/admin/categories`, `/admin/categories/tags`, `/admin/categories/unites`: one screen, its words by kind (`kinds`). Checked at 390 and 1280 px and against a real back end.
+
+- **Categories have levels** (decided with the owner: the board draws one): each is indented under its parent and the form has « Rangée dans », without
+  the category itself nor what is filed under it. A count is that of the category alone, without its subcategories, as the server gives it.
+- **The server replaces the whole word**: what is not shown (a unit that is never written, `hidden`) is sent back as it was (`WordRequest`).
+- **What cannot be deleted says why on its own line**, before any question: a unit in use, a category that has others under it. The board has no
+  sentence for the second.
+- One name per kind, whatever the capitals and the accents: the `409` is told with the name as the list writes it.
+- Until the counts are known the list is not shown: « pas encore utilisée » would be false.
 
 ## RichTextEditor (`Editeur-texte-riche`)
 

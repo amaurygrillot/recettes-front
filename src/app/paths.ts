@@ -43,11 +43,22 @@ export const paths = {
   adminMemberPattern: '/admin/membres/:id',
   adminMember: (id: string) => `/admin/membres/${id}`,
   adminNaming: '/admin/membres/nommer',
+  adminRecipes: '/admin/recettes',
+  adminRecipePattern: '/admin/recettes/:id',
+  adminRecipe: (id: string) => `/admin/recettes/${id}`,
+  adminCategories: '/admin/categories',
+  adminTags: '/admin/categories/tags',
+  adminUnits: '/admin/categories/unites',
   adminActions: '/admin/actions',
   adminMore: '/admin/plus',
   privacy: '/confidentialite',
   legalNotice: '/mentions-legales',
 } as const
+
+/** The recipes to moderate whose title or author says this. */
+export function adminRecipeSearchPath(titleOrAuthor: string): string {
+  return `${paths.adminRecipes}?${new URLSearchParams({ recherche: titleOrAuthor }).toString()}`
+}
 
 /** The results of a category: what a category tile of the home page leads to. */
 export function categoryResultsPath(categoryId: string): string {

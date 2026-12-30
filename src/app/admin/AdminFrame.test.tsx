@@ -84,6 +84,8 @@ describe('who may come in', () => {
     expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual([
       expect.stringContaining('Comptes'),
       'Membres',
+      'Recettes',
+      'Catégories',
       'Actions',
       'Retour au site',
     ])

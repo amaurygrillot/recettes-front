@@ -109,6 +109,16 @@ export function RowChevron() {
   )
 }
 
-export function DataCell({ children }: { children: ReactNode }) {
-  return <td className="h-16 px-3 py-2">{children}</td>
+export interface DataCellProps {
+  /** How many columns it takes: what replaces a line in place (a form) takes them all. */
+  columns?: number
+  children: ReactNode
+}
+
+export function DataCell({ columns = 1, children }: DataCellProps) {
+  return (
+    <td colSpan={columns} className="h-16 px-3 py-2">
+      {children}
+    </td>
+  )
 }

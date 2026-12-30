@@ -20,11 +20,27 @@ export const strings = {
   count: members,
   sort: 'Trier',
   sorts: {
-    CREATED_AT: { DESC: 'Inscription, récente d’abord', ASC: 'Inscription, ancienne d’abord' },
-    USERNAME: { ASC: 'Nom, de A à Z', DESC: 'Nom, de Z à A' },
-    RECIPE_COUNT: { DESC: 'Recettes, du plus au moins', ASC: 'Recettes, du moins au plus' },
-    LIST_COUNT: { DESC: 'Listes, du plus au moins', ASC: 'Listes, du moins au plus' },
-    LAST_LOGIN: { DESC: 'Connexion, récente d’abord', ASC: 'Connexion, ancienne d’abord' },
+    CREATED_AT: {
+      first: 'DESC',
+      DESC: 'Inscription, récente d’abord',
+      ASC: 'Inscription, ancienne d’abord',
+    },
+    USERNAME: { first: 'ASC', ASC: 'Nom, de A à Z', DESC: 'Nom, de Z à A' },
+    RECIPE_COUNT: {
+      first: 'DESC',
+      DESC: 'Recettes, du plus au moins',
+      ASC: 'Recettes, du moins au plus',
+    },
+    LIST_COUNT: {
+      first: 'DESC',
+      DESC: 'Listes, du plus au moins',
+      ASC: 'Listes, du moins au plus',
+    },
+    LAST_LOGIN: {
+      first: 'DESC',
+      DESC: 'Connexion, récente d’abord',
+      ASC: 'Connexion, ancienne d’abord',
+    },
   },
   everybody: 'Tous',
   admins: 'Admins',

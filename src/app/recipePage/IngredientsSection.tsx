@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import type { IngredientGroupView } from '../../../../app/recipeView'
-import { IngredientText } from '../../../../components/IngredientText/IngredientText'
-import { strings } from '../../strings'
+import type { IngredientGroupView } from '../recipeView'
+import { IngredientText } from '../../components/IngredientText/IngredientText'
+import { strings } from './strings'
 
 export interface IngredientsSectionProps {
   groups: readonly IngredientGroupView[]

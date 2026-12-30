@@ -3,7 +3,7 @@ import { api } from './client'
 import { unwrap } from './unwrap'
 
 // Categories, tags and units are the vocabulary recipes are written with. All three are public,
-// small and not paginated. Writing them is admin-only and has no screen yet.
+// small and not paginated. An administrator writes them: `vocabulary.ts`.
 
 export const referenceDataKeys = {
   categories: ['categories'] as const,

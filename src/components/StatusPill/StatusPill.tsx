@@ -3,7 +3,16 @@ import { Icon } from '../Icon/Icon'
 import type { IconName } from '../Icon/iconShapes'
 
 export type StatusPillTone =
-  'on' | 'off' | 'hidden' | 'failed' | 'waiting' | 'urgent' | 'todo' | 'locked' | 'blocked'
+  | 'on'
+  | 'off'
+  | 'visible'
+  | 'hidden'
+  | 'failed'
+  | 'waiting'
+  | 'urgent'
+  | 'todo'
+  | 'locked'
+  | 'blocked'
 
 export interface StatusPillProps {
   /** Said in words and by an icon, never by the colour alone. */
@@ -14,6 +23,7 @@ export interface StatusPillProps {
 const TONES: Record<StatusPillTone, { look: string; icon: IconName }> = {
   on: { look: 'border-herb bg-herb-bg text-herb', icon: 'check' },
   off: { look: 'border-ink-500 bg-paper-50 text-ink-700', icon: 'minus' },
+  visible: { look: 'border-herb bg-herb-bg text-herb', icon: 'eye' },
   hidden: { look: 'border-ink-500 bg-paper-50 text-ink-700', icon: 'eye-off' },
   failed: { look: 'border-brick bg-brick-bg text-brick', icon: 'alert' },
   waiting: { look: 'border-ink-500 bg-paper-50 text-ink-700', icon: 'clock' },

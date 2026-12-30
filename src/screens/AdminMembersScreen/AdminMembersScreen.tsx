@@ -57,9 +57,9 @@ export function AdminMembersScreen() {
           ) : (
             <PillSelect
               label={strings.sort}
-              value={filters.sort}
-              options={filters.sortChoices}
-              onChange={filters.choose}
+              value={filters.sort.value}
+              options={filters.sort.options}
+              onChange={filters.sort.choose}
             />
           )}
           <FilterChip

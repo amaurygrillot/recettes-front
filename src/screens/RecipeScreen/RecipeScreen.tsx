@@ -9,7 +9,7 @@ import { useJustPublished } from '../../app/useJustPublished'
 import { IconButton } from '../../components/IconButton/IconButton'
 import { PublishedDialog } from './components/PublishedDialog/PublishedDialog'
 import { ReadyRecipe } from './components/ReadyRecipe/ReadyRecipe'
-import { RecipeSkeleton } from './components/RecipeSkeleton/RecipeSkeleton'
+import { RecipeSkeleton } from '../../app/recipePage/RecipeSkeleton'
 import { useRecipeView } from '../../app/useRecipeView'
 import { strings } from './strings'
 
