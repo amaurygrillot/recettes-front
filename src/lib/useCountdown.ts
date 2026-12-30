@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 
 /**
- * A countdown in whole seconds: `start()` sets it to `seconds`, then it goes down to 0 and stays
- * there. Idle (0) until started. It counts the seconds the page lets it count: a tab asleep waits.
+ * A countdown in whole seconds: `start()` sets it to `seconds`, or to the wait it is given, then it goes
+ * down to 0 and stays there. Idle (0) until started. It counts the seconds the page lets it count: a tab asleep waits.
  */
-export function useCountdown(seconds: number): { remaining: number; start: () => void } {
+export function useCountdown(seconds = 0): {
+  remaining: number
+  start: (from?: number) => void
+} {
   const [remaining, setRemaining] = useState(0)
 
   useEffect(() => {
@@ -19,8 +22,8 @@ export function useCountdown(seconds: number): { remaining: number; start: () =>
 
   return {
     remaining,
-    start: () => {
-      setRemaining(seconds)
+    start: (from = seconds) => {
+      setRemaining(from)
     },
   }
 }

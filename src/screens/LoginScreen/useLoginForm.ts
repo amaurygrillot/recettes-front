@@ -1,13 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { useNavigate, useSearchParams } from 'react-router'
 import { useLogin } from '../../api/auth'
 import type { ApiFailure } from '../../api/failure'
 import { failureMessage } from '../../app/failureMessage'
-import { returnPathFrom } from '../../app/paths'
 import { logger } from '../../lib/logger'
 import { loginSchema, type LoginForm } from './loginSchema'
 import { strings } from './strings'
+import { useEnterSite } from './useEnterSite'
 
 /**
  * A refused login is the one thing a 401 means here, an account still waiting for approval the
@@ -21,19 +20,21 @@ function loginFailureText(failure: ApiFailure): string {
   return failureMessage(failure)
 }
 
-/** The login form: validates, logs in, then goes back to the page that asked for a login. */
-export function useLoginForm() {
-  const navigate = useNavigate()
-  const [search] = useSearchParams()
+/** The login form: validates, then logs in and goes back to the page that asked for it, or on to the code. */
+export function useLoginForm(onCodeNeeded: (twoFactorToken: string) => void) {
+  const enterSite = useEnterSite()
   const login = useLogin()
   const form = useForm<LoginForm>({ resolver: zodResolver(loginSchema) })
 
   const submit = form.handleSubmit((credentials) => {
     login.mutate(credentials, {
-      onSuccess: () => {
-        const destination = returnPathFrom(search)
-        logger.info('Logged in, going back', { path: destination })
-        void navigate(destination, { replace: true })
+      onSuccess: (outcome) => {
+        if (outcome.step === 'signed-in') {
+          enterSite()
+          return
+        }
+        logger.info('Password accepted: the account asks for a code')
+        onCodeNeeded(outcome.twoFactorToken)
       },
     })
   })

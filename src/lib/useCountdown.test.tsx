@@ -30,6 +30,17 @@ describe('useCountdown', () => {
     expect(result.current.remaining).toBe(0)
   })
 
+  it('starts from the wait it is given, known only when it starts', () => {
+    const { result } = renderHook(() => useCountdown())
+
+    act(() => {
+      result.current.start(2)
+    })
+    pass(1)
+
+    expect(result.current.remaining).toBe(1)
+  })
+
   it('goes down a second at a time from the start, then stays at 0', () => {
     const { result } = renderHook(() => useCountdown(3))
 

@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { CodeField, type CodeFieldProps } from '../../../components/CodeField/CodeField'
 import { TextField } from '../../../components/TextField/TextField'
 import { strings } from '../strings'
 import { StyleguideSection } from './StyleguideSection'
@@ -42,7 +44,24 @@ export function FieldsSection() {
             disabled
           />
         </StyleguideSpecimen>
+        <StyleguideSpecimen label={fields.code}>
+          <TypedCode initial="482" />
+        </StyleguideSpecimen>
+        <StyleguideSpecimen label={fields.codeRefused}>
+          <TypedCode initial="482913" error={fields.codeRefusal} />
+        </StyleguideSpecimen>
+        <StyleguideSpecimen label={fields.codeOff}>
+          <TypedCode initial="" disabled />
+        </StyleguideSpecimen>
       </div>
     </StyleguideSection>
   )
+}
+
+function TypedCode({
+  initial,
+  ...props
+}: { initial: string } & Pick<CodeFieldProps, 'error' | 'disabled'>) {
+  const [code, setCode] = useState(initial)
+  return <CodeField {...props} value={code} onChange={setCode} />
 }

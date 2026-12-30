@@ -130,6 +130,9 @@ Things the generated client does not hide:
   end every session of the account. Its `401` is handled like an expiry; the account page signs the member in again
   after a password change (`usePasswordChange`) and sends them to the login screen after « Me déconnecter partout »
   (`app/loginNotice.ts`).
+- **A protected account logs in in two steps**: `useLogin` answers a `LoginOutcome`, « signed in » or « a code is needed » with the
+  `twoFactorToken` of `POST /auth/login/code`. That token, like any code, is a secret: in memory only, never logged, stored or put in an address.
+  Whatever asks for a code uses `CodeField` and `src/app/codeEntry` ([docs/design-boards.md](docs/design-boards.md)).
 - Password-reset e-mails link to `/reset-password?token=…&email=…`. **That path is fixed by the back's configuration**
   (`app.password-reset.frontend-reset-url`); change both together or not at all.
 - Roles: `USER` can write recipes and create ingredients; only `ADMIN` can create or change categories, tags, units.

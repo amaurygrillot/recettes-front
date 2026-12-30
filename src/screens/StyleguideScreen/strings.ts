@@ -75,6 +75,10 @@ export const strings = {
     author: 'Auteur',
     authorValue: 'Ajouté par Amaury',
     authorHint: "Seul l'auteur peut modifier ce champ.",
+    code: 'Code en cours de saisie',
+    codeRefused: 'Code refusé',
+    codeRefusal: 'Ce code ne marche pas.',
+    codeOff: 'Code, trop d’essais',
   },
   emojis: {
     title: 'Émojis',

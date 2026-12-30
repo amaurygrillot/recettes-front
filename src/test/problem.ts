@@ -12,14 +12,19 @@ export function problemResponse(
   )
 }
 
-/** A problem the back end types (`urn:recettes:problem:<reason>`), which the screens tell apart by `reason`. */
-export function typedProblemResponse(status: number, reason: string) {
+/** A problem the back end types (`urn:recettes:problem:<reason>`), which the screens tell apart by `reason`, with the properties it adds to it. */
+export function typedProblemResponse(
+  status: number,
+  reason: string,
+  properties: Record<string, unknown> = {},
+) {
   return HttpResponse.json(
     {
       type: `urn:recettes:problem:${reason}`,
       status,
       title: 'Problem',
       detail: 'What the back end said',
+      ...properties,
     },
     { status, headers: { 'Content-Type': 'application/problem+json' } },
   )
