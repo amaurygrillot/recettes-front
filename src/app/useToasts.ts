@@ -24,6 +24,11 @@ export interface SuccessOptions {
   action?: NoticeAction | undefined
   /** The message names something of any length: it is shown on two lines at most. */
   brief?: boolean | undefined
+  /**
+   * What the notification can still take back, done once it goes away by itself, and only then: neither when it was
+   * taken back nor when the member leaves. It stays `lastsMs` for that.
+   */
+  afterwards?: { lastsMs: number; run: () => void } | undefined
   /** Notifications that share it replace one another: only the latest removal can be taken back. */
   replaces?: string | undefined
 }
@@ -49,6 +54,7 @@ export interface Notice {
   message: string
   detail?: string | undefined
   action?: NoticeAction | undefined
+  afterwards?: SuccessOptions['afterwards']
   brief?: boolean | undefined
   replaces?: string | undefined
   /** The member it was said to (`undefined`: nobody was signed in): it goes with them. */

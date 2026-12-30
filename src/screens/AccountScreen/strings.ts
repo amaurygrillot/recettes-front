@@ -84,21 +84,16 @@ export const strings = {
   },
   myRecipes: 'Mes recettes',
   myLists: 'Mes listes',
+  administration: {
+    label: 'Administration',
+    hint: 'Membres, recettes, statistiques, catégories',
+  },
   logout: {
     button: 'Se déconnecter',
-    title: 'Te déconnecter ?',
-    description: 'Tes recettes restent en sécurité. Tu pourras te reconnecter quand tu veux.',
-    stay: 'Rester connecté',
-    confirm: 'Se déconnecter',
   },
   // Ends the sessions of every device, this one included (`POST /users/logout-everywhere`).
   everywhere: {
     button: 'Me déconnecter partout',
-    title: 'Te déconnecter partout ?',
-    description:
-      'Tes sessions se ferment sur tous tes appareils, celui-ci compris : pratique après un oubli sur un appareil prêté. Tu pourras te reconnecter avec ton mot de passe.',
-    stay: 'Rester connecté',
-    confirm: 'Me déconnecter partout',
     failure: 'Tes sessions n’ont pas été fermées.',
   },
   // What goes is said plainly, twice: on the page, then in the question (docs/account-deletion.md).

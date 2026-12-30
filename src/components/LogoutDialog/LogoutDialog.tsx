@@ -1,6 +1,6 @@
-import { AlertDialog } from '../../../../components/AlertDialog/AlertDialog'
-import { Button } from '../../../../components/Button/Button'
-import { strings } from '../../strings'
+import { AlertDialog } from '../AlertDialog/AlertDialog'
+import { Button } from '../Button/Button'
+import { strings } from './strings'
 
 export interface LogoutDialogProps {
   open: boolean
@@ -11,8 +11,6 @@ export interface LogoutDialogProps {
   onStay: () => void
   onConfirm: () => void
 }
-
-const TEXTS = { device: strings.logout, everywhere: strings.everywhere }
 
 /**
  * Asks before signing out, here or everywhere. Signing out destroys nothing, so the badge is butter,
@@ -25,7 +23,7 @@ export function LogoutDialog({
   onStay,
   onConfirm,
 }: LogoutDialogProps) {
-  const texts = TEXTS[scope]
+  const texts = strings[scope]
   return (
     <AlertDialog open={open} icon="log-out" title={texts.title} description={texts.description}>
       <Button fullWidth onClick={onStay}>

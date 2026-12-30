@@ -246,7 +246,6 @@ Built and checked at 390 and 1280 px, and against a real back end, with `ADMIN_T
 - **The file of codes** holds the date and the ten codes, as on the board, and not the username: found by somebody else, it opens nothing by itself.
 - **An administrator who must** gets in with a token that opens the setup only; it is sent for these calls in place of a session's (`client.ts`
   leaves an `Authorization` header that is already there). The session starts with the last step.
-- « Ton compte est protégé » leads to the home page until the administration exists; « Ouvrir l'espace admin » comes with it.
 - Not on the boards: what « Changer de téléphone » and « Refaire des codes de secours » ask (`CodeSheet`, the one question for a code, with a
   recovery code accepted), a setup that took more than 15 minutes, a server without its key, and the card while it loads or fails.
 - `mandatory` comes from the server: with the option off, an administrator may turn it off like anybody.
@@ -258,7 +257,7 @@ Built from `Compte-page`, `Compte-etats` and `Compte-grands-ecrans`, checked at 
 
 - **Layout**: a title, the identity block (96 px avatar, username, address when known, role pill: « Membre » or « Administrateur »),
   four cards (Profil, Adresse e-mail, Mot de passe, Double authentification), the « Mes recettes » row and « Se déconnecter » at the bottom. **From 600 px** the
-  sections have a 200 px index on the left (`SectionIndex`, sticky: each entry scrolls to its card, the yellow pill follows the card being
+  sections have a 200 px index on the left (248 px from 1024 px; `SectionIndex`, sticky: each entry scrolls to its card, the yellow pill follows the card being
   read, `useActiveSection`), the cards are the rest of the width (800 px at most), and « Se déconnecter » moves into the index after a dashed
   rule, with « Me déconnecter partout » after it (not on the boards, [security-follow-up.md](security-follow-up.md#the-account-page)). From 1024 px the first and last names, and the new password and its confirmation, share a row, and the buttons are as wide as their words.
 - **Each card is saved on its own**: a button that is dashed until something changes, then primary; a « Modifications non enregistrées »
@@ -286,7 +285,32 @@ Built from `Compte-page`, `Compte-etats` and `Compte-grands-ecrans`, checked at 
   `GET /users/me` returning the `UserResponse` (then only `useKnownAccount` starts fetching, and the page can have its « Chargement de ton compte… » skeleton
   of the board). A renamed member keeps their old username in the token until the next sign-in, so a reload shows the old one again; the app shows
   the new one for the life of the tab (`sessionStore.rename`).
-- **Left out**: the « Administration » row (the pages it leads to are not designed yet).
+- **« Administration »**, for administrators only, after « Mes listes »: the one way in from the site (`Compte-double-authentification`, 64).
+
+## The administration (`/admin`)
+
+### The frame, the accounts at the door, the journal (`Admin-comptes`, 96, `Admin-journal`, 92, `Admin-connexion`, 88, and `Admin-questions`, 90 and 94)
+
+Built and checked at 390, 1024 and 1280 px, and against a real back end. The pages built so far are the ones in the menus: the dashboard, the members,
+the recipes, the categories and the visits each come with their own entry.
+
+- **For anybody else, `/admin` is an unknown address** (`AdminFrame`): the « page introuvable » of the site, in the shell of the site, for a
+  visitor too. No login is offered, which would admit that something is there. An administrator whose session ended logs in as usual, then
+  comes from « Compte ». The code of the pages is in a chunk of its own; the server is what protects the data.
+- **Closed, not signed out** (`useAdminDoor`): any read or action refused with `admin-session-closed` replaces the frame with « Espace admin »
+  and a code; the address does not change, so the same page comes back. What was being typed in a page does not survive it. No recovery code: the server
+  refuses it there. Nothing is read on a timer: each request would keep the administration open on a forgotten screen.
+- **Two answers that are not on the boards**: `two-factor-setup-required` (the option was turned on during the session) sends to « Compte »
+  to protect the account; a plain `403` (no longer an administrator) shows the unknown address again.
+- **The ten seconds of an approval** (`useApproval`): the e-mail leaves with the approval, so the front waits before sending it, and the
+  notification is the clock. Held under the pointer, it holds the approval; « Annuler » is therefore always true. The wait goes on from one
+  page to another; closing the tab, reloading or signing out before the end sends nothing and the account still waits (decided with the owner).
+  The « Validation… » button of the board is not shown: the card has left by then, and comes back if the server refuses.
+- « Déjà traité ailleurs » is the dashed note of the board, for an approval and for a refusal; a `404` says that the account is gone.
+- **The journal** says what the server records: no detail page, no duration and no chevron (these are the console's). A deleted member or
+  recipe has no name left: « Un compte refusé », « un compte supprimé ». The filters are in the address.
+- **From 1024 to 1199 px** the column of the menu leaves no room for a table: the lines stay cards, and « Admin » stays by the title (`--breakpoint-wide`).
+- « Actions » in the menu, « Journal des actions » in the page, as on the boards.
 
 ## RichTextEditor (`Editeur-texte-riche`)
 

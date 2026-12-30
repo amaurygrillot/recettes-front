@@ -5,6 +5,7 @@ const { failures, feedFailures } = strings
 
 function forbiddenMessage(reason: ForbiddenReason | undefined): string {
   if (reason === 'two-factor-setup-required') return failures.twoFactorSetupRequired
+  if (reason === 'admin-session-closed') return failures.adminClosed
   if (reason === 'two-factor-code-invalid') return failures.codeRefused
   return failures.forbidden
 }

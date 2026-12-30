@@ -6,15 +6,22 @@ const SUCCESS_DURATION_MS = 4000
 export interface TimedNoticeProps {
   /** It may be held on the screen: while the pointer is on it or one of its buttons has the focus. */
   holdable: boolean
+  /** How long it stays, when it is not the four seconds of a success. */
+  lastsMs?: number | undefined
   onExpire: () => void
   children: ReactNode
 }
 
 /**
  * A notification that goes away by itself. One that can be taken back (« Annuler ») waits for as long as it
- * is being reached for, and then stays its four seconds again.
+ * is being reached for, and then stays its time again.
  */
-export function TimedNotice({ holdable, onExpire, children }: TimedNoticeProps) {
+export function TimedNotice({
+  holdable,
+  lastsMs = SUCCESS_DURATION_MS,
+  onExpire,
+  children,
+}: TimedNoticeProps) {
   const [pointed, setPointed] = useState(false)
   const [focused, setFocused] = useState(false)
   const held = holdable && (pointed || focused)
@@ -28,11 +35,11 @@ export function TimedNotice({ holdable, onExpire, children }: TimedNoticeProps) 
     if (held) return undefined
     const timer = setTimeout(() => {
       expire.current()
-    }, SUCCESS_DURATION_MS)
+    }, lastsMs)
     return () => {
       clearTimeout(timer)
     }
-  }, [held])
+  }, [held, lastsMs])
 
   return (
     // The handlers watch what is inside: the element itself is nothing.

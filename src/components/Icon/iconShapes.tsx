@@ -132,6 +132,12 @@ const ICON_SHAPES = {
       <path d="M12 7.4 V7.5" />
     </>
   ),
+  chart: (
+    <>
+      <path d="M4 20 H20" />
+      <path d="M6.5 20 V13 M12 20 V6 M17.5 20 V10" />
+    </>
+  ),
   clock: (
     <>
       <circle cx="12" cy="12" r="9" />

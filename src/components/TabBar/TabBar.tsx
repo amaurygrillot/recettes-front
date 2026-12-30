@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { Link } from 'react-router'
 import { classNames } from '../../lib/classNames'
+import { CountBadge } from '../CountBadge/CountBadge'
 import { CreateLink } from '../CreateLink/CreateLink'
 import { Icon } from '../Icon/Icon'
 import type { IconName } from '../Icon/iconShapes'
@@ -9,6 +10,8 @@ import { useNavigationActive } from './useNavigationActive'
 interface NavigationEntry {
   label: string
   icon: IconName
+  /** What waits behind it: a number on the icon, and the words that say it (« 3 en attente »). */
+  waiting?: { count: number; label: string } | undefined
 }
 
 /** A tab that leads to a page. */
@@ -70,7 +73,7 @@ const TAB_ACTIVE = 'font-bold text-ink-900'
 const TAB_IDLE = 'text-ink-700 active:text-ink-900'
 
 // The yellow pill is what says « you are here »; pressed shows the dashed ink outline of the design.
-const PILL = 'grid h-9 w-16 shrink-0 place-items-center rounded-pill border-2'
+const PILL = 'relative grid h-9 w-16 shrink-0 place-items-center rounded-pill border-2'
 const PILL_ACTIVE = 'border-ink-900 bg-butter-300'
 const PILL_IDLE =
   'border-transparent group-active:border-dashed group-active:border-ink-900 group-active:bg-butter-200'
@@ -80,8 +83,14 @@ function TabFace({ item, active }: { item: NavigationEntry; active: boolean }) {
     <>
       <span className={classNames(PILL, active ? PILL_ACTIVE : PILL_IDLE)}>
         <Icon name={item.icon} strokeWidth={active ? 2.5 : 2.2} />
+        {item.waiting && (
+          <span className="absolute -top-2 -right-1">
+            <CountBadge count={item.waiting.count} />
+          </span>
+        )}
       </span>
       {item.label}
+      {item.waiting && <span className="sr-only">, {item.waiting.label}</span>}
     </>
   )
 }

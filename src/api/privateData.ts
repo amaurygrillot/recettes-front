@@ -2,6 +2,7 @@ import type { Query, QueryClient } from '@tanstack/react-query'
 import { logger } from '../lib/logger'
 import { forgetOtherMembers, forgetThisDevice } from '../lib/memberStorage'
 import { listCoverKeys, listKeys } from './listKeys'
+import { adminKeys, ADMIN_DESK_KEY } from './adminKeys'
 import { hiddenPictureKeys } from './media'
 import { holdsHiddenRecipe, recipeKeys } from './recipes'
 import { sessionStore, type Session, type SessionStore } from './sessionStore'
@@ -17,6 +18,8 @@ const PRIVATE_ROOTS: readonly unknown[] = [
   listCoverKeys.all[0],
   twoFactorKeys.all[0],
   hiddenPictureKeys.all[0],
+  adminKeys.all[0],
+  ADMIN_DESK_KEY[0],
 ]
 
 function isPrivateQuery({ queryKey }: Pick<Query, 'queryKey'>): boolean {

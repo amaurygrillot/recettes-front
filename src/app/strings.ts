@@ -119,6 +119,7 @@ export const strings = {
     forbidden: "Tu n'as pas le droit de faire cette action.",
     twoFactorSetupRequired:
       'Protège d’abord ton compte : page Compte, puis « Double authentification ».',
+    adminClosed: 'L’espace admin s’est refermé. Tape un nouveau code, puis réessaie.',
     codeRefused: 'Ce code ne marche pas, ou il a déjà servi. Recommence avec le suivant.',
     notFound: "Cet élément n'existe pas ou a été supprimé.",
     conflict: 'Cet élément existe déjà.',

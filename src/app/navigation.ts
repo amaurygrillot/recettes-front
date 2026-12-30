@@ -35,11 +35,16 @@ export function canCreateRecipes(session: Session): boolean {
   return session.status === 'member' && session.roles.includes('USER')
 }
 
+/** Whether the administration exists for this person. The server stays the authority. */
+export function isAdministrator(session: Session): boolean {
+  return session.status === 'member' && session.roles.includes('ADMIN')
+}
+
 /**
  * Whether to offer to change or delete a recipe: its author, and an administrator. The server
  * stays the authority (a refused change answers 403).
  */
 export function canManageRecipe(session: Session, authorId: string | undefined): boolean {
   if (session.status !== 'member') return false
-  return session.roles.includes('ADMIN') || (authorId !== undefined && session.userId === authorId)
+  return isAdministrator(session) || (authorId !== undefined && session.userId === authorId)
 }

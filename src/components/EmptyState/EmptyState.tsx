@@ -15,6 +15,8 @@ export interface EmptyStateProps {
   size?: StateSize
   /** `1` when the block is the whole page's message (a recipe that does not exist); `2` otherwise. */
   headingLevel?: 1 | 2
+  /** On the page itself, without the dashed frame. */
+  bare?: boolean
 }
 
 const TITLES: Record<StateSize, string> = {
@@ -30,12 +32,14 @@ export function EmptyState({
   children,
   size = 'regular',
   headingLevel = 2,
+  bare = false,
 }: EmptyStateProps) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
   return (
     <div
       className={classNames(
-        'flex flex-col items-center rounded-xl border-2 border-dashed border-ink-500 bg-paper-50 text-center',
+        'flex flex-col items-center text-center',
+        !bare && 'rounded-xl border-2 border-dashed border-ink-500 bg-paper-50',
         STATE_FRAMES[size],
       )}
     >

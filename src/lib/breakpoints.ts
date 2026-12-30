@@ -6,6 +6,9 @@ export const TABLET_QUERY = '(min-width: 600px)'
 /** From a desktop: the bar at the top and the wide layouts (`--breakpoint-desktop`). */
 export const DESKTOP_QUERY = '(min-width: 1024px)'
 
+/** Where a table fits beside the column of the administration (`--breakpoint-wide`); narrower, its lines are cards. */
+export const WIDE_QUERY = '(min-width: 1200px)'
+
 /** A finger rather than a mouse: what has a camera to take a photo with, whatever its width. */
 export const COARSE_POINTER_QUERY = '(pointer: coarse)'
 
