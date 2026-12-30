@@ -8,6 +8,7 @@ import { sessionStore } from '../../api/sessionStore'
 import { accountKeys, type Account } from '../../api/users'
 import { loginNoticeOf } from '../../app/loginNotice'
 import { ToastsProvider } from '../../app/ToastsProvider'
+import { forgetCodeLogin, pendingCodeLogin } from '../../app/pendingCodeLogin'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
 import { fakeToken } from '../../test/fakeToken'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
@@ -891,6 +892,25 @@ describe('AccountScreen', () => {
       await waitFor(() => {
         expect(change()).toBeDisabled()
       })
+    })
+
+    it('goes on to the code of the login screen for an account with a second factor', async () => {
+      server.use(
+        http.put(updateUrl, () => updated()),
+        http.post(loginUrl, () =>
+          typedProblemResponse(403, 'two-factor-required', { twoFactorToken: 'step-one' }),
+        ),
+      )
+      const user = userEvent.setup()
+      renderAccount()
+
+      await changePassword(user)
+
+      expect(
+        await screen.findByText('Page de connexion ?retour=%2Fcompte password-changed'),
+      ).toBeVisible()
+      expect(pendingCodeLogin()).toBe('step-one')
+      forgetCodeLogin()
     })
 
     it('sends the member to the login screen, which says why, when signing in again fails', async () => {

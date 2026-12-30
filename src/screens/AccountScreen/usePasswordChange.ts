@@ -7,6 +7,7 @@ import { useUpdateUser } from '../../api/users'
 import { isCommonPassword, keepsPasswordRule } from '../../app/authValidation'
 import { useLeaveToLogin } from '../../app/loginNotice'
 import { paths } from '../../app/paths'
+import { leaveCodeLogin } from '../../app/pendingCodeLogin'
 import { strings as appStrings } from '../../app/strings'
 import { useToasts } from '../../app/useToasts'
 import { logger } from '../../lib/logger'
@@ -31,8 +32,8 @@ function fieldRefusal(
 /**
  * The password card: the current password proves who asks, the new one has the rule of the
  * registration. A new password ends every session of the account, this one included, so the member
- * is signed in again with it at once; if that fails, they are sent to the login screen, which says
- * why. Once changed the fields are emptied: no password stays on the screen.
+ * is signed in again with it at once. An account with a second factor goes to the login screen for its
+ * code; if signing in fails, that screen says why. Once changed the fields are emptied: no password stays on the screen.
  */
 export function usePasswordChange(member: Member) {
   const toasts = useToasts()
@@ -49,7 +50,13 @@ export function usePasswordChange(member: Member) {
     login.mutate(
       { username: member.username, password: newPassword },
       {
-        onSuccess: () => {
+        onSuccess: (outcome) => {
+          if (outcome.step === 'code-needed') {
+            logger.info('The new password needs a code: on to the second step of the login')
+            leaveCodeLogin(outcome.twoFactorToken)
+            leaveToLogin('password-changed', paths.account)
+            return
+          }
           logger.info('Signed in again with the new password')
           form.reset(EMPTY)
           toasts.success(strings.password.changed)

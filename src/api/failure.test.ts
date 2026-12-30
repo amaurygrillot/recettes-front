@@ -89,6 +89,13 @@ describe('failureFromResponse', () => {
     expect(failureFromResponse(answer(403), body)).toMatchObject({ kind: 'forbidden', reason })
   })
 
+  it('carries what the second step of the login needs', () => {
+    const body = { ...problem, type: `${PROBLEM_TYPE}two-factor-required`, twoFactorToken: 'jwt' }
+
+    expect(failureFromResponse(answer(403), body)).toMatchObject({ twoFactorToken: 'jwt' })
+    expect(failureFromResponse(answer(403), problem)).toMatchObject({ twoFactorToken: undefined })
+  })
+
   it.each([['two-factor-code-invalid'], ['two-factor-login-expired']] as const)(
     'tells a 401 of type « %s » by its problem type',
     (reason) => {

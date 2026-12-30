@@ -82,7 +82,12 @@ export type ApiFailure =
       readonly reason: UnauthorizedReason | undefined
     })
   /** 403: authenticated but not allowed (also a wrong current password on account updates), or something is still missing (an approval, a code: `reason`). */
-  | (ProblemInfo & { readonly kind: 'forbidden'; readonly reason: ForbiddenReason | undefined })
+  | (ProblemInfo & {
+      readonly kind: 'forbidden'
+      readonly reason: ForbiddenReason | undefined
+      /** With `two-factor-required` and `two-factor-setup-required`: what the next step of the login needs. A secret, never logged. */
+      readonly twoFactorToken?: string | undefined
+    })
   /** 404: the resource in the path does not exist. */
   | (ProblemInfo & { readonly kind: 'not-found' })
   /** 409: duplicate username, e-mail or name; a row still in use; a limit of the recipe lists, an account that cannot be changed that way (`reason`). */
@@ -150,6 +155,11 @@ function readReason<Reason extends string>(
   return reasons.find((reason) => body.type === `${PROBLEM_TYPE_PREFIX}${reason}`)
 }
 
+function readTwoFactorToken(body: unknown): string | undefined {
+  if (typeof body !== 'object' || body === null || !('twoFactorToken' in body)) return undefined
+  return typeof body.twoFactorToken === 'string' ? body.twoFactorToken : undefined
+}
+
 /** `Retry-After` is whole seconds on this back end; an HTTP date or garbage reads as « not said ». */
 function readRetryAfter(response: Response): number | undefined {
   const raw = response.headers.get('Retry-After')
@@ -170,7 +180,12 @@ export function failureFromResponse(response: Response, body: unknown): ApiFailu
     case 401:
       return { kind: 'unauthorized', ...info, reason: readReason(body, UNAUTHORIZED_REASONS) }
     case 403:
-      return { kind: 'forbidden', ...info, reason: readReason(body, FORBIDDEN_REASONS) }
+      return {
+        kind: 'forbidden',
+        ...info,
+        reason: readReason(body, FORBIDDEN_REASONS),
+        twoFactorToken: readTwoFactorToken(body),
+      }
     case 404:
       return { kind: 'not-found', ...info }
     case 408:

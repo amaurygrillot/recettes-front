@@ -220,6 +220,21 @@ cream badge (paper-50, 2 px ink, radius 22), band or stripes; the cocotte is 88 
   button is `busy` with the board's wording (« Création du compte… », « Envoi… », « Modification… », « Connexion… »). The shared texts
   and limits are in `app/strings.ts` (`auth`) and `app/authValidation.ts`.
 
+### The second step of the sign-in (`Admin-connexion`, 88)
+
+Only an account with a second factor sees it; the first step stays the sign-in everybody knows (settled with the user, 2026-12-30: board 88 also
+draws an « Étape 1 sur 2 », which would tell nobody anything, since the site does not know yet who is protected).
+
+- `CodeField` (shared): one real field under six drawn cells. It is never sent by itself, a refused code stays on the screen, and the next
+  keystroke starts another one. « Le code change dans 18 s » follows this device's clock.
+- `StepProgress` (shared) and `src/app/codeEntry` (`useCodeEntry`, `CodeSubmitButton`): what a code's refusals mean is the same wherever one is asked for.
+- **One sentence for a wrong code and a code already used**, where the board has two: the server gives one answer for both.
+- After too many tries the button counts the wait down (« Valider dans 4 min 38 s »), from `Retry-After`; a daily limit counts in hours.
+- Not on the board: a code sent more than 15 minutes after the password leads back to the first step, which says why.
+- « J'ai tout perdu » (`Admin-code-mise-en-place`, 89) is a sentence, not a form: an administrator resets the second factor in person.
+- **A password change of a protected account** ends its session and asks for a code: the account page hands the login screen the token of its
+  second step (`src/app/pendingCodeLogin.ts`, in memory only: it is a secret), so that the password is not typed again.
+
 ## AccountScreen (`/compte`)
 
 Built from `Compte-page`, `Compte-etats` and `Compte-grands-ecrans`, checked at 390, 768 and 1280 px. A page for members only (the

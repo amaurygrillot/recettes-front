@@ -3,14 +3,21 @@ import { logger } from '../lib/logger'
 import { forgetOtherMembers, forgetThisDevice } from '../lib/memberStorage'
 import { listCoverKeys, listKeys } from './listKeys'
 import { sessionStore, type Session, type SessionStore } from './sessionStore'
+import { twoFactorKeys } from './twoFactor'
 
 /**
- * Lists, what they hold and their photos are private to one member, and a device may be shared:
+ * Lists, what they hold, their photos and the second factor are private to one member, and a device may be shared:
  * nothing of one member may be on screen for the next. The query cache is therefore emptied of
  * everything private whenever the person changes hands (see `bindPrivateData`).
  */
+const PRIVATE_ROOTS: readonly unknown[] = [
+  listKeys.all[0],
+  listCoverKeys.all[0],
+  twoFactorKeys.all[0],
+]
+
 function isPrivateQuery(queryKey: readonly unknown[]): boolean {
-  return queryKey[0] === listKeys.all[0] || queryKey[0] === listCoverKeys.all[0]
+  return PRIVATE_ROOTS.includes(queryKey[0])
 }
 
 /**
