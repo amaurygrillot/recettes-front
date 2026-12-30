@@ -96,12 +96,30 @@ export const strings = {
     passwordCommon: 'Ce mot de passe fait partie des plus utilisés : choisis-en un autre.',
   },
 
+  // In place of the title of a recipe an administrator hid from the member.
+  unavailableRecipe: 'Recette indisponible',
+  // An administrator acts on somebody else's recipe, and the server wants a code.
+  recipeCode: {
+    deletion: {
+      title: 'Un code pour confirmer',
+      text: 'Cette recette n’est pas la tienne. Tape un code pour la supprimer.',
+      confirm: 'Supprimer la recette',
+    },
+    change: {
+      title: 'Un code pour confirmer',
+      text: 'Cette recette n’est pas la tienne. Tape un code pour enregistrer tes changements.',
+      confirm: 'Enregistrer',
+    },
+  },
   // What a failed call means for the person, one sentence per cause (api/failure.ts).
   failures: {
     network: 'Impossible de joindre le serveur. Vérifie ta connexion, puis réessaie.',
     invalidRequest: 'Certaines informations ne sont pas valides. Vérifie ta saisie, puis réessaie.',
     unauthorized: 'Connecte-toi pour continuer.',
     forbidden: "Tu n'as pas le droit de faire cette action.",
+    twoFactorSetupRequired:
+      'Protège d’abord ton compte : page Compte, puis « Double authentification ».',
+    codeRefused: 'Ce code ne marche pas, ou il a déjà servi. Recommence avec le suivant.',
     notFound: "Cet élément n'existe pas ou a été supprimé.",
     conflict: 'Cet élément existe déjà.',
     payloadTooLarge: 'Ce fichier est trop lourd. Choisis une photo de 8 Mo au plus.',

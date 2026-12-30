@@ -7,12 +7,12 @@ import { NO_FILTERS } from '../../../app/recipeSearch/filterChoices'
 import { ResultsBar } from '../../../app/recipeSearch/ResultsBar/ResultsBar'
 import { SearchResults } from '../../../app/recipeSearch/SearchResults/SearchResults'
 import { strings as searchStrings } from '../../../app/recipeSearch/strings'
+import type { RecipeEntry } from '../../../app/recipeCards'
 import { SearchEntryField } from '../../../app/SearchEntryField'
 import { activeFilterCount } from '../../../app/searchCriteria'
 import { useSearchOverlay } from '../../../app/useSearchOverlay'
 import { ActiveFilters } from '../../../components/ActiveFilters/ActiveFilters'
 import { FiltersButton } from '../../../components/FiltersButton/FiltersButton'
-import type { RecipeCardModel } from '../../../components/RecipeCard/RecipeCard'
 import { useLayoutKind } from '../../../lib/useLayoutKind'
 import { strings } from '../strings'
 import type { ListSearch } from '../useListSearch'
@@ -30,7 +30,7 @@ export interface ListContentProps {
   list: RecipeList
   search: ListSearch
   /** What goes under each card while the list is managed. */
-  below?: ((recipe: RecipeCardModel) => ReactNode) | undefined
+  below?: ((recipe: RecipeEntry) => ReactNode) | undefined
   /** « Tout effacer » is about to take its own button off the page: the focus has to go elsewhere. */
   onClearing: () => void
 }

@@ -2,6 +2,8 @@ import { act, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useListCover, useLists } from '../api/lists'
+import { hiddenPictureKeys } from '../api/media'
+import { recipeKeys } from '../api/recipes'
 import { sessionStore } from '../api/sessionStore'
 import { memberKey } from '../lib/memberStorage'
 import { API_BASE_URL } from '../api/apiConfig'
@@ -176,5 +178,26 @@ describe('private data on a shared device', () => {
     })
 
     expect(window.localStorage.getItem(memberKey('u-anne', 'draft.new'))).toBeNull()
+  })
+})
+
+describe('a hidden recipe on a shared device', () => {
+  it('goes with its author, while the recipes everybody sees stay', () => {
+    sessionStore.signIn(tokenOf.anne)
+    const { client } = renderPage()
+    client.setQueryData(recipeKeys.detail('hidden'), {
+      id: 'hidden',
+      hiddenAt: '2026-12-28T10:00:00Z',
+    })
+    client.setQueryData(recipeKeys.detail('public'), { id: 'public', hiddenAt: null })
+    client.setQueryData(hiddenPictureKeys.one('m-1', 'full'), new Blob(['photo']))
+
+    act(() => {
+      sessionStore.signOut()
+    })
+
+    expect(client.getQueryData(recipeKeys.detail('hidden'))).toBeUndefined()
+    expect(client.getQueryData(hiddenPictureKeys.one('m-1', 'full'))).toBeUndefined()
+    expect(client.getQueryData(recipeKeys.detail('public'))).toBeDefined()
   })
 })

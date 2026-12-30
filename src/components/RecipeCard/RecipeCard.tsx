@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { formatRelativeDate } from '../../lib/formatRelativeDate'
 import { CardPill } from '../CardPill/CardPill'
+import { StatusPill } from '../StatusPill/StatusPill'
 import { CoverArrows } from './CoverArrows'
 import { CoverPhoto } from './CoverPhoto'
 import { strings } from './strings'
@@ -22,6 +23,8 @@ export interface RecipeCardModel {
   author: string | undefined
   /** ISO date-time. */
   createdAt: string | undefined
+  /** An administrator hid it: only its author and the administrators see the card, which says so. */
+  hidden?: boolean
 }
 
 export interface RecipeCardProps {
@@ -52,13 +55,15 @@ export function RecipeCard({ recipe, corner }: RecipeCardProps) {
       <Link
         to={recipe.path}
         aria-labelledby={titleId}
+        aria-description={recipe.hidden === true ? strings.hidden : undefined}
         onKeyDown={slider.onKeyDown}
         className="block h-full overflow-hidden rounded-xl border-2 border-ink-900 bg-paper-50 text-ink-900 shadow-card focus-visible:outline-offset-4 active:translate-0.5 active:bg-butter-100 active:shadow-none"
       >
         <CoverPhoto urls={recipe.coverUrls} slider={slider} />
         <div className="flex flex-col gap-2.5 px-4.5 pt-3.5 pb-4">
-          {recipe.categories.length > 0 && (
+          {(recipe.hidden === true || recipe.categories.length > 0) && (
             <div className="flex flex-wrap gap-2">
+              {recipe.hidden === true && <StatusPill tone="hidden">{strings.hidden}</StatusPill>}
               {recipe.categories.map((name) => (
                 <CardPill key={name} tone="category">
                   {name}

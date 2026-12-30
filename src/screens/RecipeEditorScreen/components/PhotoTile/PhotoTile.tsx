@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { mediaUrl } from '../../../../api/media'
+import { useState, type ReactNode } from 'react'
+import { mediaUrl, useHiddenPictures } from '../../../../api/media'
 import { classNames } from '../../../../lib/classNames'
 import { Icon } from '../../../../components/Icon/Icon'
 import { strings } from '../../strings'
@@ -19,6 +19,24 @@ export interface PhotoTileProps {
   onRemove: () => void
   /** The field of its description. */
   children: ReactNode
+}
+
+/** A picture of the recipe. The public read is refused when the recipe is hidden: it is then read with the token. */
+function StoredPhoto({ mediaId }: { mediaId: string }) {
+  const [refused, setRefused] = useState(false)
+  const { urlOf } = useHiddenPictures(refused ? [{ id: mediaId, variant: 'thumbnail' }] : [])
+  const url = refused ? urlOf(mediaId, 'thumbnail') : mediaUrl(mediaId, 'thumbnail')
+  if (url === undefined) return null
+  return (
+    <img
+      src={url}
+      alt=""
+      className="size-full object-cover"
+      onError={() => {
+        setRefused(true)
+      }}
+    />
+  )
 }
 
 /**
@@ -49,7 +67,7 @@ export function PhotoTile({
       )}
     >
       <div className="relative aspect-4/3 border-b-2 border-ink-900 bg-paper-200">
-        <img src={mediaUrl(mediaId, 'thumbnail')} alt="" className="size-full object-cover" />
+        <StoredPhoto mediaId={mediaId} />
         <span
           className={classNames(
             'absolute top-2 left-2 inline-flex h-8 items-center rounded-pill border-2 border-ink-900 px-2.5 text-detail font-bold',

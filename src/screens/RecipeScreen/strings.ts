@@ -10,6 +10,13 @@ export const strings = {
     see: 'Voir la recette',
     another: 'Écrire une autre recette',
   },
+  // Only its author and the administrators can read this.
+  hidden: {
+    author: (date: string) =>
+      `Masquée par l’admin le ${date}. Les autres membres ne la voient plus.`,
+    administrator: (date: string) =>
+      `Masquée le ${date}. Son auteur la voit encore, avec cette mention.`,
+  },
   byline: 'Par',
   added: (date: string) => `ajoutée le ${date}`,
   modified: (date: string) => `modifiée le ${date}`,

@@ -1,7 +1,9 @@
-import type { QueryClient } from '@tanstack/react-query'
+import type { Query, QueryClient } from '@tanstack/react-query'
 import { logger } from '../lib/logger'
 import { forgetOtherMembers, forgetThisDevice } from '../lib/memberStorage'
 import { listCoverKeys, listKeys } from './listKeys'
+import { hiddenPictureKeys } from './media'
+import { holdsHiddenRecipe, recipeKeys } from './recipes'
 import { sessionStore, type Session, type SessionStore } from './sessionStore'
 import { twoFactorKeys } from './twoFactor'
 
@@ -14,10 +16,16 @@ const PRIVATE_ROOTS: readonly unknown[] = [
   listKeys.all[0],
   listCoverKeys.all[0],
   twoFactorKeys.all[0],
+  hiddenPictureKeys.all[0],
 ]
 
-function isPrivateQuery(queryKey: readonly unknown[]): boolean {
+function isPrivateQuery({ queryKey }: Pick<Query, 'queryKey'>): boolean {
   return PRIVATE_ROOTS.includes(queryKey[0])
+}
+
+/** Recipes are public, except an answer that shows its author or an administrator one that is hidden. */
+function showsHiddenRecipe({ queryKey, state }: Pick<Query, 'queryKey' | 'state'>): boolean {
+  return queryKey[0] === recipeKeys.all[0] && holdsHiddenRecipe(state.data)
 }
 
 /**
@@ -25,7 +33,9 @@ function isPrivateQuery(queryKey: readonly unknown[]): boolean {
  * removed from the cache would stay on screen, with its data, until its component renders again.
  */
 export function clearPrivateQueries(queryClient: QueryClient, refetch: boolean): void {
-  const predicate = (query: { queryKey: readonly unknown[] }) => isPrivateQuery(query.queryKey)
+  // Read again by whoever shows it, as anybody may.
+  void queryClient.resetQueries({ predicate: showsHiddenRecipe })
+  const predicate = isPrivateQuery
   if (refetch) {
     void queryClient.resetQueries({ predicate })
     return
@@ -40,11 +50,14 @@ export function clearPrivateQueries(queryClient: QueryClient, refetch: boolean):
 }
 
 /** Only the photos: what the lists say can stay on screen under the session dialog, the photos cannot. */
-export function clearListPhotos(queryClient: QueryClient): void {
+export function clearPrivatePhotos(queryClient: QueryClient): void {
   // The token is already gone: asking for them again could only earn a 401 each.
   queryClient
     .getQueryCache()
-    .findAll({ queryKey: listCoverKeys.all })
+    .findAll({
+      predicate: ({ queryKey }) =>
+        queryKey[0] === listCoverKeys.all[0] || queryKey[0] === hiddenPictureKeys.all[0],
+    })
     .forEach((query) => {
       query.reset()
     })
@@ -76,8 +89,8 @@ export function bindPrivateData(queryClient: QueryClient, session: SessionSource
     const before = previous
     previous = next
     if (next.status === 'expired') {
-      clearListPhotos(queryClient)
-      logger.info('The photos of the lists were dropped: the session is over')
+      clearPrivatePhotos(queryClient)
+      logger.info('The private photos were dropped: the session is over')
     } else if (next.status === 'visitor' && before.status !== 'visitor') {
       clearPrivateQueries(queryClient, false)
       logger.info('The private data was dropped: the session ended')

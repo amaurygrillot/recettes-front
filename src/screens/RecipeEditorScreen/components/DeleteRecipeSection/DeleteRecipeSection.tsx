@@ -1,5 +1,5 @@
+import { RecipeDeletionDialogs } from '../../../../app/RecipeDeletionDialogs'
 import { useRecipeDeletion } from '../../../../app/useRecipeDeletion'
-import { DeleteRecipeDialog } from '../../../../components/DeleteRecipeDialog/DeleteRecipeDialog'
 import { DeletionFailureBanner } from '../../../../components/DeletionFailureBanner/DeletionFailureBanner'
 import { Icon } from '../../../../components/Icon/Icon'
 import { strings } from '../../strings'
@@ -30,13 +30,7 @@ export function DeleteRecipeSection({ recipeId, recipeTitle }: DeleteRecipeSecti
         <Icon name="trash" size={24} strokeWidth={2.4} />
         {strings.deleteLink}
       </button>
-      <DeleteRecipeDialog
-        open={deletion.dialogOpen}
-        recipeTitle={recipeTitle}
-        busy={deletion.pending}
-        onCancel={deletion.cancel}
-        onConfirm={deletion.confirm}
-      />
+      <RecipeDeletionDialogs deletion={deletion} recipeTitle={recipeTitle} />
     </div>
   )
 }

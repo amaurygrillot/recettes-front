@@ -1,10 +1,13 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, type ApiFailure } from '../../api/failure'
 import { uploadMedia } from '../../api/media'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../test/server'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import {
+  API,
   deferred,
   fillMinimalRecipe,
   findForm,
@@ -425,5 +428,39 @@ describe('RecipeEditorScreen: the cover photos', () => {
         steps: [{ pictures: [{ mediaId: 'm-up1' }] }],
       })
     })
+  })
+})
+
+describe('RecipeEditorScreen: the photos of a hidden recipe', () => {
+  beforeEach(() => {
+    installMatchMedia(390)
+    signInAsMember()
+  })
+
+  afterEach(() => {
+    removeMatchMedia()
+    window.localStorage.clear()
+  })
+
+  it('reads with the token a photo that everybody is refused', async () => {
+    useEditorBackend()
+    let reader: string | null = null
+    server.use(
+      http.get(`${API}/media/m-1`, ({ request }) => {
+        reader = request.headers.get('Authorization')
+        return new HttpResponse('photo', { headers: { 'Content-Type': 'image/jpeg' } })
+      }),
+    )
+    renderEditor('/recettes/r-1/modifier')
+    await findForm()
+    const image = document.querySelector('img[src*="/media/m-1"]')
+    if (image === null) throw new Error('The photo was expected')
+
+    fireEvent.error(image)
+
+    await waitFor(() => {
+      expect(document.querySelector('img[src^="blob:"]')).not.toBeNull()
+    })
+    expect(reader).toMatch(/^Bearer /)
   })
 })

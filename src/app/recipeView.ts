@@ -1,8 +1,9 @@
-import { mediaUrl } from '../api/media'
+import { mediaUrl, type PictureUrlOf } from '../api/media'
 import type { components } from '../api/schema'
 import type { SliderPhoto } from '../components/PhotoSlider/PhotoSlider'
 import type { ViewerPhoto } from '../components/PhotoViewer/PhotoViewer'
 import { formatLongDate } from '../lib/formatLongDate'
+import { formatShortDate } from '../lib/formatShortDate'
 import { ingredientLine, type IngredientLine } from '../lib/ingredientLine'
 import type { BaseYield } from '../lib/quantityFactor'
 
@@ -38,6 +39,8 @@ export interface RecipeView {
   addedOn: string | undefined
   /** Only when the recipe was changed on another day than the one it was added. */
   modifiedOn: string | undefined
+  /** When an administrator hid it: only its author and the administrators still get it. */
+  hiddenOn: string | undefined
   introduction: string | undefined
   photos: readonly SliderPhoto[]
   /** What the recipe makes, when its author said it: what its amounts can be adapted to. */
@@ -63,19 +66,17 @@ function namesOf(items: readonly { name?: string }[] | undefined): string[] {
 }
 
 /** The pictures of a recipe or of a step, each with its full-size and its thumbnail address. */
-function photosOf(pictures: readonly Schemas['RecipePictureResponse'][] | undefined): StepPhoto[] {
-  return (pictures ?? []).flatMap(({ mediaId, altText }) =>
-    mediaId
-      ? [
-          {
-            id: mediaId,
-            url: mediaUrl(mediaId),
-            thumbnailUrl: mediaUrl(mediaId, 'thumbnail'),
-            alt: altText ?? '',
-          },
-        ]
-      : [],
-  )
+function photosOf(
+  pictures: readonly Schemas['RecipePictureResponse'][] | undefined,
+  urlOf: PictureUrlOf,
+): StepPhoto[] {
+  return (pictures ?? []).flatMap(({ mediaId, altText }) => {
+    if (!mediaId) return []
+    const url = urlOf(mediaId, 'full')
+    const thumbnailUrl = urlOf(mediaId, 'thumbnail')
+    if (url === undefined || thumbnailUrl === undefined) return []
+    return [{ id: mediaId, url, thumbnailUrl, alt: altText ?? '' }]
+  })
 }
 
 /**
@@ -108,8 +109,14 @@ function groupOf(group: Schemas['RecipeIngredientGroupResponse']): IngredientGro
   return { title: nonBlank(group.title), lines }
 }
 
-/** The page of a recipe, or nothing for a response that has no id or no title (it could not be shown). */
-export function toRecipeView(recipe: Schemas['RecipeResponse']): RecipeView | undefined {
+/**
+ * The page of a recipe, or nothing for a response that has no id or no title (it could not be shown). `urlOf` says
+ * where its pictures are shown from, for a hidden recipe (`useRecipeView`).
+ */
+export function toRecipeView(
+  recipe: Schemas['RecipeResponse'],
+  urlOf: PictureUrlOf = mediaUrl,
+): RecipeView | undefined {
   const { id, title } = recipe
   if (!id || !title) return undefined
 
@@ -125,9 +132,10 @@ export function toRecipeView(recipe: Schemas['RecipeResponse']): RecipeView | un
     authorId: recipe.author?.id,
     authorName: recipe.author?.username,
     addedOn,
+    hiddenOn: recipe.hiddenAt ? formatShortDate(recipe.hiddenAt) : undefined,
     modifiedOn: changedOn !== undefined && changedOn !== addedOn ? changedOn : undefined,
     introduction: hasText(introduction) ? introduction : undefined,
-    photos: photosOf(recipe.coverPictures),
+    photos: photosOf(recipe.coverPictures, urlOf),
     // An older back end sends no field at all, which is the same as a recipe that does not say.
     baseYield: recipe.recipeYield
       ? { count: recipe.recipeYield.quantity, word: recipe.recipeYield.label }
@@ -136,7 +144,7 @@ export function toRecipeView(recipe: Schemas['RecipeResponse']): RecipeView | un
       .map(groupOf)
       .filter((group) => group.lines.length > 0),
     steps: (recipe.steps ?? [])
-      .map((step) => ({ html: step.instruction ?? '', photos: photosOf(step.pictures) }))
+      .map((step) => ({ html: step.instruction ?? '', photos: photosOf(step.pictures, urlOf) }))
       // A step may be only pictures; one with neither words nor a picture says nothing.
       .filter((step) => hasText(step.html) || step.photos.length > 0)
       .map((step, position) => ({ number: position + 1, ...step })),

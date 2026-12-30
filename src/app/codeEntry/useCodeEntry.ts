@@ -39,7 +39,8 @@ export interface CodeEntry {
   refuse: (failure: ApiFailure) => void
 }
 
-function isCodeRefused(failure: ApiFailure): boolean {
+/** This very code was refused: wrong, or already used. */
+export function isCodeRefused(failure: ApiFailure): boolean {
   return (
     (failure.kind === 'unauthorized' || failure.kind === 'forbidden') &&
     failure.reason === 'two-factor-code-invalid'

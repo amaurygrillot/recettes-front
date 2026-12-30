@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { API_BASE_URL } from '../api/apiConfig'
-import { recipeCardsOf, toRecipeCard } from './recipeCards'
+import { hiddenCoversOf, recipeCardsOf, toRecipeCard } from './recipeCards'
 
 const named = (...names: string[]) => names.map((name) => ({ id: `id-${name}`, name }))
 
@@ -150,5 +150,46 @@ describe('recipeCardsOf', () => {
   it('is empty for no page, or pages with no content', () => {
     expect(recipeCardsOf([])).toEqual([])
     expect(recipeCardsOf([{}, { content: [] }])).toEqual([])
+  })
+})
+
+describe('hidden recipes', () => {
+  const HIDDEN = {
+    id: 'h',
+    title: 'Gratin',
+    hiddenAt: '2026-12-28T10:00:00Z',
+    coverMediaIds: ['m-1', 'm-2'],
+  }
+
+  it('lists the pictures to read with the token, those of the hidden recipes only', () => {
+    expect(hiddenCoversOf([{ content: [HIDDEN, { id: 'v', coverMediaIds: ['m-9'] }] }])).toEqual([
+      { id: 'm-1', variant: 'thumbnail' },
+      { id: 'm-2', variant: 'thumbnail' },
+    ])
+  })
+
+  it('never points at the public address, and leaves out a picture that is not read yet', () => {
+    expect(recipeCardsOf([{ content: [HIDDEN] }])).toMatchObject([{ hidden: true, coverUrls: [] }])
+    expect(
+      recipeCardsOf([{ content: [HIDDEN] }], (id) => (id === 'm-2' ? 'blob:2' : undefined)),
+    ).toMatchObject([{ coverUrls: ['blob:2'] }])
+  })
+
+  it('keeps the place of a recipe hidden from the member, which has nothing but its id', () => {
+    expect(
+      recipeCardsOf([
+        {
+          content: [
+            { id: 'a', title: 'A' },
+            { id: 'x', unavailable: true },
+            { id: 'b', title: 'B' },
+          ],
+        },
+      ]).map(({ id, title }) => [id, title]),
+    ).toEqual([
+      ['a', 'A'],
+      ['x', 'Recette indisponible'],
+      ['b', 'B'],
+    ])
   })
 })

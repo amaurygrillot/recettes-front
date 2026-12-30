@@ -10,7 +10,7 @@ import { IconButton } from '../../components/IconButton/IconButton'
 import { PublishedDialog } from './components/PublishedDialog/PublishedDialog'
 import { ReadyRecipe } from './components/ReadyRecipe/ReadyRecipe'
 import { RecipeSkeleton } from './components/RecipeSkeleton/RecipeSkeleton'
-import { toRecipeView } from '../../app/recipeView'
+import { useRecipeView } from '../../app/useRecipeView'
 import { strings } from './strings'
 
 /**
@@ -20,6 +20,7 @@ import { strings } from './strings'
 export function RecipeScreen() {
   const { id = '' } = useParams()
   const recipe = useRecipe(id)
+  const shown = useRecipeView(recipe.data)
   const goBack = useGoBack(paths.home)
   const published = useJustPublished()
   // The page has its own actions; the shell's « + » would only cover the cook's tip.
@@ -44,7 +45,7 @@ export function RecipeScreen() {
     )
   }
 
-  if (recipe.data === undefined) {
+  if (shown.status === 'loading') {
     return (
       <main className="mx-auto max-w-160 py-4 desktop:max-w-none desktop:py-8">
         <div className="mb-4">{backButton}</div>
@@ -53,10 +54,9 @@ export function RecipeScreen() {
     )
   }
 
-  const view = toRecipeView(recipe.data)
   return (
     <main className="mx-auto max-w-160 py-4 pb-8 desktop:max-w-none desktop:py-8 desktop:pb-12">
-      {view === undefined ? (
+      {shown.status === 'unreadable' ? (
         <RecipeProblem
           failure={{ kind: 'unexpected', status: undefined, detail: undefined }}
           retry={() => {
@@ -65,7 +65,7 @@ export function RecipeScreen() {
         />
       ) : (
         <>
-          <ReadyRecipe recipe={view} backButton={backButton} />
+          <ReadyRecipe recipe={shown.view} backButton={backButton} />
           <PublishedDialog open={published.celebrating} onClose={published.dismiss} />
         </>
       )}

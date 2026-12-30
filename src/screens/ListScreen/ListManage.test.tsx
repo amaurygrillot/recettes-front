@@ -7,6 +7,7 @@ import { listKeys } from '../../api/listKeys'
 import {
   MEMBER,
   problemConflict,
+  recipesOf,
   signInAsMember,
   useListsBackend,
 } from '../../app/listsBackend.testkit'
@@ -556,5 +557,50 @@ describe('ListScreen: « Gérer la liste »', () => {
       renderList()
       expect(await screen.findByText('Reconnecté. La recette n’a pas été remise.')).toBeVisible()
     })
+  })
+})
+
+describe('ListScreen: a recipe hidden by an administrator', () => {
+  function useOneHiddenRecipe() {
+    const backend = useListsBackend([NOEL])
+    const [first, second, third] = recipesOf(3)
+    if (first === undefined || second === undefined || third === undefined) throw new Error('three')
+    // As the back end sends it: its id and nothing else.
+    const hidden = { id: second.id, unavailable: true }
+    server.use(
+      http.get(url('/recipes'), () =>
+        HttpResponse.json({
+          number: 0,
+          last: true,
+          totalElements: 3,
+          content: [first, hidden, third],
+        }),
+      ),
+    )
+    return backend
+  }
+
+  it('keeps its place, greyed: nothing to open, nothing to add to a list', async () => {
+    useOneHiddenRecipe()
+    renderList()
+
+    const row = (await screen.findByRole('heading', { name: 'Recette indisponible' })).closest('li')
+    if (row === null) throw new Error('The row was expected in the list')
+    expect(row).toHaveTextContent('Elle reviendra ici si elle est de nouveau visible.')
+    expect(within(row).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument()
+    expect(row.previousElementSibling).toHaveTextContent('Recette 1')
+    expect(row.nextElementSibling).toHaveTextContent('Recette 3')
+  })
+
+  it('can be taken out, without « Annuler »: it could not come back', async () => {
+    const backend = useOneHiddenRecipe()
+    const { user } = await manage()
+
+    await user.click(await removeButton('Recette indisponible'))
+
+    expect(await toast()).toBeVisible()
+    expect(backend.removed).toEqual(['l-noel/r-2'])
+    expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument()
   })
 })
