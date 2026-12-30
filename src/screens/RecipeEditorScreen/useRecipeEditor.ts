@@ -170,6 +170,7 @@ export function useRecipeEditor({ recipeId, initial: given }: RecipeEditorOption
     uploadTracker: uploads.tracker,
     pending: saving.pending,
     refusal: saving.refusal,
+    code: saving.code,
     guard,
     close: goBack,
   }

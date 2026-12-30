@@ -113,6 +113,15 @@ Lists, what they hold, « déjà dans cette liste » and the photos of the lists
   Drafts written before this change (`recettes.draft.…`) have no owner: they are left where they are and nobody reads them any more.
 - **Tested** with member A then member B in the same tab (`app/privateData.test.tsx`): lists, photo URL (revoked) and drafts.
 
+### The photos of a hidden recipe
+
+`GET /media/{id}` is public, except for the pictures of a recipe an administrator hid: a `404` without the token of its author or of an
+administrator. `useHiddenPictures` reads those with the token and answers `urlOf(id, variant)`, which `toRecipeView` and `recipeCardsOf`
+use in place of `mediaUrl` when the recipe carries `hiddenAt`. The recipe page and the cooking mode wait for them; a card shows
+« pas de photo » meanwhile; the editor, which does not know whose picture it shows, reads again with the token the ones that are refused.
+They follow the photos of the lists: dropped when the session expires. When it ends or changes hands, the cached recipes that hold a
+hidden one are read again too (`holdsHiddenRecipe`), and only those.
+
 ## Rules for adding to it
 
 - A request type is **never** written by hand: take it from `components['schemas']` or `paths[...]`.

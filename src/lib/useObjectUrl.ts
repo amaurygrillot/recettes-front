@@ -38,6 +38,27 @@ function release(blob: Blob): void {
   notify()
 }
 
+/** The same for several pictures, each at the place of its blob; the array has to be stable while they do not change. */
+export function useObjectUrls(
+  blobs: readonly (Blob | undefined)[],
+): readonly (string | undefined)[] {
+  useEffect(() => {
+    const held = blobs.filter((blob) => blob !== undefined)
+    held.forEach(acquire)
+    return () => {
+      held.forEach(release)
+    }
+  }, [blobs])
+
+  // One text for all of them: a snapshot has to be equal to itself from one read to the next.
+  const urlsAsText = useSyncExternalStore(subscribe, () =>
+    blobs.map((blob) => (blob === undefined ? '' : (urls.get(blob)?.url ?? ''))).join(' '),
+  )
+  return blobs.length === 0
+    ? []
+    : urlsAsText.split(' ').map((url) => (url === '' ? undefined : url))
+}
+
 /**
  * An address a picture held in memory can be shown from: made when the blob arrives, revoked as
  * soon as nothing shows it any more (another blob, or the component leaving), so the browser can

@@ -162,6 +162,22 @@ Public: the content is the same for a visitor, a member and the author; only the
 - **States**: loading (a skeleton of the page, announced once), `404` (the only `h1` of the page: « Cette recette n'existe pas ou a été
   supprimée », a link to the search), network error and every other failure with the sentence of its cause and « Réessayer ».
 
+### A hidden recipe, and a code to touch somebody else's (`Admin-recettes`, 99, and `Admin-confirmation`, 91)
+
+- **The mention.** The board says that the author is told on the page (« masquée par l'admin ») without drawing it: a dashed
+  note with the crossed eye above the photo, in the author's words or in the administrators' (they alone receive `hiddenAt`), and
+  the « Masquée » pill of the board on the card.
+- **In somebody's list**, the recipe keeps its place as « Recette indisponible » (`UnavailableRecipe`): the server gives its id and
+  nothing else, only when the whole list is read (no search, no filter). Nothing to open or to add to a list; « Gérer la liste »
+  can take it out, without « Annuler » since the server would not let it back in.
+- **Its photos** are refused to an `<img>`: see [api-layer.md](api-layer.md#the-photos-of-a-hidden-recipe).
+- **The code is asked by the server, never guessed.** Changing or deleting somebody else's recipe is sent without a code; a `403`
+  typed `two-factor-code-required` opens the code sheet (`useCodeStep`), and the same request goes again with it. Whether one is
+  needed depends on the server's options and on whose recipe it is, so the app works with the options on or off. No word to
+  type here, unlike in the administration (91): the existing question already names the recipe.
+- A code is good once: trying again after a failure sends none, and a new one is asked for. In the editor the form stays as it is
+  whatever the answer. `two-factor-setup-required` says to protect the account first.
+
 ## Auth screens: sign-in, registration, forgotten and new password
 
 Built from `Marque-ecrans` (sign-in), `Compte-inscription`, `Compte-mot-de-passe-oublie`, `Compte-nouveau-mot-de-passe` and

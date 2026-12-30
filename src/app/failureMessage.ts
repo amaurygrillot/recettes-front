@@ -1,7 +1,13 @@
-import type { ApiFailure } from '../api/failure'
+import type { ApiFailure, ForbiddenReason } from '../api/failure'
 import { strings } from './strings'
 
 const { failures, feedFailures } = strings
+
+function forbiddenMessage(reason: ForbiddenReason | undefined): string {
+  if (reason === 'two-factor-setup-required') return failures.twoFactorSetupRequired
+  if (reason === 'two-factor-code-invalid') return failures.codeRefused
+  return failures.forbidden
+}
 
 /**
  * The sentence for a failed call, one per cause. A screen that knows better (a `401` on the login
@@ -16,7 +22,7 @@ export function failureMessage(failure: ApiFailure): string {
     case 'unauthorized':
       return failures.unauthorized
     case 'forbidden':
-      return failures.forbidden
+      return forbiddenMessage(failure.reason)
     case 'not-found':
       return failures.notFound
     case 'conflict':

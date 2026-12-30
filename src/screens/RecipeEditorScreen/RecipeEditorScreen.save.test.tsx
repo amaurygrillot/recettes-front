@@ -4,7 +4,7 @@ import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sessionStore } from '../../api/sessionStore'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
-import { problemResponse } from '../../test/problem'
+import { problemResponse, typedProblemResponse } from '../../test/problem'
 import { server } from '../../test/server'
 import { draftKey, loadDraft } from './editorDraft'
 import {
@@ -331,6 +331,71 @@ describe('RecipeEditorScreen: sending', () => {
     await screen.findByText('Page de la recette')
 
     expect(loadDraft(draftKey(MEMBER.userId, undefined))).toBeUndefined()
+  })
+
+  describe('a code asked by the server', () => {
+    async function changeTitle() {
+      const user = userEvent.setup()
+      const { router } = renderEditor('/recettes/r-1/modifier')
+      await findForm()
+      await user.clear(screen.getByLabelText('Titre'))
+      await user.type(screen.getByLabelText('Titre'), 'Tarte tatin')
+      await user.click(save())
+      return { user, router }
+    }
+
+    it('is asked over the form, then the same recipe goes with it', async () => {
+      useEditorBackend()
+      const sent: { code: string | null; body: unknown }[] = []
+      server.use(
+        http.put(`${API}/recipes/r-1`, async ({ request }) => {
+          const code = request.headers.get('X-Two-Factor-Code')
+          sent.push({ code, body: await request.json() })
+          return code === null
+            ? typedProblemResponse(403, 'two-factor-code-required')
+            : HttpResponse.json({ id: 'r-1' })
+        }),
+      )
+      const { user } = await changeTitle()
+
+      const sheet = await screen.findByRole('dialog', { name: 'Un code pour confirmer' })
+      await user.type(within(sheet).getByRole('textbox'), '123456')
+      await user.click(within(sheet).getByRole('button', { name: 'Enregistrer' }))
+
+      expect(await screen.findByText('Page de la recette')).toBeVisible()
+      expect(sent.map(({ code }) => code)).toEqual([null, '123456'])
+      expect(sent[1]?.body).toEqual(sent[0]?.body)
+    })
+
+    it('keeps what was written when it is given up', async () => {
+      useEditorBackend()
+      server.use(
+        http.put(`${API}/recipes/r-1`, () => typedProblemResponse(403, 'two-factor-code-required')),
+      )
+      const { user } = await changeTitle()
+
+      const sheet = await screen.findByRole('dialog', { name: 'Un code pour confirmer' })
+      await user.click(within(sheet).getByRole('button', { name: 'Annuler' }))
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      })
+      expect(screen.getByLabelText('Titre')).toHaveValue('Tarte tatin')
+      expect(save()).toBeEnabled()
+    })
+
+    it('keeps the form too when the account has to be protected first', async () => {
+      useEditorBackend()
+      server.use(
+        http.put(`${API}/recipes/r-1`, () =>
+          typedProblemResponse(403, 'two-factor-setup-required'),
+        ),
+      )
+      await changeTitle()
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Protège d’abord ton compte')
+      expect(screen.getByLabelText('Titre')).toHaveValue('Tarte tatin')
+    })
   })
 
   describe('when it fails', () => {

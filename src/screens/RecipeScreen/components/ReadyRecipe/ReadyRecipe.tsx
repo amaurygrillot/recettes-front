@@ -3,9 +3,10 @@ import { useSession } from '../../../../api/session'
 import { AddToListPageButton } from '../../../../app/addToList/AddToListPageButton'
 import { canManageRecipe } from '../../../../app/navigation'
 import { useQuantitySetting } from '../../../../app/useQuantitySetting'
+import { RecipeDeletionDialogs } from '../../../../app/RecipeDeletionDialogs'
 import { useRecipeDeletion } from '../../../../app/useRecipeDeletion'
 import { AdviceNote } from '../../../../components/AdviceNote/AdviceNote'
-import { DeleteRecipeDialog } from '../../../../components/DeleteRecipeDialog/DeleteRecipeDialog'
+import { DashedNote } from '../../../../components/DashedNote/DashedNote'
 import { DeletionFailureBanner } from '../../../../components/DeletionFailureBanner/DeletionFailureBanner'
 import { LinkButton } from '../../../../components/LinkButton/LinkButton'
 import { PhotoSlider } from '../../../../components/PhotoSlider/PhotoSlider'
@@ -35,7 +36,9 @@ export interface ReadyRecipeProps {
  */
 export function ReadyRecipe({ recipe, backButton }: ReadyRecipeProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
-  const mayManage = canManageRecipe(useSession(), recipe.authorId)
+  const session = useSession()
+  const mayManage = canManageRecipe(session, recipe.authorId)
+  const isAuthor = session.status === 'member' && session.userId === recipe.authorId
   const deletion = useRecipeDeletion(recipe.id)
   const quantities = useQuantitySetting(recipe.id, recipe.baseYield?.count)
 
@@ -44,6 +47,13 @@ export function ReadyRecipe({ recipe, backButton }: ReadyRecipeProps) {
       {deletion.failure !== undefined && (
         <div className="mb-5.5">
           <DeletionFailureBanner cause={deletion.failure} onRetry={deletion.confirm} />
+        </div>
+      )}
+      {recipe.hiddenOn !== undefined && (
+        <div className="mb-5.5">
+          <DashedNote icon="eye-off">
+            {(isAuthor ? strings.hidden.author : strings.hidden.administrator)(recipe.hiddenOn)}
+          </DashedNote>
         </div>
       )}
       <div className="flex flex-col gap-5.5 desktop:gap-9">
@@ -117,13 +127,7 @@ export function ReadyRecipe({ recipe, backButton }: ReadyRecipeProps) {
           </div>
         </div>
       </div>
-      <DeleteRecipeDialog
-        open={deletion.dialogOpen}
-        recipeTitle={recipe.title}
-        busy={deletion.pending}
-        onCancel={deletion.cancel}
-        onConfirm={deletion.confirm}
-      />
+      <RecipeDeletionDialogs deletion={deletion} recipeTitle={recipe.title} />
     </>
   )
 }

@@ -23,6 +23,8 @@ const { manage } = strings
 export interface RemovedRecipe {
   id: string
   title: string
+  /** An administrator hid it: once out of the list, the server would not let it come back. */
+  unavailable?: true
 }
 
 /** What the page does as a removal goes: each time it is sent (a retry too), when it fails, when it is done. */
@@ -144,7 +146,9 @@ export function useRecipeRemoval(list: RecipeList, follow: RemovalSteps) {
       follow.onRemoved(remaining)
       if (!stillTheirs()) return
       toasts.success(manage.toast(list.name), {
-        action: { label: manage.undo, run: () => void putBack(recipe) },
+        ...(recipe.unavailable !== true && {
+          action: { label: manage.undo, run: () => void putBack(recipe) },
+        }),
         brief: true,
         replaces: 'list-removal',
       })

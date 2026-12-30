@@ -1,5 +1,7 @@
 import { flushSync } from 'react-dom'
 import { FormProvider } from 'react-hook-form'
+import { CodeSheet } from '../../../../app/codeEntry/CodeSheet'
+import { strings as appStrings } from '../../../../app/strings'
 import { Button } from '../../../../components/Button/Button'
 import { useActiveSection } from '../../../../lib/useActiveSection'
 import { formatWhen } from '../../../../lib/formatWhen'
@@ -142,6 +144,13 @@ export function RecipeEditor({ recipeId, initial, references }: RecipeEditorProp
               open={editor.guard.blocked}
               onStay={editor.guard.stay}
               onLeave={editor.guard.leave}
+            />
+            <CodeSheet
+              open={editor.code.asking}
+              {...appStrings.recipeCode.change}
+              pending={editor.pending}
+              onSubmit={editor.code.confirm}
+              onClose={editor.code.cancel}
             />
             <DiscardDraftDialog
               open={editor.offer.confirming}

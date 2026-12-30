@@ -2,12 +2,12 @@ import { useState } from 'react'
 import type { ApiFailure } from '../api/failure'
 import type { ListContentFilters } from '../api/listKeys'
 import { useListRecipes } from '../api/lists'
+import { useHiddenPictures } from '../api/media'
 import { useRecipeSearch, type RecipeSearchFilters, type useRecipePages } from '../api/recipes'
 import type { LoadMoreState } from '../components/LoadMore/LoadMore'
-import type { RecipeCardModel } from '../components/RecipeCard/RecipeCard'
 import { logger } from '../lib/logger'
 import { nextPageFailureText } from './failureMessage'
-import { recipeCardsOf } from './recipeCards'
+import { hiddenCoversOf, recipeCardsOf, type RecipeEntry } from './recipeCards'
 
 export const FEED_PAGE_SIZE = 20
 
@@ -18,7 +18,7 @@ export type RecipeFeed =
   | { status: 'empty'; refresh: () => void; refreshing: boolean; updating: boolean }
   | {
       status: 'ready'
-      recipes: readonly RecipeCardModel[]
+      recipes: readonly RecipeEntry[]
       total: number
       more: LoadMoreState
       /** How many recipes the last « Voir plus » added, to announce them. */
@@ -30,12 +30,12 @@ export type RecipeFeed =
     }
 
 /** The cards a feed shows: none when nothing was found, unknown while it loads or after it failed. */
-export function shownRecipes(feed: RecipeFeed): readonly RecipeCardModel[] | undefined {
+export function shownRecipes(feed: RecipeFeed): readonly RecipeEntry[] | undefined {
   if (feed.status === 'ready') return feed.recipes
   return feed.status === 'empty' ? NONE : undefined
 }
 
-const NONE: readonly RecipeCardModel[] = []
+const NONE: readonly RecipeEntry[] = []
 
 /**
  * A list of recipes, a page of 20 at a time, newest first unless the filters say otherwise (home,
@@ -78,6 +78,8 @@ function useFeedOf(query: ReturnType<typeof useRecipePages>): RecipeFeed {
   const [waiting, setWaiting] = useState(false)
   const { data } = query
   const updating = query.isPlaceholderData
+  // A hidden recipe's card shows its photos once they are read: the others do not wait for them.
+  const hiddenPictures = useHiddenPictures(data === undefined ? [] : hiddenCoversOf(data.pages))
 
   if (data === undefined) {
     if (!query.isError) return { status: 'loading' }
@@ -88,7 +90,7 @@ function useFeedOf(query: ReturnType<typeof useRecipePages>): RecipeFeed {
     return { status: 'failed', failure: query.error.failure, retry }
   }
 
-  const recipes = recipeCardsOf(data.pages)
+  const recipes = recipeCardsOf(data.pages, hiddenPictures.urlOf)
   // Nothing to show is only « empty » when the API has nothing more to give either.
   if (recipes.length === 0 && !query.hasNextPage) {
     const refresh = () => {

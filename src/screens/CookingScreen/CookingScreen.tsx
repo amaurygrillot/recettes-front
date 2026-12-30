@@ -4,7 +4,7 @@ import { useParams } from 'react-router'
 import { useRecipe } from '../../api/recipes'
 import { paths } from '../../app/paths'
 import { RecipeProblem } from '../../app/RecipeProblem/RecipeProblem'
-import { toRecipeView } from '../../app/recipeView'
+import { useRecipeView } from '../../app/useRecipeView'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { LinkButton } from '../../components/LinkButton/LinkButton'
 import { Mascot } from '../../components/Mascot/Mascot'
@@ -30,6 +30,7 @@ function Plain({ children }: { children: ReactNode }) {
 export function CookingScreen() {
   const { id = '' } = useParams()
   const recipe = useRecipe(id)
+  const shown = useRecipeView(recipe.data)
 
   const failure = blockingFailure(recipe)
   if (failure !== undefined) {
@@ -45,7 +46,7 @@ export function CookingScreen() {
     )
   }
 
-  if (recipe.data === undefined) {
+  if (shown.status === 'loading') {
     return (
       <Plain>
         <LoadingRegion label={strings.loading}>
@@ -59,8 +60,7 @@ export function CookingScreen() {
     )
   }
 
-  const view = toRecipeView(recipe.data)
-  if (view === undefined) {
+  if (shown.status === 'unreadable') {
     return (
       <Plain>
         <RecipeProblem
@@ -73,6 +73,7 @@ export function CookingScreen() {
     )
   }
 
+  const { view } = shown
   if (view.steps.length === 0) {
     return (
       <Plain>

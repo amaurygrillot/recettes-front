@@ -27,6 +27,28 @@ export const recipeKeys = {
   detail: (id: string) => ['recipes', 'detail', id] as const,
 }
 
+function isHidden(recipe: unknown): boolean {
+  return (
+    typeof recipe === 'object' &&
+    recipe !== null &&
+    'hiddenAt' in recipe &&
+    typeof recipe.hiddenAt === 'string'
+  )
+}
+
+function pageHoldsHidden(page: unknown): boolean {
+  if (typeof page !== 'object' || page === null || !('content' in page)) return false
+  return Array.isArray(page.content) && page.content.some(isHidden)
+}
+
+/** Whether what is cached under `recipeKeys` (a recipe, or the pages of a search) shows one an administrator hid. */
+export function holdsHiddenRecipe(data: unknown): boolean {
+  if (typeof data === 'object' && data !== null && 'pages' in data && Array.isArray(data.pages)) {
+    return data.pages.some(pageHoldsHidden)
+  }
+  return isHidden(data)
+}
+
 /** One page of a search, as the back end answers it. */
 export type RecipePage = Awaited<ReturnType<typeof searchRecipes>>
 
@@ -99,13 +121,29 @@ export interface RecipeUpdate {
   id: string
   /** A partial update: an absent field is left alone, a present collection replaces the whole one. */
   changes: Schemas['UpdateRecipeRequest']
+  code?: string | undefined
+}
+
+/**
+ * What an administrator with a second factor adds to act on somebody else's recipe. Without it the back end answers
+ * a `403` typed `two-factor-code-required`: that is how a screen knows it has to ask.
+ */
+function codeHeader(code: string | undefined) {
+  return code === undefined ? {} : { header: { 'X-Two-Factor-Code': code } }
+}
+
+export interface RecipeRemoval {
+  id: string
+  code?: string | undefined
 }
 
 export function useUpdateRecipe() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, changes }: RecipeUpdate) =>
-      unwrap(api.PUT('/recipes/{id}', { params: { path: { id } }, body: changes })),
+    mutationFn: ({ id, changes, code }: RecipeUpdate) =>
+      unwrap(
+        api.PUT('/recipes/{id}', { params: { path: { id }, ...codeHeader(code) }, body: changes }),
+      ),
     onSuccess: (recipe) => {
       cacheSavedRecipe(queryClient, recipe)
     },
@@ -115,9 +153,9 @@ export function useUpdateRecipe() {
 export function useDeleteRecipe() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) =>
-      unwrapEmpty(api.DELETE('/recipes/{id}', { params: { path: { id } } })),
-    onSuccess: (_nothing, id) => {
+    mutationFn: ({ id, code }: RecipeRemoval) =>
+      unwrapEmpty(api.DELETE('/recipes/{id}', { params: { path: { id }, ...codeHeader(code) } })),
+    onSuccess: (_nothing, { id }) => {
       queryClient.removeQueries({ queryKey: recipeKeys.detail(id) })
       void queryClient.invalidateQueries({ queryKey: recipeKeys.searches })
       // The back end takes the recipe out of every list: counts and contents change.

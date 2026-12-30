@@ -60,6 +60,8 @@ function CodeQuestionForm({
       className="flex flex-col gap-4 pt-1.5"
       onSubmit={(event) => {
         event.preventDefault()
+        // React carries it through the portal: a form around the sheet must not be sent with it.
+        event.stopPropagation()
         if (entry.ready && !pending) onSubmit(entry.code.trim(), entry.refuse)
       }}
     >

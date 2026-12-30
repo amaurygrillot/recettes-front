@@ -5,12 +5,14 @@ import { ErrorState } from '../../../components/ErrorState/ErrorState'
 import { FeedGrid } from '../../../components/FeedGrid/FeedGrid'
 import { LoadingRegion } from '../../../components/LoadingRegion/LoadingRegion'
 import { LoadMore } from '../../../components/LoadMore/LoadMore'
-import { RecipeCard, type RecipeCardModel } from '../../../components/RecipeCard/RecipeCard'
+import { RecipeCard } from '../../../components/RecipeCard/RecipeCard'
 import type { MascotSize } from '../../../components/Mascot/Mascot'
 import { RecipeCardSkeletons } from '../../../components/RecipeCard/RecipeCardSkeletons'
+import { UnavailableRecipe } from '../../../components/UnavailableRecipe/UnavailableRecipe'
 import { ListableRecipeCard } from '../../addToList/ListableRecipeCard'
 import { failureIllustration } from '../../failureIllustration'
 import { feedFailureText } from '../../failureMessage'
+import { isUnavailable, type RecipeEntry } from '../../recipeCards'
 import type { RecipeFeed } from '../../useRecipeFeed'
 import { strings } from '../strings'
 
@@ -25,7 +27,7 @@ export interface SearchResultsProps {
   /** The size of the mascot of a lost connection: the lists draw her smaller. */
   failureMascot?: MascotSize | undefined
   /** What goes under a card, outside its link (« Retirer » while a list is managed). */
-  below?: ((recipe: RecipeCardModel) => ReactNode) | undefined
+  below?: ((recipe: RecipeEntry) => ReactNode) | undefined
   /** 3 beside the filters' column of a desktop, 4 otherwise. */
   desktopColumns: 3 | 4
 }
@@ -80,7 +82,11 @@ export function SearchResults({
                 ) : (
                   <div className="flex h-full flex-col gap-2.5">
                     <div className="flex-1">
-                      <RecipeCard recipe={recipe} />
+                      {isUnavailable(recipe) ? (
+                        <UnavailableRecipe />
+                      ) : (
+                        <RecipeCard recipe={recipe} />
+                      )}
                     </div>
                     {below(recipe)}
                   </div>

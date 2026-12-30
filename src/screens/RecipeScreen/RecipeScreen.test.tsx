@@ -9,7 +9,7 @@ import { JUST_PUBLISHED_STATE } from '../../app/justPublished'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
 import { fakeToken } from '../../test/fakeToken'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
-import { problemResponse } from '../../test/problem'
+import { problemResponse, typedProblemResponse } from '../../test/problem'
 import { readAgain } from '../../test/readAgain'
 import { renderRoutes } from '../../test/renderRoutes'
 import { server } from '../../test/server'
@@ -662,6 +662,142 @@ describe('RecipeScreen', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         "Tu n'as pas le droit de faire cette action.",
       )
+    })
+  })
+
+  describe('somebody else’s recipe, for an administrator', () => {
+    const codeOf = (request: Request) => request.headers.get('X-Two-Factor-Code')
+
+    async function confirmDeletion() {
+      signInAs({ userId: 'u-admin', roles: ['USER', 'ADMIN'] })
+      const user = userEvent.setup()
+      const { router } = renderRecipe()
+      await user.click(await screen.findByRole('button', { name: 'Actions sur la recette' }))
+      await user.click(await screen.findByRole('menuitem', { name: 'Supprimer' }))
+      const dialog = await screen.findByRole('alertdialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Supprimer la recette' }))
+      return { user, router }
+    }
+
+    it('asks for a code when the server wants one, says a wrong one, then deletes', async () => {
+      const codes: (string | null)[] = []
+      serveRecipe()
+      server.use(
+        http.delete(recipeUrl, ({ request }) => {
+          codes.push(codeOf(request))
+          if (codeOf(request) === null) return typedProblemResponse(403, 'two-factor-code-required')
+          return codeOf(request) === '111111'
+            ? typedProblemResponse(403, 'two-factor-code-invalid')
+            : new HttpResponse(null, { status: 204 })
+        }),
+      )
+      const { user, router } = await confirmDeletion()
+
+      const sheet = await screen.findByRole('dialog', { name: 'Un code pour confirmer' })
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(within(sheet).queryByText(/code de secours/)).not.toBeInTheDocument()
+      await user.type(within(sheet).getByRole('textbox'), '111111')
+      await user.click(within(sheet).getByRole('button', { name: 'Supprimer la recette' }))
+      expect(await within(sheet).findByText(/Ce code ne marche pas/)).toBeVisible()
+
+      await user.clear(within(sheet).getByRole('textbox'))
+      await user.type(within(sheet).getByRole('textbox'), '222222')
+      await user.click(within(sheet).getByRole('button', { name: 'Supprimer la recette' }))
+
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe('/')
+      })
+      expect(codes).toEqual([null, '111111', '222222'])
+    })
+
+    it('deletes nothing when the code is given up', async () => {
+      let sent = 0
+      serveRecipe()
+      server.use(
+        http.delete(recipeUrl, () => {
+          sent += 1
+          return typedProblemResponse(403, 'two-factor-code-required')
+        }),
+      )
+      const { user } = await confirmDeletion()
+
+      const sheet = await screen.findByRole('dialog', { name: 'Un code pour confirmer' })
+      await user.click(within(sheet).getByRole('button', { name: 'Annuler' }))
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      })
+      expect(sent).toBe(1)
+      expect(screen.getByRole('heading', { name: 'Tarte fine aux pommes' })).toBeVisible()
+    })
+
+    it('sends an administrator without a second factor to protect the account first', async () => {
+      serveRecipe()
+      server.use(
+        http.delete(recipeUrl, () => typedProblemResponse(403, 'two-factor-setup-required')),
+      )
+      await confirmDeletion()
+
+      expect(await screen.findByText(/Protège d’abord ton compte/)).toBeVisible()
+    })
+  })
+
+  describe('a hidden recipe', () => {
+    const HIDDEN = { ...RECIPE, hiddenAt: '2026-12-28T10:00:00Z' }
+
+    function serveHidden() {
+      const readers: (string | null)[] = []
+      serveRecipe(HIDDEN)
+      server.use(
+        http.get(`${API_BASE_URL}/media/:id`, ({ request }) => {
+          readers.push(request.headers.get('Authorization'))
+          return new HttpResponse('photo', { headers: { 'Content-Type': 'image/jpeg' } })
+        }),
+      )
+      return readers
+    }
+
+    it('tells its author who hid it and when, and reads its photos with the token', async () => {
+      const readers = serveHidden()
+      signInAs({ userId: 'u-hugo' })
+      renderRecipe()
+
+      expect(
+        await screen.findByText(
+          /^Masquée par l’admin le 28 déc\. 2026\. Les autres membres ne la voient plus\.$/,
+        ),
+      ).toBeVisible()
+      const sources = [...document.querySelectorAll('img')].map((image) => image.src)
+      expect(sources.length).toBeGreaterThan(0)
+      expect(sources.every((source) => source.startsWith('blob:'))).toBe(true)
+      expect(readers.every((header) => header?.startsWith('Bearer '))).toBe(true)
+    })
+
+    it('tells an administrator that the author still sees it', async () => {
+      serveHidden()
+      signInAs({ userId: 'u-admin', roles: ['USER', 'ADMIN'] })
+      renderRecipe()
+
+      expect(await screen.findByText(/^Masquée le 28 déc\. 2026\. Son auteur/)).toBeVisible()
+      await expectNoAccessibilityViolations(document.body)
+    })
+
+    it('shows the recipe without a photo that cannot be read', async () => {
+      serveRecipe(HIDDEN)
+      server.use(http.get(`${API_BASE_URL}/media/:id`, () => problemResponse(404)))
+      signInAs({ userId: 'u-hugo' })
+      renderRecipe()
+
+      expect(await screen.findByRole('heading', { name: 'Tarte fine aux pommes' })).toBeVisible()
+    })
+
+    it('says nothing of the kind on a recipe everybody sees', async () => {
+      serveRecipe()
+      signInAs({ userId: 'u-hugo' })
+      renderRecipe()
+
+      await screen.findByRole('heading', { name: 'Tarte fine aux pommes' })
+      expect(screen.queryByText(/Masquée/)).not.toBeInTheDocument()
     })
   })
 

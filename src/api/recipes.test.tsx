@@ -8,6 +8,7 @@ import { API_BASE_URL } from './apiConfig'
 import {
   recipeKeys,
   useCreateRecipe,
+  holdsHiddenRecipe,
   useDeleteRecipe,
   useRecipe,
   useRecipeSearch,
@@ -220,6 +221,50 @@ describe('useUpdateRecipe', () => {
   })
 })
 
+describe('the code of an administrator', () => {
+  it('goes in the header of a change or a deletion, and only when there is one', async () => {
+    const codes: (string | null)[] = []
+    const record = ({ request }: { request: Request }) => {
+      codes.push(request.headers.get('X-Two-Factor-Code'))
+    }
+    server.use(
+      http.put(url('/recipes/12'), (call) => {
+        record(call)
+        return HttpResponse.json({ id: '12', title: 'Gratin' })
+      }),
+      http.delete(url('/recipes/12'), (call) => {
+        record(call)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const { wrapper } = createQueryWrapper()
+    const { result } = renderHook(
+      () => ({ update: useUpdateRecipe(), removal: useDeleteRecipe() }),
+      { wrapper },
+    )
+    const changes = { title: 'Gratin' }
+
+    await act(() => result.current.update.mutateAsync({ id: '12', changes }))
+    await act(() => result.current.update.mutateAsync({ id: '12', changes, code: '123456' }))
+    await act(() => result.current.removal.mutateAsync({ id: '12' }))
+    await act(() => result.current.removal.mutateAsync({ id: '12', code: '654321' }))
+
+    expect(codes).toEqual([null, '123456', null, '654321'])
+  })
+})
+
+describe('holdsHiddenRecipe', () => {
+  it.each([
+    ['a hidden recipe', { id: '1', hiddenAt: '2026-12-28T10:00:00Z' }, true],
+    ['a visible one', { id: '1', hiddenAt: null }, false],
+    ['pages with a hidden one', { pages: [{ content: [{ id: '1' }, { hiddenAt: 'x' }] }] }, true],
+    ['pages without', { pages: [{ content: [{ id: '1' }] }, {}] }, false],
+    ['nothing yet', undefined, false],
+  ])('answers for %s', (_name, data, expected) => {
+    expect(holdsHiddenRecipe(data)).toBe(expected)
+  })
+})
+
 describe('useDeleteRecipe', () => {
   it('deletes the recipe, forgets its cached copy and makes the feed stale', async () => {
     server.use(http.delete(url('/recipes/12'), () => new HttpResponse(null, { status: 204 })))
@@ -228,7 +273,7 @@ describe('useDeleteRecipe', () => {
     client.setQueryData(recipeKeys.search({}), { pages: [], pageParams: [] })
     const { result } = renderHook(() => useDeleteRecipe(), { wrapper })
 
-    await act(() => result.current.mutateAsync('12'))
+    await act(() => result.current.mutateAsync({ id: '12' }))
 
     expect(client.getQueryData(recipeKeys.detail('12'))).toBeUndefined()
     expect(client.getQueryState(recipeKeys.search({}))?.isInvalidated).toBe(true)
@@ -244,7 +289,7 @@ describe('useDeleteRecipe', () => {
     client.setQueryData(recipeKeys.detail('12'), { id: '12' })
     const { result } = renderHook(() => useDeleteRecipe(), { wrapper })
 
-    const error = await act(() => rejectionOf(result.current.mutateAsync('12')))
+    const error = await act(() => rejectionOf(result.current.mutateAsync({ id: '12' })))
 
     expect(error).toMatchObject({ failure: { kind, status } })
     expect(client.getQueryData(recipeKeys.detail('12'))).toEqual({ id: '12' })
