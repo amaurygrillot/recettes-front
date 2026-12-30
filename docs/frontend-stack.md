@@ -102,6 +102,12 @@ the patterns of our own ESLint configuration, never input from a user or from th
 suggested fix, `npm audit fix --force`, would downgrade the plugin to 1.1.1 and break the configuration: do not apply it.
 Re-check when a new version of `@boundaries/elements` is out.
 
+### Installed with the second factor (2026-12-30)
+
+| Package | Version | Why |
+|---|---|---|
+| `uqr` | 0.1.3 (pinned: a 0.x) | Turns the setup address into the squares of a QR code, **in the browser**: the secret of a phone must never go to a service that draws images. No dependency, MIT, and it answers data, so `QrCode` draws one SVG path in the theme's colours. Read back with an independent decoder (`jsQR`) from a screenshot. |
+
 ### Installed with the lists (2026-11-16)
 
 `npm view` re-run: each is the latest stable and the tree resolves with no `--force`. None overlaps something already chosen: nothing in the stack draws or picks emojis.

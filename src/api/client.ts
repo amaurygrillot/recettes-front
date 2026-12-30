@@ -38,6 +38,8 @@ function describe(request: Request): { method: string; path: string } {
 function createAuthMiddleware(session: SessionTokens): Middleware {
   return {
     onRequest({ request, schemaPath }) {
+      // A step of the setup of a second factor before the login is over carries its own token.
+      if (request.headers.has('Authorization')) return undefined
       const token = session.getToken()
       if (token === null || isCredentialEndpoint(request.method, schemaPath)) return undefined
       request.headers.set('Authorization', `${BEARER_PREFIX}${token}`)

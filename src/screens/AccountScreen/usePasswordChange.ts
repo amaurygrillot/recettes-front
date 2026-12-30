@@ -7,7 +7,7 @@ import { useUpdateUser } from '../../api/users'
 import { isCommonPassword, keepsPasswordRule } from '../../app/authValidation'
 import { useLeaveToLogin } from '../../app/loginNotice'
 import { paths } from '../../app/paths'
-import { leaveCodeLogin } from '../../app/pendingCodeLogin'
+import { pendingLogin } from '../../app/pendingLogin'
 import { strings as appStrings } from '../../app/strings'
 import { useToasts } from '../../app/useToasts'
 import { logger } from '../../lib/logger'
@@ -51,9 +51,9 @@ export function usePasswordChange(member: Member) {
       { username: member.username, password: newPassword },
       {
         onSuccess: (outcome) => {
-          if (outcome.step === 'code-needed') {
-            logger.info('The new password needs a code: on to the second step of the login')
-            leaveCodeLogin(outcome.twoFactorToken)
+          if (outcome.step !== 'signed-in') {
+            logger.info('The new password is not enough: on to the rest of the login')
+            pendingLogin.leave(outcome)
             leaveToLogin('password-changed', paths.account)
             return
           }

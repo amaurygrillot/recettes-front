@@ -34,7 +34,8 @@ export function ProfileCard({ member, known, wide }: ProfileCardProps) {
           hint={auth.usernameHint}
           autoComplete="username"
           autoCapitalize="none"
-          disabled={isPending}
+          // Read-only rather than disabled while it is sent: a refused field can take the focus back.
+          readOnly={isPending}
           error={errors.username?.message}
           {...register('username')}
         />
@@ -43,7 +44,7 @@ export function ProfileCard({ member, known, wide }: ProfileCardProps) {
             label={strings.currentPassword.label}
             hint={profile.currentPasswordHint}
             autoComplete="current-password"
-            disabled={isPending}
+            readOnly={isPending}
             error={errors.currentPassword?.message}
             {...register('currentPassword')}
           />
@@ -53,7 +54,7 @@ export function ProfileCard({ member, known, wide }: ProfileCardProps) {
             label={profile.firstname}
             note={profile.optional}
             autoComplete="given-name"
-            disabled={isPending}
+            readOnly={isPending}
             error={errors.firstname?.message}
             {...register('firstname')}
           />
@@ -61,7 +62,7 @@ export function ProfileCard({ member, known, wide }: ProfileCardProps) {
             label={profile.lastname}
             note={profile.optional}
             autoComplete="family-name"
-            disabled={isPending}
+            readOnly={isPending}
             error={errors.lastname?.message}
             {...register('lastname')}
           />

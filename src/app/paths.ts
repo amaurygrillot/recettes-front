@@ -34,6 +34,8 @@ export const paths = {
   // Change both together or not at all.
   resetPassword: '/reset-password',
   account: '/compte',
+  twoFactor: '/compte/double-authentification',
+  twoFactorSetup: '/compte/double-authentification/mise-en-place',
   privacy: '/confidentialite',
   legalNotice: '/mentions-legales',
 } as const

@@ -5,7 +5,7 @@ import { Outlet } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
-import { leaveCodeLogin } from '../../app/pendingCodeLogin'
+import { pendingLogin } from '../../app/pendingLogin'
 import { ToastsProvider } from '../../app/ToastsProvider'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
 import { fakeToken } from '../../test/fakeToken'
@@ -143,7 +143,7 @@ describe('LoginScreen, for an account with a second factor', () => {
     await user.keyboard('482913{Enter}')
 
     expect(
-      await screen.findByText('Le code est arrivé trop tard. Tape de nouveau ton mot de passe.'),
+      await screen.findByText('Ça a pris trop longtemps. Tape de nouveau ton mot de passe.'),
     ).toBeVisible()
     expect(screen.getByLabelText('Mot de passe')).toHaveValue('')
   })
@@ -233,7 +233,7 @@ describe('LoginScreen, for an account with a second factor', () => {
   })
 
   it('starts at the code after a password change, says why, and forgets it once left', () => {
-    leaveCodeLogin('step-one')
+    pendingLogin.leave({ step: 'code-needed', twoFactorToken: 'step-one' })
     const { unmount } = renderLogin({
       pathname: '/connexion',
       state: { loginNotice: 'password-changed' },

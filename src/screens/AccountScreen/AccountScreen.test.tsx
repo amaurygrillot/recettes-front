@@ -8,8 +8,9 @@ import { sessionStore } from '../../api/sessionStore'
 import { accountKeys, type Account } from '../../api/users'
 import { loginNoticeOf } from '../../app/loginNotice'
 import { ToastsProvider } from '../../app/ToastsProvider'
-import { forgetCodeLogin, pendingCodeLogin } from '../../app/pendingCodeLogin'
+import { pendingLogin } from '../../app/pendingLogin'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
+import { twoFactorStatusHandler } from '../../test/fakeTwoFactor'
 import { fakeToken } from '../../test/fakeToken'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import { problemResponse, typedProblemResponse } from '../../test/problem'
@@ -87,6 +88,7 @@ function card(name: string) {
 describe('AccountScreen', () => {
   beforeEach(() => {
     signInAsMember()
+    server.use(twoFactorStatusHandler())
   })
 
   afterEach(() => {
@@ -94,7 +96,7 @@ describe('AccountScreen', () => {
   })
 
   describe('the page', () => {
-    it('shows who is signed in, the three cards, each with its own title, and the deletion last', () => {
+    it('shows who is signed in, the four cards, each with its own title, and the deletion last', () => {
       renderAccount()
 
       expect(screen.getByRole('heading', { level: 1, name: 'Compte' })).toBeVisible()
@@ -102,7 +104,13 @@ describe('AccountScreen', () => {
       expect(screen.getByText('Membre')).toBeVisible()
       expect(
         screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-      ).toEqual(['Profil', 'Adresse e-mail', 'Mot de passe', 'Supprimer mon compte'])
+      ).toEqual([
+        'Profil',
+        'Adresse e-mail',
+        'Mot de passe',
+        'Double authentification',
+        'Supprimer mon compte',
+      ])
     })
 
     it('calls an administrator by their role', () => {
@@ -190,6 +198,7 @@ describe('AccountScreen', () => {
         'Profil',
         'Adresse e-mail',
         'Mot de passe',
+        'Double authentification',
         'Supprimer le compte',
       ])
       expect(index.getByRole('link', { name: 'Profil' })).toHaveAttribute('aria-current', 'true')
@@ -539,7 +548,7 @@ describe('AccountScreen', () => {
         'aria-busy',
         'true',
       )
-      expect(firstname()).toBeDisabled()
+      expect(firstname()).toHaveAttribute('readonly')
       await user.keyboard('{Enter}')
       await screen.findByText('Profil mis à jour')
       expect(calls).toBe(1)
@@ -909,8 +918,8 @@ describe('AccountScreen', () => {
       expect(
         await screen.findByText('Page de connexion ?retour=%2Fcompte password-changed'),
       ).toBeVisible()
-      expect(pendingCodeLogin()).toBe('step-one')
-      forgetCodeLogin()
+      expect(pendingLogin.peek()).toEqual({ step: 'code-needed', twoFactorToken: 'step-one' })
+      pendingLogin.forget()
     })
 
     it('sends the member to the login screen, which says why, when signing in again fails', async () => {

@@ -26,7 +26,9 @@ export function failureMessage(failure: ApiFailure): string {
     case 'rate-limited':
       return failures.rateLimited(failure.retryAfterSeconds)
     case 'unavailable':
-      return failures.unavailable(failure.retryAfterSeconds)
+      return failure.reason === 'two-factor-unavailable'
+        ? failures.twoFactorUnavailable
+        : failures.unavailable(failure.retryAfterSeconds)
     case 'server-error':
       return failures.serverError
     // An abort is the caller's own doing and is never shown; the sentence only keeps the switch whole.

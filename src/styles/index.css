@@ -68,6 +68,8 @@
   --font-title: 'Fraunces Variable', Georgia, serif;
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
   --font-hand: 'Kalam', cursive;
+  /* What is copied character by character: a setup key, recovery codes. The device's own font. */
+  --font-code: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
   --default-font-family: var(--font-body);
 
   /* Fraunces is for titles of 24 px and up; Kalam for annotations of 24 px and up. */

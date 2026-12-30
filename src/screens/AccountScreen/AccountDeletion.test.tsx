@@ -10,6 +10,7 @@ import { SessionNoticeProvider } from '../../app/SessionNoticeProvider'
 import { ToastsProvider } from '../../app/ToastsProvider'
 import { memberKey } from '../../lib/memberStorage'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
+import { twoFactorStatusHandler } from '../../test/fakeTwoFactor'
 import { fakeToken } from '../../test/fakeToken'
 import { problemResponse } from '../../test/problem'
 import { renderRoutes } from '../../test/renderRoutes'
@@ -92,6 +93,7 @@ async function confirmDeletion(typed = 'mon-mot-de-passe') {
 describe('Deleting the account', () => {
   beforeEach(() => {
     expect(sessionStore.signIn(fakeToken(MEMBER))).toBe(true)
+    server.use(twoFactorStatusHandler())
     window.localStorage.setItem(DRAFT_KEY, '{}')
     window.localStorage.setItem(COOKING_KEY, '2')
   })

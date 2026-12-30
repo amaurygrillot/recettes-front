@@ -41,14 +41,15 @@ export function EmailCard({ known, wide }: EmailCardProps) {
             type="email"
             inputMode="email"
             autoComplete="email"
-            disabled={isPending}
+            // Read-only rather than disabled while it is sent: a refused field can take the focus back.
+            readOnly={isPending}
             error={errors.email?.message}
             {...register('email')}
           />
           <PasswordField
             label={strings.currentPassword.label}
             autoComplete="current-password"
-            disabled={isPending}
+            readOnly={isPending}
             error={errors.currentPassword?.message}
             {...register('currentPassword')}
           />
