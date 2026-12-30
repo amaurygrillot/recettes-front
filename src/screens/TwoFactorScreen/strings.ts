@@ -1,0 +1,30 @@
+export const strings = {
+  back: 'Compte',
+  title: 'Double authentification',
+  loading: 'Chargement de ta double authentification…',
+  failureTitle: 'Impossible d’afficher cette page',
+  retry: 'Réessayer',
+  on: 'Activée',
+  since: (date: string) => `Depuis le ${date}`,
+  newPhone: {
+    action: 'Changer de téléphone',
+    hint: 'Rescanner un QR code',
+    text: 'Tape un code de ton téléphone actuel. Il marchera jusqu’à ce que le nouveau soit prêt.',
+    confirm: 'Continuer',
+  },
+  newCodes: {
+    action: 'Refaire des codes de secours',
+    left: (count: number) => `Il t’en reste ${count} sur 10`,
+    text: 'Tu auras dix nouveaux codes. Les anciens ne marcheront plus.',
+    confirm: 'Refaire mes codes',
+    done: 'Tes nouveaux codes de secours sont prêts.',
+  },
+  off: {
+    action: 'Désactiver',
+    title: 'Désactiver la double authentification ?',
+    text: 'Ton mot de passe suffira pour te connecter. Tes codes de secours ne marcheront plus.',
+    confirm: 'Désactiver',
+    done: 'Double authentification désactivée.',
+  },
+  mandatory: 'Obligatoire tant que tu es admin : elle ne peut pas être désactivée.',
+} as const

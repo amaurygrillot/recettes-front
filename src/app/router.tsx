@@ -40,6 +40,13 @@ const pagesWithNavigation: RouteObject[] = [
       { path: paths.myLists, element: <ListsScreen /> },
       { path: ROUTE_PATTERNS.list, element: <ListScreen /> },
       { path: paths.account, element: <AccountScreen /> },
+      {
+        path: paths.twoFactor,
+        lazy: async () => {
+          const { TwoFactorScreen } = await import('../screens/TwoFactorScreen/TwoFactorScreen')
+          return { Component: TwoFactorScreen }
+        },
+      },
     ],
   },
   {
@@ -108,6 +115,14 @@ const fullScreenPages: RouteObject[] = [
     children: [
       { path: paths.newRecipe, lazy: lazyRecipeEditor },
       { path: ROUTE_PATTERNS.editRecipe, lazy: lazyRecipeEditor },
+      {
+        path: paths.twoFactorSetup,
+        lazy: async () => {
+          const { TwoFactorSetupScreen } =
+            await import('../screens/TwoFactorSetupScreen/TwoFactorSetupScreen')
+          return { Component: TwoFactorSetupScreen }
+        },
+      },
     ],
   },
   ...styleguideRoutes,

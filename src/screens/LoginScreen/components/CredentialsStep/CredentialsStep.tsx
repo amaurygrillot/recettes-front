@@ -1,4 +1,5 @@
 import { useLocation, useSearchParams } from 'react-router'
+import type { NextLoginStep } from '../../../../api/auth'
 import { LoginIntentNote } from '../../../../app/addToList/LoginIntentNote'
 import { loginNoticeOf } from '../../../../app/loginNotice'
 import { paths, returnPathFrom } from '../../../../app/paths'
@@ -17,17 +18,17 @@ import { LoginHeader } from '../LoginHeader/LoginHeader'
 const { auth } = appStrings
 
 export interface CredentialsStepProps {
-  /** The code came too late: the password has to be typed again, and this says why. */
+  /** What followed the password took too long: it has to be typed again, and this says why. */
   tooLate: boolean
-  onCodeNeeded: (twoFactorToken: string) => void
+  onNextStep: (next: NextLoginStep) => void
 }
 
 /**
  * The username and the password, which is the whole login of an account without a second factor. Mijotine welcomes
  * (beside the form on a desktop), and one message on top says why a login is refused.
  */
-export function CredentialsStep({ tooLate, onCodeNeeded }: CredentialsStepProps) {
-  const { register, errors, isPending, failureText, rejected, submit } = useLoginForm(onCodeNeeded)
+export function CredentialsStep({ tooLate, onNextStep }: CredentialsStepProps) {
+  const { register, errors, isPending, failureText, rejected, submit } = useLoginForm(onNextStep)
   const [search] = useSearchParams()
   const notice = loginNoticeOf(useLocation().state)
 

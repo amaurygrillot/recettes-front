@@ -26,7 +26,7 @@ export interface CodeEntry {
   code: string
   setCode: (code: string) => void
   /** The other kind of code, from an empty field. */
-  setKind: (kind: CodeKind) => void
+  switchKind: () => void
   /** Long enough to be sent, and the server is not asking to wait. */
   ready: boolean
   /** Said under the field: this very code was refused. */
@@ -76,8 +76,8 @@ export function useCodeEntry(): CodeEntry {
       setCode(typed)
       if (refusedCode) setFailure(undefined)
     },
-    setKind: (next) => {
-      setKind(next)
+    switchKind: () => {
+      setKind(kind === 'application' ? 'recovery' : 'application')
       // Too many tries counts for both kinds: the wait and its sentence stay.
       if (waiting === 0) startAgain()
       else setCode('')

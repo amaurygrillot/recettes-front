@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router'
+import { CodeInput } from '../../../../app/codeEntry/CodeInput'
 import { CodeSubmitButton } from '../../../../app/codeEntry/CodeSubmitButton'
+import { strings as codeStrings } from '../../../../app/codeEntry/strings'
 import { loginNoticeOf } from '../../../../app/loginNotice'
 import { AuthFrame } from '../../../../components/AuthFrame/AuthFrame'
 import { Button } from '../../../../components/Button/Button'
-import { CodeField } from '../../../../components/CodeField/CodeField'
 import { ErrorBanner } from '../../../../components/ErrorBanner/ErrorBanner'
 import { InfoNote } from '../../../../components/InfoNote/InfoNote'
 import { StepProgress } from '../../../../components/StepProgress/StepProgress'
-import { TextField } from '../../../../components/TextField/TextField'
-import { useFocusOnMount } from '../../../../lib/useFocusOnMount'
 import { strings } from '../../strings'
 import { useCodeLogin } from '../../useCodeLogin'
 import { LostCodes } from '../LostCodes/LostCodes'
@@ -47,35 +46,12 @@ export function CodeStep({ twoFactorToken, onTooLate, onRestart }: CodeStepProps
       {passwordJustChanged && <InfoNote>{strings.passwordChanged}</InfoNote>}
       <p className="text-body text-ink-900">{words.intro}</p>
       {entry.bannerText && <ErrorBanner message={entry.bannerText} />}
-      {withRecovery ? (
-        <RecoveryCodeInput
-          value={entry.code}
-          onChange={entry.setCode}
-          error={entry.fieldError}
-          disabled={entry.waiting > 0}
-          readOnly={isPending}
-        />
-      ) : (
-        <ApplicationCodeInput
-          value={entry.code}
-          onChange={entry.setCode}
-          error={entry.fieldError}
-          disabled={entry.waiting > 0}
-          readOnly={isPending}
-        />
-      )}
+      <CodeInput entry={entry} pending={isPending} />
       <CodeSubmitButton entry={entry} pending={isPending} />
       {!isPending && (
         <div className="flex flex-col gap-2">
-          <Button
-            variant="quiet"
-            size="medium"
-            fullWidth
-            onClick={() => {
-              entry.setKind(withRecovery ? 'application' : 'recovery')
-            }}
-          >
-            {words.other}
+          <Button variant="quiet" size="medium" fullWidth onClick={entry.switchKind}>
+            {withRecovery ? codeStrings.useApplication : codeStrings.useRecovery}
           </Button>
           {withRecovery && (
             <Button
@@ -92,38 +68,5 @@ export function CodeStep({ twoFactorToken, onTooLate, onRestart }: CodeStepProps
         </div>
       )}
     </AuthFrame>
-  )
-}
-
-interface CodeInputProps {
-  value: string
-  onChange: (code: string) => void
-  error: string | undefined
-  disabled: boolean
-  readOnly: boolean
-}
-
-/** Both fields take the focus as they appear: the code can be typed or pasted at once. */
-function ApplicationCodeInput(props: CodeInputProps) {
-  const ref = useFocusOnMount<HTMLInputElement>()
-  return <CodeField {...props} ref={ref} />
-}
-
-function RecoveryCodeInput({ onChange, ...props }: CodeInputProps) {
-  const ref = useFocusOnMount<HTMLInputElement>()
-  return (
-    <TextField
-      {...props}
-      ref={ref}
-      label={strings.recovery.label}
-      placeholder={strings.recovery.placeholder}
-      autoComplete="off"
-      autoCapitalize="none"
-      spellCheck={false}
-      maxLength={32}
-      onChange={(event) => {
-        onChange(event.target.value)
-      }}
-    />
   )
 }

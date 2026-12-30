@@ -109,6 +109,8 @@ export const strings = {
       seconds === undefined
         ? 'Tu vas un peu vite. Réessaie dans un instant.'
         : `Tu vas un peu vite. Réessaie dans ${inSeconds(seconds)}.`,
+    twoFactorUnavailable:
+      'La double authentification n’est pas encore disponible sur ce site. Réessaie dans quelques jours.',
     unavailable: (seconds: number | undefined) =>
       seconds === undefined
         ? 'Le serveur est très sollicité. Réessaie dans un instant.'

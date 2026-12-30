@@ -6,6 +6,7 @@ export const strings = {
     profile: 'Profil',
     email: 'Adresse e-mail',
     password: 'Mot de passe',
+    twoFactor: 'Double authentification',
     deletion: 'Supprimer le compte',
   },
   // On the card whose values were changed and not sent: nothing is lost, nothing is saved yet.
@@ -56,6 +57,30 @@ export const strings = {
     submitting: 'Modification…',
     // The back end sends an e-mail about it (SEC-030).
     changed: 'Mot de passe modifié. Tu reçois un e-mail pour te le confirmer.',
+  },
+  twoFactor: {
+    title: 'Double authentification',
+    on: 'Activée',
+    off: 'Désactivée',
+    offText: 'En plus du mot de passe, un code donné par ton téléphone. Personne n’entre sans lui.',
+    onText: 'Ton téléphone donne le code demandé à chaque connexion.',
+    mandatoryText: 'Obligatoire pour un administrateur.',
+    activate: 'Activer',
+    manage: 'Gérer',
+    loading: 'Chargement de ta double authentification…',
+    retry: 'Réessayer',
+    resetByAdministrator: (date: string) =>
+      `Un admin a remis à zéro ta double authentification le ${date}.`,
+    proof: {
+      title: 'C’est bien toi ?',
+      text: 'Tape ton mot de passe avant de protéger ton compte.',
+      password: 'Mot de passe',
+      required: 'Indique ton mot de passe.',
+      wrong: 'Ce mot de passe est incorrect.',
+      submit: 'Continuer',
+      submitting: 'Vérification…',
+      cancel: 'Annuler',
+    },
   },
   myRecipes: 'Mes recettes',
   myLists: 'Mes listes',

@@ -25,7 +25,8 @@ export function PasswordCard({ member, wide }: PasswordCardProps) {
         <PasswordField
           label={strings.currentPassword.label}
           autoComplete="current-password"
-          disabled={isPending}
+          // Read-only rather than disabled while it is sent: a refused field can take the focus back.
+          readOnly={isPending}
           error={errors.currentPassword?.message}
           {...register('currentPassword')}
         />
@@ -35,14 +36,14 @@ export function PasswordCard({ member, wide }: PasswordCardProps) {
             hint={appStrings.auth.passwordRule}
             hintMet={ruleKept}
             autoComplete="new-password"
-            disabled={isPending}
+            readOnly={isPending}
             error={errors.password?.message}
             {...register('password')}
           />
           <PasswordField
             label={password.confirmation}
             autoComplete="new-password"
-            disabled={isPending}
+            readOnly={isPending}
             error={errors.confirmation?.message}
             {...register('confirmation')}
           />

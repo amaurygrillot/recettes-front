@@ -22,6 +22,8 @@ import { LinkRow } from './components/LinkRow/LinkRow'
 import { LogoutDialog } from './components/LogoutDialog/LogoutDialog'
 import { PasswordCard } from './components/PasswordCard/PasswordCard'
 import { ProfileCard } from './components/ProfileCard/ProfileCard'
+import { ResetNotice } from './components/ResetNotice/ResetNotice'
+import { TwoFactorCard } from './components/TwoFactorCard/TwoFactorCard'
 import { strings } from './strings'
 import { useSignOutEverywhere } from './useSignOutEverywhere'
 
@@ -29,12 +31,13 @@ const SECTIONS: readonly SectionIndexItem[] = [
   { id: 'profil', label: strings.sections.profile, icon: 'user' },
   { id: 'email', label: strings.sections.email, icon: 'mail' },
   { id: 'mdp', label: strings.sections.password, icon: 'lock' },
+  { id: 'double-authentification', label: strings.sections.twoFactor, icon: 'shield' },
   { id: 'suppression', label: strings.sections.deletion, icon: 'trash' },
 ]
 const SECTION_IDS = SECTIONS.map(({ id }) => id)
 
 /**
- * `/compte`: who is signed in, and three cards (profile, e-mail, password) each saved on its own,
+ * `/compte`: who is signed in, and four cards (profile, e-mail, password, second factor) each on its own,
  * then, last, the account's deletion (docs/account-deletion.md). From a tablet the sections have
  * their index in a column, and « Se déconnecter » and « Me déconnecter partout » move into it.
  */
@@ -95,10 +98,12 @@ function AccountPage({ member }: { member: Member }) {
           </div>
         )}
         <div className="flex min-w-0 flex-col gap-5.5 desktop:max-w-200">
+          <ResetNotice />
           <IdentityBlock member={member} known={known} />
           <ProfileCard member={member} known={known} wide={desktop} />
           <EmailCard known={known} wide={desktop} />
           <PasswordCard member={member} wide={desktop} />
+          <TwoFactorCard wide={desktop} />
           <LinkRow to={paths.myRecipes} icon="book" label={strings.myRecipes} />
           <LinkRow to={paths.myLists} icon="list-bullet" label={strings.myLists} />
           {!tabletOrMore && (

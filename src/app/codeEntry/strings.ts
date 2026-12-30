@@ -21,6 +21,11 @@ export const strings = {
   tooManyTries: (retryAfterSeconds: number | undefined) =>
     `Trop d’essais. Réessaie ${retryAfterSeconds === undefined ? 'plus tard' : inAWhile(retryAfterSeconds)}.`,
   submit: 'Valider',
-  submitIn: (seconds: number) => `Valider dans ${formatWait(seconds)}`,
+  submitIn: (label: string, seconds: number) => `${label} dans ${formatWait(seconds)}`,
   submitting: 'Vérification…',
+  recoveryLabel: 'Code de secours',
+  recoveryPlaceholder: 'xxxx-xxxx',
+  useRecovery: 'Utiliser un code de secours',
+  useApplication: 'Revenir au code de l’application',
+  cancel: 'Annuler',
 } as const

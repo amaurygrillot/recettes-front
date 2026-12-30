@@ -12,19 +12,15 @@ export const strings = {
   passwordRequired: 'Indique ton mot de passe.',
 
   // The second step, for an account with a second factor.
-  tooLate: 'Le code est arrivé trop tard. Tape de nouveau ton mot de passe.',
+  tooLate: 'Ça a pris trop longtemps. Tape de nouveau ton mot de passe.',
   passwordChanged: 'Ton mot de passe a changé. Tape un code pour te reconnecter.',
   code: {
     title: 'Ton code d’authentification',
     intro: 'Ouvre ton application d’authentification et recopie les 6 chiffres.',
-    other: 'Utiliser un code de secours',
   },
   recovery: {
     title: 'Un code de secours',
     intro: 'Tape l’un des 10 codes rangés à la mise en place. Il ne servira qu’une fois.',
-    label: 'Code de secours',
-    placeholder: 'xxxx-xxxx',
-    other: 'Revenir au code de l’application',
     lost: 'J’ai tout perdu',
     left: (count: number) => {
       if (count === 0) return 'Il ne te reste plus aucun code de secours.'
@@ -37,5 +33,22 @@ export const strings = {
       'Demande à un admin de remettre à zéro ta double authentification. Il vérifiera d’abord que c’est bien toi, de vive voix.',
     then: 'Ensuite, tu te connecteras avec ton mot de passe.',
     back: 'Revenir à la connexion',
+  },
+
+  // An administrator without a second factor, once the server wants one.
+  administrator: {
+    title: 'Te voilà admin !',
+    intro:
+      'Un admin protège son compte avec un code, en plus du mot de passe. Prends ton téléphone : c’est l’affaire de deux minutes.',
+    needed: 'Il faut',
+    application: 'une application d’authentification\u00a0: Aegis, 2FAS, Google Authenticator…',
+    start: 'Mettre en place mon code',
+    starting: 'Un instant…',
+    leave: 'Se déconnecter',
+  },
+  protected: {
+    title: 'Ton compte est protégé',
+    text: 'Tes dix codes de secours sont rangés. À chaque connexion, ton téléphone te donnera le code demandé.',
+    home: 'Aller à l’accueil',
   },
 } as const

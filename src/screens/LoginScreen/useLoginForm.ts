@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { useLogin } from '../../api/auth'
+import { useLogin, type NextLoginStep } from '../../api/auth'
 import type { ApiFailure } from '../../api/failure'
 import { failureMessage } from '../../app/failureMessage'
 import { logger } from '../../lib/logger'
@@ -20,8 +20,8 @@ function loginFailureText(failure: ApiFailure): string {
   return failureMessage(failure)
 }
 
-/** The login form: validates, then logs in and goes back to the page that asked for it, or on to the code. */
-export function useLoginForm(onCodeNeeded: (twoFactorToken: string) => void) {
+/** The login form: validates, then logs in and goes back to the page that asked for it, or on to what the account still needs. */
+export function useLoginForm(onNextStep: (next: NextLoginStep) => void) {
   const enterSite = useEnterSite()
   const login = useLogin()
   const form = useForm<LoginForm>({ resolver: zodResolver(loginSchema) })
@@ -33,8 +33,8 @@ export function useLoginForm(onCodeNeeded: (twoFactorToken: string) => void) {
           enterSite()
           return
         }
-        logger.info('Password accepted: the account asks for a code')
-        onCodeNeeded(outcome.twoFactorToken)
+        logger.info('Password accepted, but not enough for this account', { step: outcome.step })
+        onNextStep(outcome)
       },
     })
   })

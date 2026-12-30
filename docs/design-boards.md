@@ -233,7 +233,26 @@ draws an « Étape 1 sur 2 », which would tell nobody anything, since the site 
 - Not on the board: a code sent more than 15 minutes after the password leads back to the first step, which says why.
 - « J'ai tout perdu » (`Admin-code-mise-en-place`, 89) is a sentence, not a form: an administrator resets the second factor in person.
 - **A password change of a protected account** ends its session and asks for a code: the account page hands the login screen the token of its
-  second step (`src/app/pendingCodeLogin.ts`, in memory only: it is a secret), so that the password is not typed again.
+  second step (`src/app/pendingLogin.ts`, in memory only: it is a secret), so that the password is not typed again.
+
+### Setting the second factor up, and managing it (`Compte-double-authentification`, 64, and `Admin-code-mise-en-place`, 89)
+
+Built and checked at 390 and 1280 px, and against a real back end, with `ADMIN_TWO_FACTOR_REQUIRED` off (a member) and on (an administrator).
+
+- **One flow for the three ways in** (`src/app/twoFactorSetup`): a member who turns it on, one who changes phones, an administrator who must.
+  Nothing changes for the account before « Terminer », and once the codes are shown there is no way back on the page: they are shown once.
+- **The secret stays in memory.** The account pages hand the setup over to `/compte/double-authentification/mise-en-place` through
+  `lib/handoff.ts`, never through the address, the history or the storage. A reload therefore goes back to « Compte », with nothing changed.
+- **The QR code is drawn in the browser** (`QrCode`, with `uqr`): no service is asked for an image, which would hand it the secret.
+- The setup key has 32 characters where the board draws 16, so it takes two lines on a phone. One tap selects it: on the phone that holds the
+  application, it is copied rather than scanned.
+- **The file of codes** holds the date and the ten codes, as on the board, and not the username: found by somebody else, it opens nothing by itself.
+- **An administrator who must** gets in with a token that opens the setup only; it is sent for these calls in place of a session's (`client.ts`
+  leaves an `Authorization` header that is already there). The session starts with the last step.
+- « Ton compte est protégé » leads to the home page until the administration exists; « Ouvrir l'espace admin » comes with it.
+- Not on the boards: what « Changer de téléphone » and « Refaire des codes de secours » ask (`CodeSheet`, the one question for a code, with a
+  recovery code accepted), a setup that took more than 15 minutes, a server without its key, and the card while it loads or fails.
+- `mandatory` comes from the server: with the option off, an administrator may turn it off like anybody.
 
 ## AccountScreen (`/compte`)
 
@@ -241,12 +260,12 @@ Built from `Compte-page`, `Compte-etats` and `Compte-grands-ecrans`, checked at 
 `requireMember` loader), with the « Compte » tab active. The shell's « + » is hidden: the page has its own buttons.
 
 - **Layout**: a title, the identity block (96 px avatar, username, address when known, role pill: « Membre » or « Administrateur »),
-  three cards (Profil, Adresse e-mail, Mot de passe), the « Mes recettes » row and « Se déconnecter » at the bottom. **From 600 px** the
+  four cards (Profil, Adresse e-mail, Mot de passe, Double authentification), the « Mes recettes » row and « Se déconnecter » at the bottom. **From 600 px** the
   sections have a 200 px index on the left (`SectionIndex`, sticky: each entry scrolls to its card, the yellow pill follows the card being
   read, `useActiveSection`), the cards are the rest of the width (800 px at most), and « Se déconnecter » moves into the index after a dashed
   rule, with « Me déconnecter partout » after it (not on the boards, [security-follow-up.md](security-follow-up.md#the-account-page)). From 1024 px the first and last names, and the new password and its confirmation, share a row, and the buttons are as wide as their words.
 - **Each card is saved on its own**: a button that is dashed until something changes, then primary; a « Modifications non enregistrées »
-  mark under the title; while it runs the card is locked and the button says « Enregistrement… ». The e-mail card shows the address and
+  mark under the title; while it runs its fields are read-only (not disabled: a refused field has to take the focus back) and the button says « Enregistrement… ». The e-mail card shows the address and
   « Modifier », and only then opens the new-address and current-password fields, so an address is not changed by accident. The profile
   card asks for the current password too, once the username differs from the saved one (SEC-014).
 - **What a failure says, and where**: a `409` goes to the field it is about (username on the profile, address on the e-mail card; same
