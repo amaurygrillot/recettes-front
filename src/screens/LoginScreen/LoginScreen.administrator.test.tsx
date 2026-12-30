@@ -15,7 +15,7 @@ import { LoginScreen } from './LoginScreen'
 
 const LIMITED = 'Bearer only-for-the-setup'
 
-async function logIn() {
+async function logIn(path = '/connexion') {
   const rendered = renderRoutes(
     [
       {
@@ -27,8 +27,9 @@ async function logIn() {
         ),
       },
       { path: '/', element: <p>Page d’accueil</p> },
+      { path: '/mes-listes', element: <p>Mes listes</p> },
     ],
-    '/connexion',
+    path,
   )
   const user = userEvent.setup()
   await user.type(screen.getByLabelText("Nom d'utilisateur"), 'odile74')
@@ -88,6 +89,20 @@ describe('LoginScreen, for an administrator who has to protect their account', (
     )
     await user.click(screen.getByRole('link', { name: 'Aller à l’accueil' }))
     expect(await screen.findByText('Page d’accueil')).toBeVisible()
+  })
+
+  it('goes back to the page that asked for the login', async () => {
+    const { user } = await logIn('/connexion?retour=%2Fmes-listes')
+
+    await user.click(screen.getByRole('button', { name: 'Mettre en place mon code' }))
+    await user.click(await screen.findByRole('button', { name: 'C’est fait' }))
+    await user.type(screen.getByLabelText('Code de ton application'), '482913')
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Je les ai rangés' }))
+    await user.click(screen.getByRole('button', { name: 'Terminer' }))
+    await user.click(await screen.findByRole('link', { name: 'Reprendre où tu en étais' }))
+
+    expect(await screen.findByText('Mes listes')).toBeVisible()
   })
 
   it('leaves without setting anything up', async () => {

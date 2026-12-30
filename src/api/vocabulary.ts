@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminKeys } from './adminKeys'
 import { api } from './client'
+import { requestFailureOf } from './failure'
 import { listKeys } from './listKeys'
 import { recipeKeys } from './recipes'
 import { referenceDataKeys } from './referenceData'
@@ -100,6 +101,10 @@ export function useSaveWord() {
     mutationFn: save,
     onSuccess: (_nothing, { kind }) => {
       reread(kind)
+    },
+    onError: (error, { kind }) => {
+      // Deleted by somebody else: the page still shows it.
+      if (requestFailureOf(error).kind === 'not-found') reread(kind)
     },
   })
 }

@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router'
 import type { ApiFailure } from '../../api/failure'
 import { useRecipeHiding } from '../../api/adminRecipes'
 import { rereadAdministration } from '../../api/rereadAdministration'
-import { useDeleteRecipe } from '../../api/recipes'
+import { rereadGoneRecipe, useDeleteRecipe } from '../../api/recipes'
+import { readTwoFactorStatus } from '../../api/twoFactor'
 import { useCodeStep } from '../../app/codeEntry/useCodeStep'
 import { failureMessage } from '../../app/failureMessage'
 import { paths } from '../../app/paths'
@@ -26,7 +27,10 @@ export function useModeration({ id, title }: Pick<RecipeView, 'id' | 'title'>) {
   function fail(message: string, failure: ApiFailure): void {
     logger.warn('A moderation was refused', { kind: failure.kind })
     // Deleted meanwhile: the page says so once it is read again.
-    if (failure.kind === 'not-found') rereadAdministration(queryClient)
+    if (failure.kind === 'not-found') {
+      rereadAdministration(queryClient)
+      rereadGoneRecipe(queryClient, id)
+    }
     // The session dialog is already up.
     else if (failure.kind !== 'unauthorized') {
       toasts.failure({ message, detail: failureMessage(failure) })
@@ -68,6 +72,12 @@ export function useModeration({ id, title }: Pick<RecipeView, 'id' | 'title'>) {
               void navigate(paths.adminRecipes)
             },
             onError: ({ failure }) => {
+              if (failure.kind === 'forbidden' && failure.reason === 'two-factor-code-required') {
+                // Protected meanwhile: the sheet says so, and shows the field once it knows.
+                refuse(failure)
+                void readTwoFactorStatus(queryClient).catch(() => undefined)
+                return
+              }
               if (codeStep.takes(failure, refuse)) return
               setAsking(false)
               fail(strings.failed.delete, failure)

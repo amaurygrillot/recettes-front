@@ -46,8 +46,13 @@ function Figures({ period }: { period: PeriodState }) {
 
   if (dashboard.isPending || visits.isPending) return <FiguresSkeleton />
   if (dashboard.data && visits.data && isQuiet(dashboard.data, visits.data)) {
+    const { counting, period: asked } = visits.data
+    const note = neverCounted(counting) ? adminStrings.visits.never : countingNote(counting, asked)
     return (
-      <EmptyState bare illustration={<Mascot mood="asleep" size="xl" />} {...strings.nothing} />
+      <>
+        <EmptyState bare illustration={<Mascot mood="asleep" size="xl" />} {...strings.nothing} />
+        {note && <DashedNote icon="chart">{note}</DashedNote>}
+      </>
     )
   }
   const uncounted = visits.data !== undefined && neverCounted(visits.data.counting)

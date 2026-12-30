@@ -22,16 +22,17 @@ change when a board is added, so write the name here and in the code, not the nu
 | CookingScreen | `Pas-a-pas-entree` (43) · `Pas-a-pas-etape` (44) · `Pas-a-pas-fin` (45) · `Pas-a-pas-etats` (46) · `Pas-a-pas-grands-ecrans` (47) |
 | RecipeEditorScreen | `Editeur-cadre` (48) · `Editeur-categories-tags` (49) · `Editeur-photos` (50) · `Editeur-ingredients` (51) · `Editeur-etapes-conseil` (52) · `Editeur-validation` (53) · `Editeur-session-droits` (54) · `Editeur-grands-ecrans` (55) |
 | Auth screens | `Marque-ecrans` (10) (sign-in) · `Compte-inscription` (56) · `Compte-mot-de-passe-oublie` (57) · `Compte-nouveau-mot-de-passe` (58) · `Compte-public-grands-ecrans` (59) |
-| AccountScreen | `Compte-page` (60) · `Compte-etats` (61) · `Compte-grands-ecrans` (62) · `Compte-suppression` (63) · `Compte-double-authentification` (64, not built yet) |
+| AccountScreen | `Compte-page` (60) · `Compte-etats` (61) · `Compte-grands-ecrans` (62) · `Compte-suppression` (63) · `Compte-double-authentification` (64) |
 | Listes (see [Listes](#listes-recipe-lists)) | `Listes-carnet` (65) · `Listes-mes-listes` (66) · `Listes-nom-long` (67) · `Listes-ouverte` (68) · `Listes-recherche` (69) · `Listes-gerer` (70) · `Listes-ouverte-etats` (71) · `Listes-formulaire` (72) · `Listes-formulaire-erreurs` (73) · `Listes-photo-cadrage` (74) · `Listes-photo-entete` (75) · `Listes-photo-formulaire` (76) · `Listes-photo-erreurs` (77) · `Listes-ajouter` (78) · `Listes-ajouter-etats` (79) · `Listes-tablette` (80) · `Listes-ordinateur` (81) · `Listes-carte-ecrans` (82) · `Listes-session` (83) · `Listes-textes` (84) · `Listes-a-valider` (85) |
 | Legal pages, footer | `Legales-mobile` (86) · `Legales-grands-ecrans` (87) |
-| Administration, shared screens (not built yet) | `Admin-connexion` (88) · `Admin-code-mise-en-place` (89) · `Admin-hors-reseau` (90) · `Admin-confirmation` (91) · `Admin-journal` (92) · `Admin-questions` (93) |
-| Administration of the site, `/admin` (not built yet) | `Admin-tableau-de-bord` (94) · `Admin-visites` (95) · `Admin-comptes` (96) · `Admin-membres` (97) · `Admin-admins` (98) · `Admin-recettes` (99) · `Admin-categories` (100) |
+| Administration, shared screens | `Admin-connexion` (88) · `Admin-code-mise-en-place` (89) · `Admin-hors-reseau` (90) · `Admin-confirmation` (91) · `Admin-journal` (92) · `Admin-questions` (93) |
+| Administration of the site, `/admin` | `Admin-tableau-de-bord` (94) · `Admin-visites` (95) · `Admin-comptes` (96) · `Admin-membres` (97) · `Admin-admins` (98) · `Admin-recettes` (99) · `Admin-categories` (100) |
 | Operations console (not built yet) | `Console-accueil` (101) · `Console-deploiements` (102) · `Console-infra` (103) · `Console-sauvegardes` (104) · `Console-restaurer` (105) · `Console-serveur` (106) · `Console-journaux` (107) · `Console-securite` (108) |
 
-The **administration boards** were validated by the owner on 29 December 2026; nothing of them is built. `Admin-questions` lists every
+The **administration boards** were validated by the owner on 29 December 2026. The administration of the site and the second factor
+are built (see [The administration](#the-administration-admin)); the operations console is not. `Admin-questions` lists every
 decision, the data and services that do not exist yet, and what differs from the brief. The account boards (`Compte-page`,
-`Compte-grands-ecrans`, `Compte-suppression`) already show the two-factor card, which is not built either. The decisions that shape the code:
+`Compte-grands-ecrans`, `Compte-suppression`) show the two-factor card. The decisions that shape the code:
 
 - **Two spaces, two roles.** `/admin` is for administrators and is reachable from the Internet. The operations console is for a separate
   role, « Exploitation », held by the owner alone and granted on the server, never from a screen; it stays on the private Tailscale

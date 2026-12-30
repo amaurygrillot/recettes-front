@@ -114,6 +114,23 @@ describe('bindPrivateData', () => {
     expect(window.localStorage.getItem(memberKey('1', 'draft.new'))).toBe('anne')
   })
 
+  it('drops a recipe still being read with the token of whoever leaves', async () => {
+    session.signIn(memberA)
+    let answer: (recipe: object) => void = () => undefined
+    const reading = client
+      .query({
+        queryKey: ['recipes', 'detail', 'r-1'],
+        queryFn: () => new Promise<object>((resolve) => (answer = resolve)),
+      })
+      .catch(() => undefined)
+
+    session.signOut()
+    answer({ id: 'r-1', hiddenAt: '2026-12-28T10:00:00Z' })
+    await reading
+
+    expect(client.getQueryData(['recipes', 'detail', 'r-1'])).toBeUndefined()
+  })
+
   it('stops reacting once it is unbound', () => {
     session.signIn(memberA)
     fillWithPrivateData()

@@ -20,6 +20,8 @@ function renderTile(overrides: Partial<ListTileProps> = {}) {
   )
 }
 
+const mosaicOf = (...urls: string[]) => urls.map((url) => ({ url }))
+
 /** The pictures of the tile (the emoji drawings are « presentation » images too: only these have a photo address). */
 function photos(container: HTMLElement) {
   return container.querySelectorAll('img[src^="blob:"], img[src*="/media/"]')
@@ -44,15 +46,15 @@ describe('ListTile', () => {
   })
 
   it('shows the photos of the recipes, up to four, when the list has no photo of its own', () => {
-    const urls = ['/media/a', '/media/b', '/media/c', '/media/d']
-    const { container } = renderTile({ mosaic: urls })
+    const mosaic = mosaicOf('/media/a', '/media/b', '/media/c', '/media/d')
+    const { container } = renderTile({ mosaic })
 
     expect(photos(container)).toHaveLength(4)
   })
 
   it.each([1, 2, 3])('draws a mosaic of %i photo(s)', (count) => {
     const { container } = renderTile({
-      mosaic: ['/media/a', '/media/b', '/media/c'].slice(0, count),
+      mosaic: mosaicOf('/media/a', '/media/b', '/media/c').slice(0, count),
     })
 
     expect(photos(container)).toHaveLength(count)
@@ -61,7 +63,7 @@ describe('ListTile', () => {
   it('shows the list’s own photo before the mosaic', () => {
     const { container } = renderTile({
       photo: { status: 'ready', url: 'blob:own' },
-      mosaic: ['/media/a', '/media/b'],
+      mosaic: mosaicOf('/media/a', '/media/b'),
     })
 
     expect(photos(container)).toHaveLength(1)
@@ -69,14 +71,14 @@ describe('ListTile', () => {
   })
 
   it('waits for its own photo with a placeholder, never showing the mosaic first', () => {
-    const { container } = renderTile({ photo: { status: 'loading' }, mosaic: ['/media/a'] })
+    const { container } = renderTile({ photo: { status: 'loading' }, mosaic: mosaicOf('/media/a') })
 
     expect(photos(container)).toHaveLength(0)
     expect(container.querySelector('img[src="/twemoji/1f384.svg"]')).toBeInTheDocument()
   })
 
   it.each([
-    ['the mosaic when a recipe has a photo', ['/media/a'], 1],
+    ['the mosaic when a recipe has a photo', mosaicOf('/media/a'), 1],
     ['the emoji otherwise', [], 0],
   ])('falls back to %s when its own photo failed', (_name, mosaic, shown) => {
     const { container } = renderTile({ photo: { status: 'failed' }, mosaic })

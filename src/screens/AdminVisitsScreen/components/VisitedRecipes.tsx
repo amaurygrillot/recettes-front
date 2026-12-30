@@ -28,11 +28,11 @@ import type { VisitFiltersState } from '../visitFilters'
 
 export interface VisitedRecipesProps {
   filters: VisitFiltersState
-  /** Whether the period before was counted: otherwise its numbers, and what moved, mean nothing. */
-  comparable: boolean
+  /** Whether the period before means something for this recipe: otherwise its number, and what moved, do not. */
+  isComparable: (recipe: VisitedRecipe) => boolean
 }
 
-export function VisitedRecipes({ filters, comparable }: VisitedRecipesProps) {
+export function VisitedRecipes({ filters, isComparable }: VisitedRecipesProps) {
   const wide = useMediaQuery(WIDE_QUERY)
   const query = useVisitedRecipes(filters.filters)
 
@@ -75,9 +75,9 @@ export function VisitedRecipes({ filters, comparable }: VisitedRecipesProps) {
         {strings.count(total, filters.period.words.current)}
       </p>
       {wide ? (
-        <VisitTable recipes={recipes} sort={filters.sort} comparable={comparable} />
+        <VisitTable recipes={recipes} sort={filters.sort} isComparable={isComparable} />
       ) : (
-        <VisitRows recipes={recipes} comparable={comparable} />
+        <VisitRows recipes={recipes} isComparable={isComparable} />
       )}
       <LoadMore
         shown={recipes.length}
@@ -100,10 +100,10 @@ function useRecipeVisitsPath(): (id: string) => string {
 
 function VisitRows({
   recipes,
-  comparable,
+  isComparable,
 }: {
   recipes: readonly VisitedRecipe[]
-  comparable: boolean
+  isComparable: (recipe: VisitedRecipe) => boolean
 }) {
   const pathOf = useRecipeVisitsPath()
   return (
@@ -120,7 +120,7 @@ function VisitRows({
                   {formatNumber(recipe.visits)}
                   <span className="sr-only"> {strings.columns.visits}</span>
                 </span>
-                {comparable && <ChangeMark change={changeOf(recipe)} />}
+                {isComparable(recipe) && <ChangeMark change={changeOf(recipe)} />}
               </span>
             }
           >
@@ -135,10 +135,10 @@ function VisitRows({
 interface VisitTableProps {
   recipes: readonly VisitedRecipe[]
   sort: VisitFiltersState['sort']
-  comparable: boolean
+  isComparable: (recipe: VisitedRecipe) => boolean
 }
 
-function VisitTable({ recipes, sort, comparable }: VisitTableProps) {
+function VisitTable({ recipes, sort, isComparable }: VisitTableProps) {
   const pathOf = useRecipeVisitsPath()
   const { columns } = strings
   return (
@@ -168,9 +168,11 @@ function VisitTable({ recipes, sort, comparable }: VisitTableProps) {
           <DataCell>
             <strong>{formatNumber(recipe.visits)}</strong>
           </DataCell>
-          <DataCell>{comparable ? formatNumber(recipe.previousVisits) : strings.unknown}</DataCell>
           <DataCell>
-            {comparable ? <ChangeMark change={changeOf(recipe)} /> : strings.unknown}
+            {isComparable(recipe) ? formatNumber(recipe.previousVisits) : strings.unknown}
+          </DataCell>
+          <DataCell>
+            {isComparable(recipe) ? <ChangeMark change={changeOf(recipe)} /> : strings.unknown}
           </DataCell>
           <DataCell>{formatNumber(recipe.totalVisits)}</DataCell>
           <RowChevron />

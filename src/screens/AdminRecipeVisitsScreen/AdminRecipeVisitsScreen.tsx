@@ -9,7 +9,7 @@ import { LoadFailure } from '../../app/admin/LoadFailure'
 import { usePeriod, type PeriodState } from '../../app/admin/period'
 import { PeriodPicker } from '../../app/admin/PeriodPicker'
 import { strings as adminStrings } from '../../app/admin/strings'
-import { countingNote, isComparable, neverCounted } from '../../app/admin/visitCounting'
+import { countingNote, isRecipeComparable, neverCounted } from '../../app/admin/visitCounting'
 import { paths } from '../../app/paths'
 import { ChangeMark } from '../../components/ChangeMark/ChangeMark'
 import { DashedNote } from '../../components/DashedNote/DashedNote'
@@ -91,8 +91,17 @@ function Visits({ data, words }: { data: RecipeVisits; words: PeriodState['words
   if (neverCounted(counting)) {
     return <DashedNote icon="chart">{adminStrings.visits.never}</DashedNote>
   }
+  const note = countingNote(counting, period)
   if (visits.count === 0) {
-    return <EmptyState bare illustration={<Mascot mood="asleep" size="xl" />} {...strings.none} />
+    return (
+      <EmptyState
+        bare
+        illustration={<Mascot mood="asleep" size="xl" />}
+        title={strings.none.title}
+        // Nobody came, or nobody counted: only the first is told as such.
+        description={note ?? strings.none.description}
+      />
+    )
   }
   // Neither before the recipe existed nor before anybody counted: a gap is not a 0.
   const born = toParisDay(new Date(recipe.createdAt))
@@ -104,7 +113,7 @@ function Visits({ data, words }: { data: RecipeVisits; words: PeriodState['words
     <>
       <dl className="grid grid-cols-2 items-start gap-3 *:last:col-span-2 desktop:grid-cols-3 desktop:*:last:col-span-1">
         <StatTile label={adminStrings.visits.title} value={formatNumber(visits.count)}>
-          {isComparable(counting, period) ? (
+          {isRecipeComparable(recipe, counting, period) ? (
             <ChangeMark change={changeBy(visits.count - visits.previousCount)} />
           ) : undefined}
         </StatTile>
@@ -121,12 +130,7 @@ function Visits({ data, words }: { data: RecipeVisits; words: PeriodState['words
         </StatTile>
         <StatTile label={strings.tiles.total} value={formatNumber(recipe.totalVisits)} />
       </dl>
-      <ChartCard
-        title={strings.units[unit]}
-        bars={bars}
-        legend={words}
-        note={birth ?? countingNote(counting, period)}
-      />
+      <ChartCard title={strings.units[unit]} bars={bars} legend={words} note={birth ?? note} />
     </>
   )
 }

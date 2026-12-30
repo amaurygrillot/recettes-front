@@ -37,7 +37,7 @@ export function readTwoFactorStatus(client: QueryClient): Promise<TwoFactorStatu
   return client.query({ ...statusQuery, staleTime: 0 })
 }
 
-/** Reads the status again after a change, without making the change wait for it. */
+/** Reads the status again after a change, or a refusal (it may have changed elsewhere), without making anything wait. */
 function useStatusRefresh(): () => void {
   const client = useQueryClient()
   return () => {
@@ -57,9 +57,11 @@ function authorization(limitedToken: LimitedToken) {
 
 /** Step 1: the secret to scan or type. Nothing changes for the account before step 3. */
 export function useStartTwoFactorSetup(limitedToken?: LimitedToken) {
+  const refreshStatus = useStatusRefresh()
   return useMutation({
     mutationFn: (proof: SetupProof) =>
       unwrap(api.POST('/users/two-factor/setup', { body: proof, ...authorization(limitedToken) })),
+    onError: refreshStatus,
   })
 }
 
@@ -89,7 +91,7 @@ export function useCompleteTwoFactorSetup(limitedToken?: LimitedToken) {
       )
       startSession(accessToken)
     },
-    onSuccess: refreshStatus,
+    onSettled: refreshStatus,
   })
 }
 
@@ -103,7 +105,7 @@ export function useRenewRecoveryCodes() {
       )
       return recoveryCodes
     },
-    onSuccess: refreshStatus,
+    onSettled: refreshStatus,
   })
 }
 
@@ -112,6 +114,6 @@ export function useDisableTwoFactor() {
   return useMutation({
     mutationFn: (code: string) =>
       unwrapEmpty(api.POST('/users/two-factor/disable', { body: { code } })),
-    onSuccess: refreshStatus,
+    onSettled: refreshStatus,
   })
 }

@@ -182,6 +182,34 @@ describe('approving', () => {
     expect(back.approved).toEqual([])
   })
 
+  it('names nobody to the next person when it fails after the sign-out', async () => {
+    const user = userOnFakeClock()
+    serveRegistrations()
+    let fail: () => void = () => undefined
+    const asked = vi.fn()
+    server.use(
+      http.post(adminUrls.approval, async () => {
+        asked()
+        await new Promise<void>((resolve) => (fail = resolve))
+        return problemResponse(500)
+      }),
+    )
+    open()
+    await card('mamie.jo')
+    await press(user, 'Valider mamie.jo')
+    await elapse(10_500)
+    await waitFor(() => {
+      expect(asked).toHaveBeenCalled()
+    })
+    act(() => {
+      sessionStore.signOut()
+    })
+    fail()
+
+    await elapse(1000)
+    expect(screen.queryByText('mamie.jo n’a pas été validé.')).not.toBeInTheDocument()
+  })
+
   it('says that another administrator was first, without an error', async () => {
     const user = userOnFakeClock()
     serveRegistrations()

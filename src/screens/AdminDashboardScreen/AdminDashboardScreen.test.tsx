@@ -131,6 +131,12 @@ it('shows no visit where they are not counted, and says so', async () => {
   expect(screen.queryByText('Les plus vues')).not.toBeInTheDocument()
 })
 
+it('compares with nothing once the count has stopped, and says so', async () => {
+  open({ counting: { ...COUNTED, enabled: false } })
+  expect(await screen.findByText('Les visites ne sont plus comptées.')).toBeVisible()
+  expect(tile('Visites').queryByText(/de plus|de moins/)).not.toBeInTheDocument()
+})
+
 it('compares with nothing when the count is younger, and says since when', async () => {
   const { from } = comparedPeriodOf(new Request('https://x.test/'))
   open({ counting: { enabled: true, since: from } })
@@ -141,6 +147,9 @@ it('compares with nothing when the count is younger, and says since when', async
 it.each([[COUNTED], [NEVER_COUNTED]])('says that nothing happened', async (counting) => {
   open({ quiet: true, counting })
   expect(await screen.findByText('Rien sur cette période')).toBeVisible()
+  expect(screen.queryAllByText('Les visites ne sont pas comptées sur ce site.')).toHaveLength(
+    counting.enabled ? 0 : 1,
+  )
   expect(screen.queryByText('87')).not.toBeInTheDocument()
 })
 

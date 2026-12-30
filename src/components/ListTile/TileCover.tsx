@@ -14,6 +14,13 @@ export type TilePhoto =
   | { status: 'ready'; url: string }
   | { status: 'failed' }
 
+/** The thumbnail of a recipe; without an address while it is read another way, or when it cannot be shown. */
+export interface MosaicPicture {
+  url: string | undefined
+  /** The address does not display. */
+  onFailed?: () => void
+}
+
 /** A picture that cannot be loaded: the butter stripes and a cutlery, never a broken-image icon (R4). */
 function BrokenPicture() {
   return (
@@ -23,10 +30,10 @@ function BrokenPicture() {
   )
 }
 
-function Picture({ url, onFailed }: { url: string; onFailed?: () => void }) {
+function Picture({ url, onFailed }: MosaicPicture) {
   // The failure is the address's: another picture in the same place starts afresh.
   const [failedUrl, setFailedUrl] = useState<string | undefined>(undefined)
-  if (failedUrl === url) return <BrokenPicture />
+  if (url === undefined || failedUrl === url) return <BrokenPicture />
   return (
     <img
       src={url}
@@ -43,44 +50,24 @@ function Picture({ url, onFailed }: { url: string; onFailed?: () => void }) {
   )
 }
 
-/** One to four recipe photos in the square: all of it, two columns, one large and two small, four equal. */
-function Mosaic({ urls }: { urls: readonly string[] }) {
-  const [first, second, third, fourth] = urls
-  const cell = 'min-h-0 min-w-0 overflow-hidden'
+/** How the mosaic is cut for two, three and four photos: two columns, one large and two small, four equal. */
+const GRIDS: Record<number, string> = {
+  2: 'grid-cols-2',
+  3: 'grid-cols-2 grid-rows-2 *:first:row-span-2',
+  4: 'grid-cols-2 grid-rows-2',
+}
+
+/** One to four recipe photos in the square. */
+function Mosaic({ pictures }: { pictures: readonly MosaicPicture[] }) {
+  const shown = pictures.slice(0, 4)
+  const [first] = shown
   if (first === undefined) return null
-  if (second === undefined) return <Picture url={first} />
-  if (third === undefined) {
-    return (
-      <div className="grid size-full grid-cols-2 gap-0.5 bg-ink-900">
-        <div className={cell}>
-          <Picture url={first} />
-        </div>
-        <div className={cell}>
-          <Picture url={second} />
-        </div>
-      </div>
-    )
-  }
-  if (fourth === undefined) {
-    return (
-      <div className="grid size-full grid-cols-2 grid-rows-2 gap-0.5 bg-ink-900">
-        <div className={classNames(cell, 'row-span-2')}>
-          <Picture url={first} />
-        </div>
-        <div className={cell}>
-          <Picture url={second} />
-        </div>
-        <div className={cell}>
-          <Picture url={third} />
-        </div>
-      </div>
-    )
-  }
+  if (shown.length === 1) return <Picture {...first} />
   return (
-    <div className="grid size-full grid-cols-2 grid-rows-2 gap-0.5 bg-ink-900">
-      {[first, second, third, fourth].map((url, position) => (
-        <div key={`${position.toString()}:${url}`} className={cell}>
-          <Picture url={url} />
+    <div className={classNames('grid size-full gap-0.5 bg-ink-900', GRIDS[shown.length])}>
+      {shown.map((picture, position) => (
+        <div key={position} className="min-h-0 min-w-0 overflow-hidden">
+          <Picture {...picture} />
         </div>
       ))}
     </div>
@@ -89,7 +76,7 @@ function Mosaic({ urls }: { urls: readonly string[] }) {
 
 export interface TileCoverProps {
   photo: TilePhoto
-  mosaic: readonly string[]
+  mosaic: readonly MosaicPicture[]
   emoji: string
   /** The photo could not be displayed: the tile then shows what it shows without one. */
   onPhotoFailed: (url: string) => void
@@ -112,7 +99,7 @@ export function TileCover({ photo, mosaic, emoji, onPhotoFailed }: TileCoverProp
       />
     )
   }
-  if (mosaic.length > 0) return <Mosaic urls={mosaic} />
+  if (mosaic.length > 0) return <Mosaic pictures={mosaic} />
   return (
     <div className="grid size-full place-items-center bg-butter-100">
       <Emoji emoji={emoji} size="tile" />

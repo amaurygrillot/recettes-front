@@ -26,9 +26,15 @@ function isPrivateQuery({ queryKey }: Pick<Query, 'queryKey'>): boolean {
   return PRIVATE_ROOTS.includes(queryKey[0])
 }
 
-/** Recipes are public, except an answer that shows its author or an administrator one that is hidden. */
+/**
+ * Recipes are public, except an answer that shows its author or an administrator one that is hidden. One on its way
+ * was asked with their token too, and nobody knows yet what it holds.
+ */
 function showsHiddenRecipe({ queryKey, state }: Pick<Query, 'queryKey' | 'state'>): boolean {
-  return queryKey[0] === recipeKeys.all[0] && holdsHiddenRecipe(state.data)
+  return (
+    queryKey[0] === recipeKeys.all[0] &&
+    (state.fetchStatus === 'fetching' || holdsHiddenRecipe(state.data))
+  )
 }
 
 /**

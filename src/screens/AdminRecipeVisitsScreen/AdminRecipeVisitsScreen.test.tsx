@@ -79,6 +79,7 @@ it('says when it was published rather than drawing zeros before', async () => {
   const user = userEvent.setup()
   open({ changes: { createdAt: daysFromNow(-10) } })
   expect(await screen.findByText(/^Publiée le .* : rien avant\.$/)).toBeVisible()
+  expect(screen.queryByText(/de plus/)).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Voir les chiffres' }))
   expect(screen.getAllByRole('cell', { name: '–' }).length).toBeGreaterThan(1)
 })
@@ -87,6 +88,12 @@ it('says that nobody opened it', async () => {
   open({ daily: 0, changes: { hiddenAt: '2026-12-28T10:00:00Z' } })
   expect(await screen.findByText('Pas encore de visite')).toBeVisible()
   expect(screen.getByText('Masquée')).toBeVisible()
+})
+
+it('does not say that nobody came when nobody was counting', async () => {
+  open({ daily: 0, counting: { ...COUNTED, enabled: false } })
+  expect(await screen.findByText('Les visites ne sont plus comptées.')).toBeVisible()
+  expect(screen.queryByText(/Personne ne l’a ouverte/)).not.toBeInTheDocument()
 })
 
 it('says that the visits are not counted', async () => {

@@ -17,6 +17,15 @@ import { strings } from './strings'
 
 const words = strings.danger
 
+/** « L’ail » typed with a straight apostrophe, or with other spaces, is the same word to whoever types it. */
+function asTyped(text: string): string {
+  return text
+    .normalize('NFC')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 interface DangerQuestion {
   /** What is about to change, line by line. */
   facts: readonly Fact[]
@@ -94,7 +103,7 @@ function DangerForm({
 }: DangerQuestion & { withCode: boolean }) {
   const entry = useCodeEntry()
   const [typed, setTyped] = useState('')
-  const ready = (entry.ready || !withCode) && typed.trim() === word
+  const ready = (entry.ready || !withCode) && asTyped(typed) === asTyped(word)
 
   return (
     <form

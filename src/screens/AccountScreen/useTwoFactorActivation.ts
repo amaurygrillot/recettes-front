@@ -6,6 +6,7 @@ import { useStartTwoFactorSetup } from '../../api/twoFactor'
 import { failureMessage } from '../../app/failureMessage'
 import { paths } from '../../app/paths'
 import { startedSetup } from '../../app/twoFactorSetup/startedSetup'
+import { useToasts } from '../../app/useToasts'
 import { logger } from '../../lib/logger'
 import { z } from '../../lib/zod'
 import { strings } from './strings'
@@ -23,6 +24,7 @@ const EMPTY: ProofForm = { currentPassword: '' }
  */
 export function useTwoFactorActivation() {
   const navigate = useNavigate()
+  const toasts = useToasts()
   const start = useStartTwoFactorSetup()
   const [asking, setAsking] = useState(false)
   const form = useForm<ProofForm>({ resolver: zodResolver(proofSchema), defaultValues: EMPTY })
@@ -38,6 +40,12 @@ export function useTwoFactorActivation() {
       onError: ({ failure: refusal }) => {
         logger.warn('The setup of the second factor could not start', { failure: refusal.kind })
         if (refusal.kind !== 'forbidden') return
+        if (refusal.reason === 'two-factor-code-invalid') {
+          // A password is not enough any more: it was activated elsewhere, and the card is about to say so.
+          setAsking(false)
+          toasts.info(strings.twoFactor.alreadyActive)
+          return
+        }
         form.setError(
           'currentPassword',
           { type: 'server', message: proof.wrong },

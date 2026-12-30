@@ -137,7 +137,7 @@ describe('TwoFactorSetupScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Scanne ce QR code' })).toBeVisible()
   })
 
-  it('goes back to the account page, saying nothing changed, when it took too long', async () => {
+  it('goes back to the account page, without claiming that nothing changed, when it took too long', async () => {
     server.use(
       http.post(twoFactorUrls.completion, () =>
         typedProblemResponse(409, 'two-factor-setup-expired'),
@@ -149,7 +149,7 @@ describe('TwoFactorSetupScreen', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Je les ai rangés' }))
     await user.click(screen.getByRole('button', { name: 'Terminer' }))
 
-    expect(await screen.findByText(/Ça a pris trop longtemps/)).toBeVisible()
+    expect(await screen.findByText(/Ça a pris trop longtemps, ou c’était déjà fait/)).toBeVisible()
     expect(screen.getByText('Page Compte')).toBeVisible()
   })
 

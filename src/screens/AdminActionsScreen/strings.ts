@@ -65,7 +65,12 @@ export const strings = {
   title: 'Journal des actions',
   loading: 'Chargement du journal…',
   failure: 'Le journal ne se charge pas.',
-  filters: { actor: 'Qui', period: 'Période', everybody: 'Tout le monde' },
+  filters: {
+    actor: 'Qui',
+    period: 'Période',
+    everybody: 'Tout le monde',
+    somebody: 'Un autre compte',
+  },
   periods: { week: '7 jours', month: '30 jours', quarter: '3 mois', year: 'Un an' },
   outcomes: { SUCCESS: 'Réussi', FAILURE: 'Raté' },
   you: 'toi',

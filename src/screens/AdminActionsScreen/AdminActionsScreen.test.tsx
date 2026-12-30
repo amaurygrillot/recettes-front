@@ -91,6 +91,13 @@ it('is narrowed by a person and a period, kept in the address', async () => {
   expect(router.state.location.search).toBe('?qui=admin-2&periode=week')
 })
 
+it('says that it is narrowed when the person is not an administrator any more', async () => {
+  serveJournal([adminAction()])
+  open('/?qui=gone')
+  await screen.findByRole('option', { name: 'odile74' })
+  expect(screen.getByRole('combobox', { name: 'Qui' })).toHaveDisplayValue('Un autre compte')
+})
+
 it('says that there is nothing, and clears the filters', async () => {
   const user = userEvent.setup()
   serveJournal([])

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { classNames } from '../../lib/classNames'
 import { formatRecipeCount } from '../../lib/formatRecipeCount'
 import { Emoji } from '../Emoji/Emoji'
-import { TileCover, type TilePhoto } from './TileCover'
+import { TileCover, type MosaicPicture, type TilePhoto } from './TileCover'
 import { strings } from './strings'
 
 export interface ListTileProps {
@@ -15,7 +15,7 @@ export interface ListTileProps {
   /** The list's own photo, which comes before everything else. */
   photo: TilePhoto
   /** The thumbnails of up to four of its recipes, newest first: what shows without a photo of its own. */
-  mosaic: readonly string[]
+  mosaic: readonly MosaicPicture[]
 }
 
 /**

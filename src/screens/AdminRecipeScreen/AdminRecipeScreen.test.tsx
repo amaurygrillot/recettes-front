@@ -33,14 +33,14 @@ function siteVisitsHandler(counting: VisitCounting) {
 }
 
 /** The back end with one recipe, and the codes its deletion came with. */
-function serveRecipe({ hiddenAt }: { hiddenAt?: string } = {}) {
+function serveRecipe(changes: object = {}) {
   let recipe: object = {
     id: 'gratin',
     title: 'Gratin de courge',
     author: { id: 'a', username: 'odile74' },
     ingredientGroups: [{ ingredients: [{ quantity: 1, ingredient: { name: 'courge' } }] }],
     steps: [{ instruction: '<p>Coupe et fais cuire.</p>' }],
-    hiddenAt,
+    ...changes,
   }
   const codes: (string | null)[] = []
   const done = () => new HttpResponse(null, { status: 204 })
@@ -167,6 +167,49 @@ it('asks for no code from an administrator who has none: the server takes it', a
   await confirmDeletion(user)
   expect(await screen.findByText('« Gratin de courge » est supprimée.')).toBeVisible()
   expect(codes).toEqual([null])
+})
+
+it('asks for a code after all when the account was protected meanwhile', async () => {
+  const user = userEvent.setup()
+  serveRecipe()
+  server.use(
+    twoFactorStatusHandler(),
+    http.delete(recipeUrl, () => {
+      server.use(twoFactorStatusHandler(PROTECTED))
+      return typedProblemResponse(403, 'two-factor-code-required')
+    }),
+  )
+  open()
+  await askToDelete(user)
+  await waitFor(() => {
+    expect(sheet().queryByLabelText('Code de ton application')).not.toBeInTheDocument()
+  })
+  await confirmDeletion(user)
+  expect(await sheet().findByLabelText('Code de ton application')).toBeVisible()
+  expect(sheet().getByText(/Il faut maintenant un code/)).toBeVisible()
+  expect(sheet().getByLabelText('Tape « Gratin de courge » pour confirmer')).toHaveValue(
+    'Gratin de courge',
+  )
+})
+
+it('takes the title with straight apostrophes and other spaces', async () => {
+  const user = userEvent.setup()
+  serveRecipe({ title: 'Tarte à l’ail\u00a0!' })
+  open()
+  await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
+  await user.type(sheet().getByLabelText(/^Tape/), "Tarte à l'ail !")
+  await user.type(sheet().getByLabelText('Code de ton application'), CODE)
+  expect(sheet().getByRole('button', { name: 'Supprimer la recette' })).toBeEnabled()
+})
+
+it('stays on the screen while the pictures of a recipe just hidden are read again', async () => {
+  const user = userEvent.setup()
+  serveRecipe({ coverPictures: [{ mediaId: 'm-1' }] })
+  server.use(http.get(`${API_BASE_URL}/media/:id`, () => new Promise<never>(() => undefined)))
+  open()
+  await user.click(await screen.findByRole('button', { name: 'Masquer' }))
+  expect(await screen.findByRole('button', { name: 'Remontrer' })).toBeVisible()
+  expect(screen.getByText('Coupe et fais cuire.')).toBeVisible()
 })
 
 it('keeps the sheet when the code is refused', async () => {
