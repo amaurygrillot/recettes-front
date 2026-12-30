@@ -82,8 +82,8 @@ const BOUNDARY_POLICIES = [
   allowImports('screen', 'component', 'api', 'lib', 'app'),
   allowImports('component', 'component', 'lib'),
   allowImports('api', 'lib'),
-  // The test setup resets the session between tests.
-  allowImports('test-support', 'api'),
+  // The test setup resets the session between tests; the fake answers count their days as the app does.
+  allowImports('test-support', 'api', 'lib'),
   {
     from: { file: { categories: 'test' } },
     allow: { to: { element: { type: 'test-support' } } },

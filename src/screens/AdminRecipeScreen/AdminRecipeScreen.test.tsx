@@ -4,9 +4,17 @@ import { http, HttpResponse } from 'msw'
 import { Outlet } from 'react-router'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { API_BASE_URL } from '../../api/apiConfig'
+import type { VisitCounting } from '../../api/statistics'
 import { ToastsProvider } from '../../app/ToastsProvider'
 import { expectNoAccessibilityViolations } from '../../test/expectNoAccessibilityViolations'
-import { adminUrls, signInAsAdmin } from '../../test/fakeAdmin'
+import {
+  adminUrls,
+  comparedPeriodOf,
+  COUNTED,
+  everyDay,
+  NEVER_COUNTED,
+  signInAsAdmin,
+} from '../../test/fakeAdmin'
 import { PROTECTED, twoFactorStatusHandler } from '../../test/fakeTwoFactor'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
 import { problemResponse, typedProblemResponse } from '../../test/problem'
@@ -16,6 +24,13 @@ import { AdminRecipeScreen } from './AdminRecipeScreen'
 
 const CODE = '482913'
 const recipeUrl = `${API_BASE_URL}/recipes/:id`
+
+function siteVisitsHandler(counting: VisitCounting) {
+  return http.get(adminUrls.visits, ({ request }) => {
+    const period = comparedPeriodOf(request)
+    return HttpResponse.json({ period, counting, visits: everyDay(period, 1, 1) })
+  })
+}
 
 /** The back end with one recipe, and the codes its deletion came with. */
 function serveRecipe({ hiddenAt }: { hiddenAt?: string } = {}) {
@@ -31,6 +46,7 @@ function serveRecipe({ hiddenAt }: { hiddenAt?: string } = {}) {
   const done = () => new HttpResponse(null, { status: 204 })
   server.use(
     twoFactorStatusHandler(PROTECTED),
+    siteVisitsHandler(COUNTED),
     http.get(adminUrls.recipe, () => HttpResponse.json({ recipe, listCount: 4, recentVisits: 96 })),
     http.put(adminUrls.hiding, () => {
       recipe = { ...recipe, hiddenAt: '2026-12-28T10:00:00Z' }
@@ -92,6 +108,19 @@ it('shows the recipe to read, without what a member does with it', async () => {
   expect(screen.queryByRole('link', { name: /Cuisiner|Modifier/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /liste/ })).not.toBeInTheDocument()
   await expectNoAccessibilityViolations(container)
+})
+
+it('says how often it is opened, only where the visits are counted', async () => {
+  serveRecipe()
+  const { unmount } = open()
+  expect(
+    await screen.findByRole('link', { name: /96 visites.*30 derniers jours/ }),
+  ).toHaveAttribute('href', '/admin/visites/gratin')
+  unmount()
+  server.use(siteVisitsHandler(NEVER_COUNTED))
+  open()
+  expect(await screen.findByRole('heading', { level: 1 })).toBeVisible()
+  expect(screen.queryByText(/visites/)).not.toBeInTheDocument()
 })
 
 it('hides it, then shows it again, each with one press', async () => {

@@ -7,16 +7,18 @@ export interface EntryRowProps {
   /** Left for the page it opens. */
   state?: unknown
   /** At the left: an avatar, a thumbnail. */
-  leading: ReactNode
+  leading?: ReactNode
   title: string
   /** The quieter line under the title. */
   detail?: string | undefined
   /** Under the lines: a pill. */
   children?: ReactNode
+  /** At the right, in the place of the chevron: a number. */
+  trailing?: ReactNode
 }
 
 /** A line of a list that opens somebody or something, without a frame of its own: a rule separates it from the one above. */
-export function EntryRow({ to, state, leading, title, detail, children }: EntryRowProps) {
+export function EntryRow({ to, state, leading, title, detail, children, trailing }: EntryRowProps) {
   return (
     <Link
       to={to}
@@ -29,7 +31,7 @@ export function EntryRow({ to, state, leading, title, detail, children }: EntryR
         {detail !== undefined && <span className="text-detail text-ink-700">{detail}</span>}
         {children}
       </span>
-      <Icon name="chevron-right" size={24} strokeWidth={2.4} />
+      {trailing ?? <Icon name="chevron-right" size={24} strokeWidth={2.4} />}
     </Link>
   )
 }

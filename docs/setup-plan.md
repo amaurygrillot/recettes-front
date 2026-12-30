@@ -124,6 +124,7 @@ Proposed routes (the reset path is fixed by the back's configuration):
 | `/connexion` · `/inscription` · `/mot-de-passe-oublie` | auth screens | public |
 | `/reset-password` | ResetPasswordScreen (`?token=…&email=…`) | public, **fixed path** |
 | `/compte` | AccountScreen | logged in |
+| `/admin` and beneath | the administration ([design-boards.md](design-boards.md#the-administration-admin)) | administrators; an unknown address for anybody else |
 
 ## Before starting
 
@@ -172,7 +173,7 @@ redirects a visitor to the login screen then back.
 1280 px and every state is tested. **This screen is the quality template for all the others.**
 
 After M5, screens can be built independently, in separate sessions, in this order of value: SearchScreen, RecipeScreen,
-auth screens, AccountScreen, RecipeEditorScreen, CookingScreen (all done), then admin (not yet designed).
+auth screens, AccountScreen, RecipeEditorScreen, CookingScreen (all done), then the administration (done).
 
 ## Known follow-ups
 
@@ -186,11 +187,10 @@ auth screens, AccountScreen, RecipeEditorScreen, CookingScreen (all done), then 
   old, then keeps it). A last-write-wins hobby project accepts it; a `version` or `updatedAt` precondition on `PUT /recipes/{id}` would end it.
 - **Pictures that were uploaded and never saved stay on the back end** (a cancelled upload that arrived anyway, a photo removed before saving):
   there is no `DELETE /media/{id}` to clean them with.
-- **The « Administration » row of the account page** is left out until the first admin screen exists.
 - **The sign-in asks for a username**, as the API does, where the board says « Adresse e-mail »: reconcile them if the back end ever logs in by address.
 - **Deleting a recipe that answers `404`** (already gone) leaves the cached search feeds as they were, since only a successful delete
   invalidates them (`useDeleteRecipe`): a card may linger until the feeds expire, and opening it shows the 404 page.
-- **API hooks not built yet**: admin writes on categories, tags and units, ingredient rename and delete, and the by-id reads of
+- **API hooks not built yet**: ingredient rename and delete, and the by-id reads of
   reference data. Add them, with their status tests, with the first screen that needs them ([api-layer.md](api-layer.md)).
 
 ## Working with agents

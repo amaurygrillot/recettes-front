@@ -21,7 +21,7 @@ its hooks and read `error.failure`; they never see a status code, a header or a 
 | `blockingFailure.ts` | Which failure of a query leaves its page with nothing to show: a first read, a `404` or a `403`. Any other failure to read again keeps what is on the screen. |
 | `listKeys.ts` | The query keys of everything private to the member (two roots: `lists` and `list-covers`). |
 | `privateData.ts` | `bindPrivateData`: empties the private queries as the session changes hands (see « Private data »). |
-| `adminKeys.ts`, `adminSession.ts`, `registrations.ts`, `adminActions.ts` | The administration: every key starts with `admin`. |
+| `adminKeys.ts`, `adminSession.ts`, `registrations.ts`, `adminActions.ts`, `members.ts`, `adminRecipes.ts`, `vocabulary.ts`, `statistics.ts` | The administration: every key starts with `admin`. |
 | `multipartFile.ts` | The body of an upload (one multipart part, `file`), shared by `POST /media` and `PUT /lists/{id}/cover`. |
 
 Hooks that exist: `useLogin`, `useRequestPasswordReset`, `useCreateUser`, `useUpdateUser`, `useResetPassword`,
@@ -29,8 +29,8 @@ Hooks that exist: `useLogin`, `useRequestPasswordReset`, `useCreateUser`, `useUp
 `useCategoryHierarchy`, `useTags`, `useUnits`, `useIngredientSearch`, `useCreateIngredient`, `useUploadMedia`, plus
 `mediaUrl(id, variant)` for `<img src>`. **Lists** (`lists.ts`): `useLists`, `useListsContaining`, `useList`, `useListRecipes` (the content of a list, read through the
 recipe search with `listId`; it shares `useRecipePages` with `useRecipeSearch`), `useCreateList`, `useUpdateList`, `useDeleteList`,
-`useAddRecipeToList`, `useRemoveRecipeFromList`, `useSetListCover` (and `uploadListCover`), `useRemoveListCover` and `useListCover` (the photo, see below). **Not built on purpose**: the admin writes on categories, tags, units and
-ingredients (no screen is designed for them yet), and the by-id reads of categories, tags, units and ingredients (the lists
+`useAddRecipeToList`, `useRemoveRecipeFromList`, `useSetListCover` (and `uploadListCover`), `useRemoveListCover` and `useListCover` (the photo, see below). **Not built on purpose**: the renaming and the deletion of an
+ingredient (no screen is designed for them yet), and the by-id reads of categories, tags, units and ingredients (the lists
 cover every designed screen). Add them with the screen that needs them.
 
 ## Failures: one union, one mapper

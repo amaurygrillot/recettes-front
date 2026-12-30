@@ -310,8 +310,7 @@ Built from `Compte-page`, `Compte-etats` and `Compte-grands-ecrans`, checked at 
 
 ### The frame, the accounts at the door, the journal (`Admin-comptes`, 96, `Admin-journal`, 92, `Admin-connexion`, 88, and `Admin-questions`, 90 and 94)
 
-Built and checked at 390, 1024 and 1280 px, and against a real back end. The pages built so far are the ones in the menus: the dashboard
-and the visits each come with their own entry.
+Built and checked at 390, 1024 and 1280 px, and against a real back end.
 
 - **For anybody else, `/admin` is an unknown address** (`AdminFrame`): the « page introuvable » of the site, in the shell of the site, for a
   visitor too. No login is offered, which would admit that something is there. An administrator whose session ended logs in as usual, then
@@ -374,6 +373,24 @@ against a real back end.
   sentence for the second.
 - One name per kind, whatever the capitals and the accents: the `409` is told with the name as the list writes it.
 - Until the counts are known the list is not shown: « pas encore utilisée » would be false.
+
+### The dashboard and the visits (`Admin-tableau-de-bord`, 94, `Admin-visites`, 95)
+
+`/admin`, `/admin/visites`, `/admin/visites/:id`. Checked at 390, 1024 and 1280 px and against a real back end, with the visits counted and not.
+
+- **The period is in the address** (`usePeriod`: `?periode=week|year`, `?periode=custom&du=…&au=…`; 30 days say nothing) and follows from page to page.
+  « 12 mois » starts on the first of a month, so that every bar but the last is a whole month. Dates that make no sense are the usual 30 days.
+- **Bars** (`groupDays`): a day each up to 14 days, a week up to 92, a month beyond. Weeks count back from the last day: 30 days are four whole weeks and,
+  first, a short one of two days, which its label says. The board draws four, but its total leaves two days out.
+- **A gap is not a 0.** Before the first counted day (`counting.since`), or before the recipe was published, there is no bar and « – » in the numbers.
+  « 18 % de plus » is said only when the whole period before was counted (`isComparable`); otherwise a note says since when.
+- **The visits may not be counted at all** (`VISITS_ENABLED` off, the default): one sentence takes the place of every number about them, and the
+  recipe page has no « 96 visites » row. If they were counted and no longer are, the numbers stay with « Les visites ne sont plus comptées. »
+- **`BarChart` is HTML, not SVG or a library**: its text keeps its size at any width. It is an image for assistive technology; « Voir les chiffres »
+  gives the same as a table (`ChartCard`).
+- Left out, for want of the data: the **photos** beside the recipes (the answers have no picture), and « Visites comptées jusqu’à hier 23:00 »
+  (the server counts as it goes, and says nothing of being late).
+- « Ouvrir la recette » opens the page of the administration, which also shows a hidden one.
 
 ## RichTextEditor (`Editeur-texte-riche`)
 

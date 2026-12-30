@@ -27,7 +27,13 @@ function Recipe({ id }: { id: string }) {
 
   if (error?.failure.kind === 'not-found') return <Gone />
   if (data !== undefined && shown.status === 'ready') {
-    return <ModeratedRecipe recipe={shown.view} listCount={data.listCount} />
+    return (
+      <ModeratedRecipe
+        recipe={shown.view}
+        listCount={data.listCount}
+        recentVisits={data.recentVisits}
+      />
+    )
   }
   if (error || shown.status === 'unreadable') {
     return <LoadFailure message={strings.failure} onRetry={() => void refetch()} />
