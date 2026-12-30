@@ -87,6 +87,30 @@ const administration: RouteObject = {
           },
         },
         {
+          path: paths.adminMembers,
+          lazy: async () => {
+            const { AdminMembersScreen } =
+              await import('../screens/AdminMembersScreen/AdminMembersScreen')
+            return { Component: AdminMembersScreen }
+          },
+        },
+        {
+          path: paths.adminNaming,
+          lazy: async () => {
+            const { NameAdminScreen } =
+              await import('../screens/AdminMembersScreen/NameAdminScreen')
+            return { Component: NameAdminScreen }
+          },
+        },
+        {
+          path: paths.adminMemberPattern,
+          lazy: async () => {
+            const { AdminMemberScreen } =
+              await import('../screens/AdminMemberScreen/AdminMemberScreen')
+            return { Component: AdminMemberScreen }
+          },
+        },
+        {
           path: paths.adminActions,
           lazy: async () => {
             const { AdminActionsScreen } =

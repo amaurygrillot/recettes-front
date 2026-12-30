@@ -8,6 +8,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query'
 import { api } from './client'
+import { codeHeader } from './codeHeader'
 import { listKeys } from './listKeys'
 import type { components, paths } from './schema'
 import { unwrap, unwrapEmpty } from './unwrap'
@@ -122,14 +123,6 @@ export interface RecipeUpdate {
   /** A partial update: an absent field is left alone, a present collection replaces the whole one. */
   changes: Schemas['UpdateRecipeRequest']
   code?: string | undefined
-}
-
-/**
- * What an administrator with a second factor adds to act on somebody else's recipe. Without it the back end answers
- * a `403` typed `two-factor-code-required`: that is how a screen knows it has to ask.
- */
-function codeHeader(code: string | undefined) {
-  return code === undefined ? {} : { header: { 'X-Two-Factor-Code': code } }
 }
 
 export interface RecipeRemoval {

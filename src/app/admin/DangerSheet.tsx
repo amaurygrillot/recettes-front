@@ -1,0 +1,124 @@
+import { useState } from 'react'
+import type { ApiFailure } from '../../api/failure'
+import { useTwoFactorStatus } from '../../api/twoFactor'
+import { BottomSheet } from '../../components/BottomSheet/BottomSheet'
+import { Button } from '../../components/Button/Button'
+import { DashedNote } from '../../components/DashedNote/DashedNote'
+import { ErrorBanner } from '../../components/ErrorBanner/ErrorBanner'
+import { Facts, type Fact } from '../../components/Facts/Facts'
+import { Icon } from '../../components/Icon/Icon'
+import { LinkButton } from '../../components/LinkButton/LinkButton'
+import { TextField } from '../../components/TextField/TextField'
+import { CodeInput } from '../codeEntry/CodeInput'
+import { CodeSubmitButton } from '../codeEntry/CodeSubmitButton'
+import { useCodeEntry } from '../codeEntry/useCodeEntry'
+import { paths } from '../paths'
+import { strings } from './strings'
+
+const words = strings.danger
+
+interface DangerQuestion {
+  /** What is about to change, line by line. */
+  facts: readonly Fact[]
+  /** What cannot be taken back. */
+  warning: string
+  /** The word to type: the name of who or what is touched. */
+  word: string
+  confirm: string
+  pending: boolean
+  /** Sends the code; `refuse` is given what the server answers instead of accepting it. */
+  onSubmit: (code: string, refuse: (failure: ApiFailure) => void) => void
+  onClose: () => void
+}
+
+export interface DangerSheetProps extends DangerQuestion {
+  open: boolean
+  title: string
+}
+
+/** The one mechanism of the dangerous actions (board 91): read the summary, type the word, give a fresh code. */
+export function DangerSheet({ open, title, ...question }: DangerSheetProps) {
+  const { pending, onClose } = question
+  return (
+    <BottomSheet
+      look="tall"
+      open={open}
+      title={title}
+      locked={pending}
+      onOpenChange={(next) => {
+        if (!next && !pending) onClose()
+      }}
+    >
+      <DangerContent {...question} />
+    </BottomSheet>
+  )
+}
+
+function DangerContent(question: DangerQuestion) {
+  const { facts, warning } = question
+  // Without a second factor there is no code to give: say so before anything is typed.
+  const unprotected = useTwoFactorStatus().data?.active === false
+  return (
+    <div className="flex flex-col gap-4 pt-1.5">
+      <Facts facts={facts} />
+      <p className="flex items-start gap-2.5 text-body font-bold text-brick">
+        <span className="shrink-0">
+          <Icon name="alert" size={24} strokeWidth={2.4} />
+        </span>
+        {warning}
+      </p>
+      {unprotected ? (
+        <>
+          <DashedNote icon="lock">{words.noCode}</DashedNote>
+          <LinkButton to={paths.account} fullWidth>
+            {strings.setup.action}
+          </LinkButton>
+        </>
+      ) : (
+        <DangerForm {...question} />
+      )}
+    </div>
+  )
+}
+
+/** Inside the sheet, so that each opening starts from empty fields. A refused code leaves the word in place. */
+function DangerForm({ word, confirm, pending, onSubmit, onClose }: DangerQuestion) {
+  const entry = useCodeEntry()
+  const [typed, setTyped] = useState('')
+  const ready = entry.ready && typed.trim() === word
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (ready && !pending) onSubmit(entry.code, entry.refuse)
+      }}
+    >
+      <TextField
+        label={words.typeToConfirm(word)}
+        value={typed}
+        readOnly={pending}
+        autoCapitalize="none"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        onChange={(event) => {
+          setTyped(event.target.value)
+        }}
+      />
+      {entry.bannerText && <ErrorBanner message={entry.bannerText} />}
+      <CodeInput entry={entry} pending={pending} />
+      <CodeSubmitButton
+        entry={{ ...entry, ready }}
+        pending={pending}
+        label={confirm}
+        variant="danger"
+      />
+      <Button variant="quiet" size="medium" fullWidth disabled={pending} onClick={onClose}>
+        {words.cancel}
+      </Button>
+    </form>
+  )
+}

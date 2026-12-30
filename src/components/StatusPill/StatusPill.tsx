@@ -2,7 +2,8 @@ import { classNames } from '../../lib/classNames'
 import { Icon } from '../Icon/Icon'
 import type { IconName } from '../Icon/iconShapes'
 
-export type StatusPillTone = 'on' | 'off' | 'hidden' | 'failed' | 'waiting' | 'urgent'
+export type StatusPillTone =
+  'on' | 'off' | 'hidden' | 'failed' | 'waiting' | 'urgent' | 'todo' | 'locked' | 'blocked'
 
 export interface StatusPillProps {
   /** Said in words and by an icon, never by the colour alone. */
@@ -17,6 +18,9 @@ const TONES: Record<StatusPillTone, { look: string; icon: IconName }> = {
   failed: { look: 'border-brick bg-brick-bg text-brick', icon: 'alert' },
   waiting: { look: 'border-ink-500 bg-paper-50 text-ink-700', icon: 'clock' },
   urgent: { look: 'border-brick bg-brick-bg text-brick', icon: 'clock' },
+  todo: { look: 'border-ink-900 bg-butter-200 text-ink-900', icon: 'clock' },
+  locked: { look: 'border-ink-500 bg-paper-50 text-ink-700', icon: 'lock' },
+  blocked: { look: 'border-brick bg-brick-bg text-brick', icon: 'lock' },
 }
 
 /** The state of something, in a word: « Activée », « Désactivée », « Masquée », « Raté », « Purgé dans 2 jours ». */

@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { adminKeys } from './adminKeys'
 import { api } from './client'
 import type { components, paths } from './schema'
@@ -24,13 +24,5 @@ export function useAdminActions(filters: AdminActionFilters) {
     initialPageParam: 0,
     getNextPageParam: (lastPage) =>
       lastPage.last === false ? (lastPage.number ?? 0) + 1 : undefined,
-  })
-}
-
-/** Who administers the site, for the journal's filter and the page of the administrators. */
-export function useAdministrators() {
-  return useQuery({
-    queryKey: adminKeys.admins,
-    queryFn: ({ signal }) => unwrap(api.GET('/admin/admins', { signal })),
   })
 }

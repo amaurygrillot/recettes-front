@@ -8,9 +8,7 @@ import { settledNote } from '../../../app/admin/useApproval'
 import { useDesk } from '../../../app/admin/waitingRegistrations'
 import { failureMessage } from '../../../app/failureMessage'
 import { useToasts } from '../../../app/useToasts'
-import { BottomSheet } from '../../../components/BottomSheet/BottomSheet'
-import { Button } from '../../../components/Button/Button'
-import { ErrorBanner } from '../../../components/ErrorBanner/ErrorBanner'
+import { QuestionSheet } from '../../../components/QuestionSheet/QuestionSheet'
 import { logger } from '../../../lib/logger'
 import { strings } from '../strings'
 
@@ -54,31 +52,19 @@ export function RejectionSheet({ registration, onClose }: RejectionSheetProps) {
   }
 
   return (
-    <BottomSheet
+    <QuestionSheet
       open={registration !== undefined}
       title={words.title(last?.username ?? '')}
-      locked={rejection.isPending}
-      onOpenChange={(open) => {
-        if (!open && !rejection.isPending) close()
+      text={words.text}
+      confirm={words.confirm}
+      pendingLabel={words.pending}
+      variant="danger-outline"
+      pending={rejection.isPending}
+      error={rejection.error ? failureMessage(rejection.error.failure) : undefined}
+      onConfirm={() => {
+        if (registration !== undefined) confirm(registration)
       }}
-    >
-      <div className="flex flex-col gap-4 pt-1.5">
-        <p className="text-body text-ink-900">{words.text}</p>
-        {rejection.error && <ErrorBanner message={failureMessage(rejection.error.failure)} />}
-        <Button
-          variant="danger-outline"
-          fullWidth
-          busy={rejection.isPending}
-          onClick={() => {
-            if (registration !== undefined) confirm(registration)
-          }}
-        >
-          {rejection.isPending ? words.pending : words.confirm}
-        </Button>
-        <Button variant="quiet" size="medium" disabled={rejection.isPending} onClick={close}>
-          {words.cancel}
-        </Button>
-      </div>
-    </BottomSheet>
+      onClose={close}
+    />
   )
 }

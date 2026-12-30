@@ -83,6 +83,7 @@ describe('who may come in', () => {
     const menu = within(screen.getByRole('navigation', { name: 'Administration, ordinateur' }))
     expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual([
       expect.stringContaining('Comptes'),
+      'Membres',
       'Actions',
       'Retour au site',
     ])

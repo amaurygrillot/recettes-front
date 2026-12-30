@@ -35,6 +35,7 @@ function mainPages(waiting: number): NavigationLink[] {
       icon: 'clock',
       waiting: waiting > 0 ? { count: waiting, label: navigation.waiting(waiting) } : undefined,
     },
+    { to: paths.adminMembers, label: navigation.members, icon: 'users' },
   ]
 }
 
