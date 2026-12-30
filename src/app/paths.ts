@@ -36,6 +36,11 @@ export const paths = {
   account: '/compte',
   twoFactor: '/compte/double-authentification',
   twoFactorSetup: '/compte/double-authentification/mise-en-place',
+  // For whoever is not an administrator, these are addresses the app does not know.
+  admin: '/admin',
+  adminRegistrations: '/admin/comptes',
+  adminActions: '/admin/actions',
+  adminMore: '/admin/plus',
   privacy: '/confidentialite',
   legalNotice: '/mentions-legales',
 } as const

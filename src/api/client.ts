@@ -21,12 +21,12 @@ function isCredentialEndpoint(method: string, schemaPath: string): boolean {
 
 /**
  * The reads that belong to the signed-in member (their lists, a list's photo, the recipes of a
- * list, their second factor). Unlike the rest of the library they are not public, so a refused token must not be dropped
+ * list, their second factor), and everything the administration reads. Unlike the rest of the library they are not public, so a refused token must not be dropped
  * and the request replayed: the second answer could only be a second `401`.
  */
 function isPrivateRead(request: Request, schemaPath: string): boolean {
   if (schemaPath === '/lists' || schemaPath.startsWith('/lists/')) return true
-  if (schemaPath === '/users/two-factor') return true
+  if (schemaPath === '/users/two-factor' || schemaPath.startsWith('/admin/')) return true
   return schemaPath === '/recipes' && new URL(request.url).searchParams.has('listId')
 }
 

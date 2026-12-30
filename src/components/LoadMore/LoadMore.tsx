@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Button } from '../Button/Button'
 import { ErrorBanner } from '../ErrorBanner/ErrorBanner'
 import { Icon } from '../Icon/Icon'
-import { strings } from './strings'
+import { recipeWords, strings, type LoadMoreWords } from './strings'
 
 /** What « Voir plus de recettes » is doing. */
 export type LoadMoreState =
@@ -21,22 +21,28 @@ export interface LoadMoreProps {
   more: LoadMoreState
   /** How many recipes the last request added: announced once they are there. */
   lastBatch: number | undefined
+  /** The sentences of a list that is not one of recipes. */
+  words?: LoadMoreWords
 }
 
-function announcementFor(more: LoadMoreState, lastBatch: number | undefined): string {
-  if (more.status === 'loading') return strings.incoming(more.incoming)
-  return lastBatch === undefined ? '' : strings.loaded(lastBatch)
+function announcementFor(
+  words: LoadMoreWords,
+  more: LoadMoreState,
+  lastBatch: number | undefined,
+): string {
+  if (more.status === 'loading') return words.incoming(more.incoming)
+  return lastBatch === undefined ? '' : words.loaded(lastBatch)
 }
 
-function counterFor(more: PendingMore, shown: number, total: number): string {
-  return more.status === 'loading' ? strings.incoming(more.incoming) : strings.count(shown, total)
+function counterFor(words: LoadMoreWords, more: PendingMore, shown: number, total: number): string {
+  return more.status === 'loading' ? words.incoming(more.incoming) : words.count(shown, total)
 }
 
 /**
  * One button for the three moments, so that it stays the same element: it keeps its place and the
  * keyboard's focus while loading and when asking again.
  */
-function MoreButton({ more }: { more: PendingMore }) {
+function MoreButton({ words, more }: { words: LoadMoreWords; more: PendingMore }) {
   switch (more.status) {
     case 'loading':
       return (
@@ -53,7 +59,7 @@ function MoreButton({ more }: { more: PendingMore }) {
     case 'available':
       return (
         <Button variant="secondary" fullWidth onClick={more.load}>
-          {strings.action}
+          {words.action}
           <Icon name="chevron-down" strokeWidth={2.6} />
         </Button>
       )
@@ -65,7 +71,7 @@ function MoreButton({ more }: { more: PendingMore }) {
  * No endless scrolling, so the page never moves on its own while someone cooks. The button gives
  * way to a sentence once everything is shown.
  */
-export function LoadMore({ shown, total, more, lastBatch }: LoadMoreProps) {
+export function LoadMore({ shown, total, more, lastBatch, words = recipeWords }: LoadMoreProps) {
   const endRef = useRef<HTMLParagraphElement>(null)
   const wasLoading = useRef(false)
 
@@ -79,17 +85,19 @@ export function LoadMore({ shown, total, more, lastBatch }: LoadMoreProps) {
   return (
     <div className="mx-auto flex w-full flex-col gap-2.5 tablet:max-w-96">
       <p role="status" className="sr-only">
-        {announcementFor(more, lastBatch)}
+        {announcementFor(words, more, lastBatch)}
       </p>
       {more.status === 'exhausted' ? (
         <p ref={endRef} tabIndex={-1} className="text-center text-body text-ink-800">
-          {strings.end(total)}
+          {words.end(total)}
         </p>
       ) : (
         <>
-          <p className="text-center text-detail text-ink-700">{counterFor(more, shown, total)}</p>
+          <p className="text-center text-detail text-ink-700">
+            {counterFor(words, more, shown, total)}
+          </p>
           {more.status === 'failed' && <ErrorBanner message={more.message} />}
-          <MoreButton more={more} />
+          <MoreButton words={words} more={more} />
         </>
       )}
     </div>

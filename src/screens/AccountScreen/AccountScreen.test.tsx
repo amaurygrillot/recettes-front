@@ -131,6 +131,16 @@ describe('AccountScreen', () => {
       )
     })
 
+    it('leads an administrator, and nobody else, to the administration', () => {
+      const { unmount } = renderAccount()
+      expect(screen.queryByRole('link', { name: /Administration/ })).not.toBeInTheDocument()
+      unmount()
+
+      sessionStore.signIn(fakeToken({ roles: ['USER', 'ADMIN'] }))
+      renderAccount()
+      expect(screen.getByRole('link', { name: /Administration/ })).toHaveAttribute('href', '/admin')
+    })
+
     it('has a row to the member’s lists, under the one to their recipes', () => {
       renderAccount()
 

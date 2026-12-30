@@ -16,6 +16,8 @@ export interface TopBarProps {
   items: readonly NavigationLink[]
   /** The search field, between the tabs and the account. */
   search?: ReactNode
+  /** Beside the logo: which part of the site this is (« Admin »). */
+  mark?: ReactNode
 }
 
 const TAB =
@@ -52,7 +54,7 @@ function BarLink({ item }: { item: NavigationLink }) {
  * the member's avatar) in a bar at the top of the page. Below that width it is not displayed and
  * the tab bar takes over.
  */
-export function TopBar({ label, homeLabel, items, search }: TopBarProps) {
+export function TopBar({ label, homeLabel, items, search, mark }: TopBarProps) {
   const accountItem = items.at(-1)
   const pageItems = items.slice(0, -1)
 
@@ -65,6 +67,7 @@ export function TopBar({ label, homeLabel, items, search }: TopBarProps) {
         <Link to="/" aria-label={homeLabel} className="flex items-center rounded-m">
           <Logo variant="lockup" size={52} decorative />
         </Link>
+        {mark}
         <div className="flex flex-1 justify-center gap-1">
           {pageItems.map((item) => (
             <BarLink key={item.to} item={item} />

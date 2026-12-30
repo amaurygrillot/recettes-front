@@ -21,6 +21,7 @@ its hooks and read `error.failure`; they never see a status code, a header or a 
 | `blockingFailure.ts` | Which failure of a query leaves its page with nothing to show: a first read, a `404` or a `403`. Any other failure to read again keeps what is on the screen. |
 | `listKeys.ts` | The query keys of everything private to the member (two roots: `lists` and `list-covers`). |
 | `privateData.ts` | `bindPrivateData`: empties the private queries as the session changes hands (see « Private data »). |
+| `adminKeys.ts`, `adminSession.ts`, `registrations.ts`, `adminActions.ts` | The administration: every key starts with `admin`. |
 | `multipartFile.ts` | The body of an upload (one multipart part, `file`), shared by `POST /media` and `PUT /lists/{id}/cover`. |
 
 Hooks that exist: `useLogin`, `useRequestPasswordReset`, `useCreateUser`, `useUpdateUser`, `useResetPassword`,
@@ -121,6 +122,13 @@ use in place of `mediaUrl` when the recipe carries `hiddenAt`. The recipe page a
 « pas de photo » meanwhile; the editor, which does not know whose picture it shows, reads again with the token the ones that are refused.
 They follow the photos of the lists: dropped when the session expires. When it ends or changes hands, the cached recipes that hold a
 hidden one are read again too (`holdsHiddenRecipe`), and only those.
+
+### What the administration reads
+
+Names, addresses, who did what: every query of `/admin/**` is under the `admin` root and goes like the lists, at sign-out and at every sign-in.
+`admin-desk` holds what the server does not know yet (the approvals that can still be taken back), apart so that reading again keeps it.
+A refusal that closes the administration is caught in one place, for every query and action: `src/app/admin/useAdminDoor.ts`. A screen
+only handles the refusals about what it asked.
 
 ## Rules for adding to it
 

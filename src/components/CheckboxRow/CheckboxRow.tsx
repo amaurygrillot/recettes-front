@@ -7,10 +7,18 @@ export type CheckboxRowProps = Omit<ComponentProps<'input'>, 'className' | 'type
   label: string
   /** A quieter line under the label (the path of a category: « Desserts › Tartes »). It is part of the name. */
   hint?: string | undefined
+  /** Said, not shown: in a table, the row already tells what is ticked. */
+  labelHidden?: boolean
 }
 
 /** One thing to tick: a 32 px square in a row of 60 px at least. Ticked = yellow and a tick, two signs. */
-export function CheckboxRow({ label, hint, disabled, ...rest }: CheckboxRowProps) {
+export function CheckboxRow({
+  label,
+  hint,
+  labelHidden = false,
+  disabled,
+  ...rest
+}: CheckboxRowProps) {
   return (
     <label
       className={classNames(
@@ -25,7 +33,7 @@ export function CheckboxRow({ label, hint, disabled, ...rest }: CheckboxRowProps
       >
         <Icon name="check" size={22} strokeWidth={3} />
       </span>
-      <span className="flex min-w-0 flex-col">
+      <span className={labelHidden ? 'sr-only' : 'flex min-w-0 flex-col'}>
         {label}
         {hint && (
           <>

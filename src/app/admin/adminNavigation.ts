@@ -1,0 +1,47 @@
+import type { NavigationLink } from '../../components/TabBar/TabBar'
+import { paths } from '../paths'
+import { strings } from './strings'
+
+const { navigation } = strings
+
+const ACTIONS: NavigationLink = {
+  to: paths.adminActions,
+  label: navigation.actions,
+  icon: 'list-bullet',
+}
+
+/** What « Plus » leads to on a phone keeps its tab lit; a desktop has it all in its column. */
+const BEHIND_MORE = [ACTIONS]
+const MORE: NavigationLink = {
+  to: paths.adminMore,
+  label: navigation.more,
+  icon: 'more',
+  alsoActiveOn: BEHIND_MORE.map(({ to }) => to),
+}
+
+export const BACK_TO_SITE: NavigationLink = {
+  to: paths.home,
+  label: navigation.backToSite,
+  icon: 'home',
+  end: true,
+}
+
+/** The pages everybody needs at hand; `waiting` is how many accounts are at the door. */
+function mainPages(waiting: number): NavigationLink[] {
+  return [
+    {
+      to: paths.adminRegistrations,
+      label: navigation.registrations,
+      icon: 'clock',
+      waiting: waiting > 0 ? { count: waiting, label: navigation.waiting(waiting) } : undefined,
+    },
+  ]
+}
+
+export function phoneTabs(waiting: number): NavigationLink[] {
+  return [...mainPages(waiting), MORE]
+}
+
+export function desktopMenu(waiting: number): NavigationLink[] {
+  return [...mainPages(waiting), ...BEHIND_MORE]
+}

@@ -255,6 +255,7 @@
   --breakpoint-phone-l: 390px;
   --breakpoint-tablet: 600px;
   --breakpoint-desktop: 1024px;
+  --breakpoint-wide: 1200px;
   --container-content: 72rem;
   --container-reading: 42.5rem;
   --container-dialog: 37.5rem;

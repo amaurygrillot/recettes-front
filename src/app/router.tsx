@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
 import { AccountScreen } from '../screens/AccountScreen/AccountScreen'
 import { HomeScreen } from '../screens/HomeScreen/HomeScreen'
 import { ListScreen } from '../screens/ListScreen/ListScreen'
@@ -65,6 +65,47 @@ const pagesWithNavigation: RouteObject[] = [
   },
   { path: '*', element: <NotFoundScreen /> },
 ]
+
+// Its pages are a chunk of their own: most people never open them. `AdminFrame` answers whoever may not.
+const administration: RouteObject = {
+  path: paths.admin,
+  lazy: async () => {
+    const { AdminFrame } = await import('./admin/AdminFrame')
+    return { Component: AdminFrame }
+  },
+  children: [
+    {
+      errorElement: <RouteError />,
+      children: [
+        { index: true, element: <Navigate to={paths.adminRegistrations} replace /> },
+        {
+          path: paths.adminRegistrations,
+          lazy: async () => {
+            const { AdminRegistrationsScreen } =
+              await import('../screens/AdminRegistrationsScreen/AdminRegistrationsScreen')
+            return { Component: AdminRegistrationsScreen }
+          },
+        },
+        {
+          path: paths.adminActions,
+          lazy: async () => {
+            const { AdminActionsScreen } =
+              await import('../screens/AdminActionsScreen/AdminActionsScreen')
+            return { Component: AdminActionsScreen }
+          },
+        },
+        {
+          path: paths.adminMore,
+          lazy: async () => {
+            const { AdminMoreScreen } = await import('../screens/AdminMoreScreen/AdminMoreScreen')
+            return { Component: AdminMoreScreen }
+          },
+        },
+        { path: '*', element: <NotFoundScreen /> },
+      ],
+    },
+  ],
+}
 
 const lazyRecipeEditor: NonNullable<RouteObject['lazy']> = async () => {
   const { RecipeEditorScreen } = await import('../screens/RecipeEditorScreen/RecipeEditorScreen')
@@ -139,7 +180,7 @@ export const routes: RouteObject[] = [
         // Inside the shell, so that a failing page keeps the navigation around its error.
         children: [{ errorElement: <RouteError />, children: pagesWithNavigation }],
       },
-      { errorElement: <RouteError />, children: fullScreenPages },
+      { errorElement: <RouteError />, children: [administration, ...fullScreenPages] },
     ],
   },
 ]

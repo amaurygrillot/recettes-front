@@ -47,8 +47,8 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
       return id
     }
     return {
-      success: (message, { action, brief, replaces } = {}) => {
-        add({ tone: 'success', message, action, brief, replaces })
+      success: (message, { action, brief, replaces, afterwards } = {}) => {
+        add({ tone: 'success', message, action, brief, replaces, afterwards })
       },
       info: (message) => {
         add({ tone: 'info', message })
@@ -114,8 +114,10 @@ export function ToastsProvider({ children }: { children: ReactNode }) {
             {notice.tone !== 'error' ? (
               <TimedNotice
                 holdable={notice.action !== undefined}
+                lastsMs={notice.afterwards?.lastsMs}
                 onExpire={() => {
                   dismiss(notice.id)
+                  notice.afterwards?.run()
                 }}
               >
                 {toastOf(notice)}

@@ -88,7 +88,10 @@ function AccountProtected() {
         {done.title}
       </h1>
       <p className="text-body text-ink-900">{done.text}</p>
-      <LinkButton to={paths.home} fullWidth>
+      <LinkButton to={paths.admin} fullWidth>
+        {done.openAdministration}
+      </LinkButton>
+      <LinkButton to={paths.home} variant="secondary" fullWidth>
         {done.home}
       </LinkButton>
     </AuthFrame>

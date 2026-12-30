@@ -1,5 +1,6 @@
 import type { Member } from '../../../../api/sessionStore'
 import type { Account } from '../../../../api/users'
+import { isAdministrator } from '../../../../app/navigation'
 import { Avatar } from '../../../../components/Avatar/Avatar'
 import { CardPill } from '../../../../components/CardPill/CardPill'
 import { strings } from '../../strings'
@@ -11,7 +12,7 @@ export interface IdentityBlockProps {
 
 /** Who is signed in: the avatar, the username, the address when it is known, and the role. */
 export function IdentityBlock({ member, known }: IdentityBlockProps) {
-  const isAdmin = member.roles.includes('ADMIN')
+  const isAdmin = isAdministrator(member)
   const fullName = [known?.firstname, known?.lastname].filter(Boolean).join(' ')
 
   return (

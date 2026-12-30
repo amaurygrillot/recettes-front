@@ -82,6 +82,10 @@ describe('LoginScreen, for an administrator who has to protect their account', (
     expect(await screen.findByRole('heading', { name: 'Ton compte est protégé' })).toHaveFocus()
     expect(tokens).toEqual([LIMITED, LIMITED, LIMITED])
     expect(sessionStore.getSnapshot()).toMatchObject({ status: 'member', roles: ['USER', 'ADMIN'] })
+    expect(screen.getByRole('link', { name: 'Ouvrir l’espace admin' })).toHaveAttribute(
+      'href',
+      '/admin',
+    )
     await user.click(screen.getByRole('link', { name: 'Aller à l’accueil' }))
     expect(await screen.findByText('Page d’accueil')).toBeVisible()
   })

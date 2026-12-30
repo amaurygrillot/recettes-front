@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useSession } from '../api/session'
 import { TabBar } from '../components/TabBar/TabBar'
@@ -26,9 +26,9 @@ const { navigation } = strings
  * The frame of the pages that have navigation: the bar at the top from 1024 px, the tabs at the
  * bottom below it, and, on a tablet, a header with the search field on the pages that have none of
  * their own. The page itself brings its own `<main>`, and its own « Nouvelle recette » button on a
- * desktop (the bar has none).
+ * desktop (the bar has none). `children`: a page to show in place of the route's own.
  */
-export function AppShell() {
+export function AppShell({ children = <Outlet /> }: { children?: ReactNode }) {
   const session = useSession()
   const layout = useLayoutKind()
   const { pathname } = useLocation()
@@ -76,7 +76,7 @@ export function AppShell() {
                 createAction !== undefined && 'pb-26 desktop:pb-0',
               )}
             >
-              <Outlet />
+              {children}
               <LegalFooter />
             </div>
           </div>

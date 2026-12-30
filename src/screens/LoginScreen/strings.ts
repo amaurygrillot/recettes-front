@@ -48,7 +48,8 @@ export const strings = {
   },
   protected: {
     title: 'Ton compte est protégé',
-    text: 'Tes dix codes de secours sont rangés. À chaque connexion, ton téléphone te donnera le code demandé.',
+    text: 'Tes dix codes de secours sont rangés. L’espace admin est sur ta page Compte, à la ligne « Administration ».',
+    openAdministration: 'Ouvrir l’espace admin',
     home: 'Aller à l’accueil',
   },
 } as const
