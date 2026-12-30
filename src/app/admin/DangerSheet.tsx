@@ -25,9 +25,11 @@ interface DangerQuestion {
   /** The word to type: the name of who or what is touched. */
   word: string
   confirm: string
+  /** The server takes it without a code from an administrator who has no second factor (a recipe). */
+  codeOptional?: boolean
   pending: boolean
   /** Sends the code; `refuse` is given what the server answers instead of accepting it. */
-  onSubmit: (code: string, refuse: (failure: ApiFailure) => void) => void
+  onSubmit: (code: string | undefined, refuse: (failure: ApiFailure) => void) => void
   onClose: () => void
 }
 
@@ -55,7 +57,7 @@ export function DangerSheet({ open, title, ...question }: DangerSheetProps) {
 }
 
 function DangerContent(question: DangerQuestion) {
-  const { facts, warning } = question
+  const { facts, warning, codeOptional = false } = question
   // Without a second factor there is no code to give: say so before anything is typed.
   const unprotected = useTwoFactorStatus().data?.active === false
   return (
@@ -67,7 +69,7 @@ function DangerContent(question: DangerQuestion) {
         </span>
         {warning}
       </p>
-      {unprotected ? (
+      {unprotected && !codeOptional ? (
         <>
           <DashedNote icon="lock">{words.noCode}</DashedNote>
           <LinkButton to={paths.account} fullWidth>
@@ -75,17 +77,24 @@ function DangerContent(question: DangerQuestion) {
           </LinkButton>
         </>
       ) : (
-        <DangerForm {...question} />
+        <DangerForm {...question} withCode={!unprotected} />
       )}
     </div>
   )
 }
 
 /** Inside the sheet, so that each opening starts from empty fields. A refused code leaves the word in place. */
-function DangerForm({ word, confirm, pending, onSubmit, onClose }: DangerQuestion) {
+function DangerForm({
+  word,
+  confirm,
+  pending,
+  withCode,
+  onSubmit,
+  onClose,
+}: DangerQuestion & { withCode: boolean }) {
   const entry = useCodeEntry()
   const [typed, setTyped] = useState('')
-  const ready = entry.ready && typed.trim() === word
+  const ready = (entry.ready || !withCode) && typed.trim() === word
 
   return (
     <form
@@ -93,7 +102,7 @@ function DangerForm({ word, confirm, pending, onSubmit, onClose }: DangerQuestio
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
-        if (ready && !pending) onSubmit(entry.code, entry.refuse)
+        if (ready && !pending) onSubmit(withCode ? entry.code : undefined, entry.refuse)
       }}
     >
       <TextField
@@ -109,7 +118,7 @@ function DangerForm({ word, confirm, pending, onSubmit, onClose }: DangerQuestio
         }}
       />
       {entry.bannerText && <ErrorBanner message={entry.bannerText} />}
-      <CodeInput entry={entry} pending={pending} />
+      {withCode && <CodeInput entry={entry} pending={pending} />}
       <CodeSubmitButton
         entry={{ ...entry, ready }}
         pending={pending}

@@ -5,23 +5,19 @@ import { canManageRecipe } from '../../../../app/navigation'
 import { useQuantitySetting } from '../../../../app/useQuantitySetting'
 import { RecipeDeletionDialogs } from '../../../../app/RecipeDeletionDialogs'
 import { useRecipeDeletion } from '../../../../app/useRecipeDeletion'
-import { AdviceNote } from '../../../../components/AdviceNote/AdviceNote'
 import { DashedNote } from '../../../../components/DashedNote/DashedNote'
 import { DeletionFailureBanner } from '../../../../components/DeletionFailureBanner/DeletionFailureBanner'
 import { LinkButton } from '../../../../components/LinkButton/LinkButton'
-import { PhotoSlider } from '../../../../components/PhotoSlider/PhotoSlider'
 import { DESKTOP_QUERY } from '../../../../lib/breakpoints'
 import { useMediaQuery } from '../../../../lib/useMediaQuery'
 import { paths } from '../../../../app/paths'
+import { RecipeLayout } from '../../../../app/recipePage/RecipeLayout'
 import type { RecipeView } from '../../../../app/recipeView'
 import { strings } from '../../strings'
 import { CookingEntry } from '../CookingEntry/CookingEntry'
-import { IngredientsSection } from '../IngredientsSection/IngredientsSection'
 import { QuantityCard } from '../QuantityCard/QuantityCard'
 import { ManageButtons } from '../ManageRecipe/ManageButtons'
 import { ManageMenu } from '../ManageRecipe/ManageMenu'
-import { RecipeHeading } from '../RecipeHeading/RecipeHeading'
-import { StepsSection } from '../StepsSection/StepsSection'
 
 export interface ReadyRecipeProps {
   recipe: RecipeView
@@ -56,77 +52,50 @@ export function ReadyRecipe({ recipe, backButton }: ReadyRecipeProps) {
           </DashedNote>
         </div>
       )}
-      <div className="flex flex-col gap-5.5 desktop:gap-9">
-        <div className="grid gap-5.5 desktop:grid-cols-12 desktop:gap-x-6">
-          <div className="desktop:col-span-7">
-            <PhotoSlider
-              photos={recipe.photos}
-              label={strings.gallery}
-              leading={backButton}
-              trailing={
-                mayManage && !desktop ? (
-                  <ManageMenu recipeId={recipe.id} onDelete={deletion.ask} />
-                ) : undefined
-              }
-            />
-            {mayManage && recipe.photos.length === 0 && (
-              <div className="mt-3">
-                <LinkButton
-                  to={paths.editRecipe(recipe.id)}
-                  variant="secondary"
-                  icon="camera"
-                  fullWidth
-                >
-                  {strings.addPhoto}
-                </LinkButton>
-              </div>
-            )}
-          </div>
-          <div className="desktop:col-span-5">
-            <RecipeHeading
-              recipe={recipe}
-              actions={
-                mayManage && desktop ? (
-                  <ManageButtons recipeId={recipe.id} onDelete={deletion.ask} />
-                ) : undefined
-              }
-            />
-          </div>
-        </div>
-        <div className="grid gap-5.5 desktop:grid-cols-12 desktop:gap-x-6">
-          <div className="flex flex-col gap-4.5 desktop:sticky desktop:top-6 desktop:col-span-5 desktop:self-start">
-            {recipe.ingredientGroups.length > 0 && (
-              <IngredientsSection
-                groups={recipe.ingredientGroups}
-                factor={quantities.factor}
-                adjustment={
-                  <QuantityCard
-                    key={recipe.id}
-                    recipeYield={recipe.baseYield}
-                    setting={quantities.setting}
-                    restored={quantities.restored}
-                    onChange={quantities.choose}
-                  />
-                }
-              />
-            )}
+      <RecipeLayout
+        recipe={recipe}
+        photoLeading={backButton}
+        photoTrailing={
+          mayManage && !desktop ? (
+            <ManageMenu recipeId={recipe.id} onDelete={deletion.ask} />
+          ) : undefined
+        }
+        underPhoto={
+          mayManage && recipe.photos.length === 0 ? (
+            <div className="mt-3">
+              <LinkButton
+                to={paths.editRecipe(recipe.id)}
+                variant="secondary"
+                icon="camera"
+                fullWidth
+              >
+                {strings.addPhoto}
+              </LinkButton>
+            </div>
+          ) : undefined
+        }
+        headingActions={
+          mayManage && desktop ? (
+            <ManageButtons recipeId={recipe.id} onDelete={deletion.ask} />
+          ) : undefined
+        }
+        factor={quantities.factor}
+        adjustment={
+          <QuantityCard
+            key={recipe.id}
+            recipeYield={recipe.baseYield}
+            setting={quantities.setting}
+            restored={quantities.restored}
+            onChange={quantities.choose}
+          />
+        }
+        afterIngredients={
+          <>
             <CookingEntry recipeId={recipe.id} stepCount={recipe.steps.length} />
             <AddToListPageButton recipe={recipe} />
-          </div>
-          <div className="max-w-reading desktop:col-span-7">
-            <StepsSection steps={recipe.steps} />
-            {recipe.advice !== undefined && (
-              <div className="mt-5.5">
-                <AdviceNote
-                  html={recipe.advice}
-                  title={strings.advice.title}
-                  label={strings.advice.label}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
       <RecipeDeletionDialogs deletion={deletion} recipeTitle={recipe.title} />
     </>
   )

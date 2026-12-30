@@ -22,7 +22,7 @@ import { formatShortDate } from '../../../lib/formatShortDate'
 import { normalizeText } from '../../../lib/normalizeText'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { strings } from '../strings'
-import { ListSkeleton } from './ListSkeleton'
+import { ListSkeleton } from '../../../app/admin/ListSkeleton'
 import { Nobody } from './Nobody'
 
 /** The administrators: a filter of « Membres », not another page. The server gives them all at once. */
@@ -31,7 +31,7 @@ export function AdministratorList({ name }: { name: string }) {
   const query = useAdministrators()
 
   if (query.data === undefined) {
-    if (!query.isError) return <ListSkeleton />
+    if (!query.isError) return <ListSkeleton label={strings.loading} />
     return <LoadFailure message={strings.failure} onRetry={() => void query.refetch()} />
   }
 

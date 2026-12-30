@@ -6,6 +6,8 @@ export const strings = {
     desktop: 'Administration, ordinateur',
     registrations: 'Comptes',
     members: 'Membres',
+    recipes: 'Recettes',
+    vocabulary: 'Catégories',
     // The board's word: « Journal » would be mistaken for the server's logs.
     actions: 'Actions',
     more: 'Plus',

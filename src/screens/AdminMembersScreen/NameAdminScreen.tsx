@@ -13,7 +13,7 @@ import { EntryRow } from '../../components/EntryRow/EntryRow'
 import { LinkButton } from '../../components/LinkButton/LinkButton'
 import { LoadMore } from '../../components/LoadMore/LoadMore'
 import { formatRecipeCount } from '../../lib/formatRecipeCount'
-import { ListSkeleton } from './components/ListSkeleton'
+import { ListSkeleton } from '../../app/admin/ListSkeleton'
 import { Nobody } from './components/Nobody'
 import { MAX_NAME_LENGTH } from './memberFilters'
 import { loadMoreWords, strings } from './strings'
@@ -54,7 +54,7 @@ function Candidates({ name }: { name: string }) {
   })
 
   if (query.data === undefined) {
-    if (!query.isError) return <ListSkeleton />
+    if (!query.isError) return <ListSkeleton label={strings.loading} />
     return <LoadFailure message={strings.failure} onRetry={() => void query.refetch()} />
   }
 

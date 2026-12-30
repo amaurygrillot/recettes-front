@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { CardPill } from '../../../../components/CardPill/CardPill'
-import { RichTextView } from '../../../../components/RichTextView/RichTextView'
-import { WavyRule } from '../../../../components/WavyRule/WavyRule'
-import { strings } from '../../strings'
-import type { RecipeView } from '../../../../app/recipeView'
+import { CardPill } from '../../components/CardPill/CardPill'
+import { RichTextView } from '../../components/RichTextView/RichTextView'
+import { WavyRule } from '../../components/WavyRule/WavyRule'
+import { strings } from './strings'
+import type { RecipeView } from '../recipeView'
 
 export interface RecipeHeadingProps {
   recipe: RecipeView

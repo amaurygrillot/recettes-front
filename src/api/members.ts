@@ -10,6 +10,7 @@ import { api } from './client'
 import { codeHeader } from './codeHeader'
 import { listKeys } from './listKeys'
 import { recipeKeys } from './recipes'
+import { rereadAdministration } from './rereadAdministration'
 import type { components, paths } from './schema'
 import { unwrap, unwrapEmpty } from './unwrap'
 
@@ -94,11 +95,7 @@ export function useMemberAction() {
     mutationFn: send,
     onSuccess: (_nothing, { id, action }) => {
       const gone = action === 'delete' ? id : undefined
-      // The page of a deleted account is about to be left: reading it again would only answer that it is gone.
-      void queryClient.invalidateQueries({
-        queryKey: adminKeys.all,
-        predicate: ({ queryKey }) => gone === undefined || !queryKey.includes(gone),
-      })
+      rereadAdministration(queryClient, gone)
       if (gone === undefined) return
       // Their recipes went with them, out of everybody's lists too.
       void queryClient.invalidateQueries({ queryKey: recipeKeys.all })

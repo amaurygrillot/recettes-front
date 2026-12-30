@@ -10,6 +10,7 @@ import {
 import { api } from './client'
 import { codeHeader } from './codeHeader'
 import { listKeys } from './listKeys'
+import { rereadAdministration } from './rereadAdministration'
 import type { components, paths } from './schema'
 import { unwrap, unwrapEmpty } from './unwrap'
 
@@ -105,6 +106,7 @@ function cacheSavedRecipe(queryClient: QueryClient, recipe: Schemas['RecipeRespo
   if (recipe.id !== undefined) queryClient.setQueryData(recipeKeys.detail(recipe.id), recipe)
   void queryClient.invalidateQueries({ queryKey: recipeKeys.searches })
   void queryClient.invalidateQueries({ queryKey: listKeys.all })
+  rereadAdministration(queryClient)
 }
 
 export function useCreateRecipe() {
@@ -153,6 +155,7 @@ export function useDeleteRecipe() {
       void queryClient.invalidateQueries({ queryKey: recipeKeys.searches })
       // The back end takes the recipe out of every list: counts and contents change.
       void queryClient.invalidateQueries({ queryKey: listKeys.all })
+      rereadAdministration(queryClient, id)
     },
   })
 }

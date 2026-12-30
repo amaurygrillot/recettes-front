@@ -23,7 +23,7 @@ import { formatShortDate } from '../../../lib/formatShortDate'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
 import type { MemberFiltersState } from '../memberFilters'
 import { loadMoreWords, strings } from '../strings'
-import { ListSkeleton } from './ListSkeleton'
+import { ListSkeleton } from '../../../app/admin/ListSkeleton'
 import { Nobody } from './Nobody'
 
 const month = new Intl.DateTimeFormat('fr', { month: 'short', year: 'numeric' })
@@ -33,7 +33,7 @@ export function MemberList({ filters }: { filters: MemberFiltersState }) {
   const query = useMembers(filters.filters)
 
   if (query.data === undefined) {
-    if (!query.isError) return <ListSkeleton />
+    if (!query.isError) return <ListSkeleton label={strings.loading} />
     return <LoadFailure message={strings.failure} onRetry={() => void query.refetch()} />
   }
 
@@ -110,7 +110,7 @@ function MemberPills({ member: { admin, suspended } }: { member: MemberSummary }
 
 function MemberTable({
   members,
-  filters: { column },
+  filters: { sort },
 }: {
   members: readonly MemberSummary[]
   filters: MemberFiltersState
@@ -122,11 +122,11 @@ function MemberTable({
       label={strings.title}
       columns={[
         { label: columns.avatar, hidden: true },
-        { label: columns.member, sort: column('USERNAME') },
-        { label: columns.recipes, sort: column('RECIPE_COUNT') },
-        { label: columns.lists, sort: column('LIST_COUNT') },
-        { label: columns.signedUp, sort: column('CREATED_AT') },
-        { label: columns.lastLogin, sort: column('LAST_LOGIN') },
+        { label: columns.member, sort: sort.column('USERNAME') },
+        { label: columns.recipes, sort: sort.column('RECIPE_COUNT') },
+        { label: columns.lists, sort: sort.column('LIST_COUNT') },
+        { label: columns.signedUp, sort: sort.column('CREATED_AT') },
+        { label: columns.lastLogin, sort: sort.column('LAST_LOGIN') },
         { label: columns.open, hidden: true },
       ]}
     >

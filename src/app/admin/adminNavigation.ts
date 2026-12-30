@@ -4,6 +4,11 @@ import { strings } from './strings'
 
 const { navigation } = strings
 
+const VOCABULARY: NavigationLink = {
+  to: paths.adminCategories,
+  label: navigation.vocabulary,
+  icon: 'grid',
+}
 const ACTIONS: NavigationLink = {
   to: paths.adminActions,
   label: navigation.actions,
@@ -11,7 +16,7 @@ const ACTIONS: NavigationLink = {
 }
 
 /** What « Plus » leads to on a phone keeps its tab lit; a desktop has it all in its column. */
-const BEHIND_MORE = [ACTIONS]
+const BEHIND_MORE = [VOCABULARY, ACTIONS]
 const MORE: NavigationLink = {
   to: paths.adminMore,
   label: navigation.more,
@@ -36,6 +41,7 @@ function mainPages(waiting: number): NavigationLink[] {
       waiting: waiting > 0 ? { count: waiting, label: navigation.waiting(waiting) } : undefined,
     },
     { to: paths.adminMembers, label: navigation.members, icon: 'users' },
+    { to: paths.adminRecipes, label: navigation.recipes, icon: 'book' },
   ]
 }
 

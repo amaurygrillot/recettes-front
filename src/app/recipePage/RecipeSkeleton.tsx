@@ -1,6 +1,6 @@
-import { LoadingRegion } from '../../../../components/LoadingRegion/LoadingRegion'
-import { Skeleton } from '../../../../components/Skeleton/Skeleton'
-import { strings } from '../../strings'
+import { LoadingRegion } from '../../components/LoadingRegion/LoadingRegion'
+import { Skeleton } from '../../components/Skeleton/Skeleton'
+import { strings } from './strings'
 
 /** The page of a recipe before it has arrived: the same blocks, in the same order, and no wheel. */
 export function RecipeSkeleton() {

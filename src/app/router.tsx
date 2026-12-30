@@ -111,6 +111,46 @@ const administration: RouteObject = {
           },
         },
         {
+          path: paths.adminRecipes,
+          lazy: async () => {
+            const { AdminRecipesScreen } =
+              await import('../screens/AdminRecipesScreen/AdminRecipesScreen')
+            return { Component: AdminRecipesScreen }
+          },
+        },
+        {
+          path: paths.adminRecipePattern,
+          lazy: async () => {
+            const { AdminRecipeScreen } =
+              await import('../screens/AdminRecipeScreen/AdminRecipeScreen')
+            return { Component: AdminRecipeScreen }
+          },
+        },
+        {
+          path: paths.adminCategories,
+          lazy: async () => {
+            const { AdminVocabularyScreen } =
+              await import('../screens/AdminVocabularyScreen/AdminVocabularyScreen')
+            return { element: <AdminVocabularyScreen key="categories" kind="categories" /> }
+          },
+        },
+        {
+          path: paths.adminTags,
+          lazy: async () => {
+            const { AdminVocabularyScreen } =
+              await import('../screens/AdminVocabularyScreen/AdminVocabularyScreen')
+            return { element: <AdminVocabularyScreen key="tags" kind="tags" /> }
+          },
+        },
+        {
+          path: paths.adminUnits,
+          lazy: async () => {
+            const { AdminVocabularyScreen } =
+              await import('../screens/AdminVocabularyScreen/AdminVocabularyScreen')
+            return { element: <AdminVocabularyScreen key="units" kind="units" /> }
+          },
+        },
+        {
           path: paths.adminActions,
           lazy: async () => {
             const { AdminActionsScreen } =

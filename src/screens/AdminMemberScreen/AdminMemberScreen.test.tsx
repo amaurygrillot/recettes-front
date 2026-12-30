@@ -100,7 +100,7 @@ describe('who they are', () => {
     expect(screen.queryByRole('link', { name: /Soupe/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voir les 14 recettes' })).toHaveAttribute(
       'href',
-      '/rechercher?auteur=odile74',
+      '/admin/recettes?recherche=odile74',
     )
     await expectNoAccessibilityViolations(container)
   })
