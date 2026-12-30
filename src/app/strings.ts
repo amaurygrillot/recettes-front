@@ -122,7 +122,10 @@ export const strings = {
     adminClosed: 'L’espace admin s’est refermé. Tape un nouveau code, puis réessaie.',
     codeRefused: 'Ce code ne marche pas, ou il a déjà servi. Recommence avec le suivant.',
     notFound: "Cet élément n'existe pas ou a été supprimé.",
+    codeRequired: 'Il faut maintenant un code de ton application. Tape-le, puis réessaie.',
     conflict: 'Cet élément existe déjà.',
+    twoFactorNotActive: 'La double authentification est déjà désactivée.',
+    twoFactorMandatory: 'Tu es admin : la double authentification est obligatoire.',
     payloadTooLarge: 'Ce fichier est trop lourd. Choisis une photo de 8 Mo au plus.',
     rateLimited: (seconds: number | undefined) =>
       seconds === undefined

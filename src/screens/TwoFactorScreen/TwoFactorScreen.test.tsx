@@ -128,6 +128,24 @@ describe('TwoFactorScreen', () => {
     await user.click(sheet.getByRole('button', { name: 'Désactiver' }))
 
     expect(await sheet.findByText(/Ce code ne marche pas/)).toBeVisible()
+    expect(sheet.getByLabelText('Code de ton application')).toHaveFocus()
+  })
+
+  it('says that it was already turned off elsewhere, and leaves the page', async () => {
+    server.use(
+      http.post(twoFactorUrls.disable, () => {
+        server.use(twoFactorStatusHandler())
+        return typedProblemResponse(409, 'two-factor-not-active')
+      }),
+    )
+    renderManagement()
+    const { user, sheet } = await open('Désactiver', DISABLE)
+
+    await user.keyboard('482913')
+    await user.click(sheet.getByRole('button', { name: 'Désactiver' }))
+
+    expect(await screen.findByText('La double authentification est déjà désactivée.')).toBeVisible()
+    expect(await screen.findByText('Page Compte')).toBeVisible()
   })
 
   it('shows ten new codes, and leaves them only once they are put away', async () => {

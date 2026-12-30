@@ -49,6 +49,11 @@ export function useWordForm({ kind, words, word, onDone }: WordFormOptions) {
         },
         onError: (error) => {
           logger.warn('A word was refused', { kind, failure: error.failure.kind })
+          if (error.failure.kind === 'not-found' && word !== undefined) {
+            toasts.failure({ message: strings.gone(word.name) })
+            onDone()
+            return
+          }
           // One name for all the levels: the only conflict there is.
           if (error.failure.kind === 'conflict')
             setNameError(strings.taken(sameNameIn(words, trimmed)))

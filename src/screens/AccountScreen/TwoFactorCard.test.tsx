@@ -75,6 +75,20 @@ describe('AccountScreen, the « Double authentification » card', () => {
     expect(sheet.getByLabelText('Mot de passe')).toHaveFocus()
   })
 
+  it('does not blame the password when it was activated elsewhere', async () => {
+    server.use(
+      http.post(twoFactorUrls.setup, () => {
+        server.use(twoFactorStatusHandler(PROTECTED))
+        return typedProblemResponse(403, 'two-factor-code-invalid')
+      }),
+    )
+    renderAccount()
+    await givePassword()
+
+    expect(await screen.findByText('Ton compte est déjà protégé.')).toBeVisible()
+    expect(screen.queryByText('Ce mot de passe est incorrect.')).not.toBeInTheDocument()
+  })
+
   it('says when the server cannot protect accounts yet', async () => {
     server.use(
       http.post(twoFactorUrls.setup, () => typedProblemResponse(503, 'two-factor-unavailable')),

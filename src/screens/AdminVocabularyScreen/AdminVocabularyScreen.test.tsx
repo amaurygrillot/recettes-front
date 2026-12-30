@@ -189,6 +189,21 @@ describe('changing in place', () => {
     })
   })
 
+  it('says that somebody else deleted what was being changed', async () => {
+    const user = userEvent.setup()
+    serveWords()
+    server.use(http.put(url('tags', '/:id'), () => problemResponse(404)))
+    open('tags')
+    await user.click(await screen.findByRole('button', { name: 'Modifier « été »' }))
+    server.use(http.get(url('tags'), () => HttpResponse.json(TAGS.slice(0, 1))))
+    await user.type(screen.getByLabelText('Nouveau nom'), ' indien')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText(/« été » n’existe plus/)).toBeVisible()
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Modifier « été »' })).not.toBeInTheDocument()
+    })
+  })
+
   it('gives up with Escape, and the keyboard is back on the line', async () => {
     const user = userEvent.setup()
     serveWords()

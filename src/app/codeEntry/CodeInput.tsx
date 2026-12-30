@@ -1,3 +1,4 @@
+import { useEffect, type RefObject } from 'react'
 import { CodeField } from '../../components/CodeField/CodeField'
 import { TextField } from '../../components/TextField/TextField'
 import { useFocusOnMount } from '../../lib/useFocusOnMount'
@@ -19,8 +20,22 @@ export function CodeInput(props: CodeInputProps) {
   )
 }
 
-function ApplicationCodeInput({ entry, pending }: CodeInputProps) {
+/**
+ * The first focus, and the one after a refusal: the message is then read with the field, and the next code can be
+ * typed without touching it again.
+ */
+function useCodeFocus({ entry, pending }: CodeInputProps): RefObject<HTMLInputElement | null> {
   const ref = useFocusOnMount<HTMLInputElement>()
+  const refused = entry.fieldError !== undefined && !pending
+  useEffect(() => {
+    if (refused) ref.current?.focus()
+  }, [refused, ref])
+  return ref
+}
+
+function ApplicationCodeInput(props: CodeInputProps) {
+  const { entry, pending } = props
+  const ref = useCodeFocus(props)
   return (
     <CodeField
       ref={ref}
@@ -33,8 +48,9 @@ function ApplicationCodeInput({ entry, pending }: CodeInputProps) {
   )
 }
 
-function RecoveryCodeInput({ entry, pending }: CodeInputProps) {
-  const ref = useFocusOnMount<HTMLInputElement>()
+function RecoveryCodeInput(props: CodeInputProps) {
+  const { entry, pending } = props
+  const ref = useCodeFocus(props)
   return (
     <TextField
       ref={ref}

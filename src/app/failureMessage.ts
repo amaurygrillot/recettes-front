@@ -1,4 +1,4 @@
-import type { ApiFailure, ForbiddenReason } from '../api/failure'
+import type { ApiFailure, ConflictReason, ForbiddenReason } from '../api/failure'
 import { strings } from './strings'
 
 const { failures, feedFailures } = strings
@@ -7,7 +7,14 @@ function forbiddenMessage(reason: ForbiddenReason | undefined): string {
   if (reason === 'two-factor-setup-required') return failures.twoFactorSetupRequired
   if (reason === 'admin-session-closed') return failures.adminClosed
   if (reason === 'two-factor-code-invalid') return failures.codeRefused
+  if (reason === 'two-factor-code-required') return failures.codeRequired
   return failures.forbidden
+}
+
+function conflictMessage(reason: ConflictReason | undefined): string {
+  if (reason === 'two-factor-not-active') return failures.twoFactorNotActive
+  if (reason === 'two-factor-mandatory') return failures.twoFactorMandatory
+  return failures.conflict
 }
 
 /**
@@ -27,7 +34,7 @@ export function failureMessage(failure: ApiFailure): string {
     case 'not-found':
       return failures.notFound
     case 'conflict':
-      return failures.conflict
+      return conflictMessage(failure.reason)
     case 'payload-too-large':
       return failures.payloadTooLarge
     case 'rate-limited':

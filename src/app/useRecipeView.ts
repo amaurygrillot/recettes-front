@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { mediaUrl, useHiddenPictures, type PictureRef } from '../api/media'
 import type { components } from '../api/schema'
 import { toRecipeView, type RecipeView } from './recipeView'
@@ -24,11 +25,18 @@ function picturesIn(recipe: Recipe): PictureRef[] {
   ])
 }
 
-/** A recipe as its pages show it. A hidden one waits for its pictures, which are read with the token first. */
+/**
+ * A recipe as its pages show it. A hidden one waits for its pictures, which are read with the token
+ * first, unless it was on the screen a moment ago: the browser still has the public ones.
+ */
 export function useRecipeView(recipe: Recipe | undefined): RecipeViewState {
   const hidden = Boolean(recipe?.hiddenAt)
   const pictures = useHiddenPictures(recipe && hidden ? picturesIn(recipe) : NO_PICTURE)
-  if (recipe === undefined || pictures.pending) return { status: 'loading' }
-  const view = toRecipeView(recipe, hidden ? pictures.urlOf : mediaUrl)
+  // Adjusting state while rendering, the way React documents it.
+  const [shownId, setShownId] = useState<string>()
+  if (recipe !== undefined && !hidden && shownId !== recipe.id) setShownId(recipe.id)
+  if (recipe === undefined) return { status: 'loading' }
+  if (pictures.pending && shownId !== recipe.id) return { status: 'loading' }
+  const view = toRecipeView(recipe, hidden && !pictures.pending ? pictures.urlOf : mediaUrl)
   return view === undefined ? { status: 'unreadable' } : { status: 'ready', view }
 }

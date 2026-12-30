@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import type { ApiFailure } from '../../../../api/failure'
 import { useStartTwoFactorSetup } from '../../../../api/twoFactor'
 import { failureMessage } from '../../../../app/failureMessage'
-import { paths } from '../../../../app/paths'
+import { paths, returnPathFrom } from '../../../../app/paths'
 import { TwoFactorSetupFlow } from '../../../../app/twoFactorSetup/TwoFactorSetupFlow'
 import { AuthFrame } from '../../../../components/AuthFrame/AuthFrame'
 import { Button } from '../../../../components/Button/Button'
@@ -81,6 +82,9 @@ export function AdministratorSetup({ limitedToken, onTooLate, onLeave }: Adminis
 }
 
 function AccountProtected() {
+  // The page that asked for the login, or the home page.
+  const [search] = useSearchParams()
+  const destination = returnPathFrom(search)
   const titleRef = useFocusOnMount<HTMLHeadingElement>()
   return (
     <AuthFrame layout="form">
@@ -91,8 +95,8 @@ function AccountProtected() {
       <LinkButton to={paths.admin} fullWidth>
         {done.openAdministration}
       </LinkButton>
-      <LinkButton to={paths.home} variant="secondary" fullWidth>
-        {done.home}
+      <LinkButton to={destination} variant="secondary" fullWidth>
+        {destination === paths.home ? done.home : done.goBack}
       </LinkButton>
     </AuthFrame>
   )

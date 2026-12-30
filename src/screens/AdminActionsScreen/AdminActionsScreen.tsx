@@ -30,6 +30,14 @@ const PERIODS: readonly { value: JournalPeriod; label: string }[] = [
 export function AdminActionsScreen() {
   const filters = useActionFilters()
   const administrators = useAdministrators().data ?? []
+  const actors = [
+    { value: '', label: strings.filters.everybody },
+    ...administrators.map(({ id, username }) => ({ value: id, label: username })),
+  ]
+  // Not an administrator any more, or their names are not read yet: the list is narrowed all the same.
+  if (!actors.some(({ value }) => value === filters.actorId)) {
+    actors.push({ value: filters.actorId, label: strings.filters.somebody })
+  }
 
   return (
     <AdminPage title={strings.title}>
@@ -37,10 +45,7 @@ export function AdminActionsScreen() {
         <PillSelect
           label={strings.filters.actor}
           value={filters.actorId}
-          options={[
-            { value: '', label: strings.filters.everybody },
-            ...administrators.map(({ id, username }) => ({ value: id, label: username })),
-          ]}
+          options={actors}
           onChange={filters.chooseActor}
         />
         <PillSelect

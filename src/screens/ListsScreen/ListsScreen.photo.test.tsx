@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../../api/apiConfig'
 import { sessionStore } from '../../api/sessionStore'
 import { takeFailedPhoto } from '../../app/ListFormDialog/failedPhoto'
 import { MEMBER, signInAsMember, useListsBackend } from '../../app/listsBackend.testkit'
+import { aList } from '../../test/fakeLists'
 import { fakeToken } from '../../test/fakeToken'
 import { holdCoverUploads } from '../../test/holdCoverUploads'
 import { installMatchMedia, removeMatchMedia } from '../../test/matchMedia'
@@ -44,6 +45,31 @@ async function openWithName() {
 }
 
 const create = () => screen.getByRole('button', { name: 'Créer la liste' })
+
+it('reads the photo of a hidden recipe with the token once its public address is refused', async () => {
+  useListsBackend([aList({ id: 'l-1', name: 'Noël', recipeCoverMediaIds: ['seen', 'hidden'] })])
+  const tokens: (string | null)[] = []
+  server.use(
+    http.get(url('/media/hidden'), ({ request }) => {
+      tokens.push(request.headers.get('Authorization'))
+      return HttpResponse.arrayBuffer(new ArrayBuffer(4), {
+        headers: { 'Content-Type': 'image/jpeg' },
+      })
+    }),
+  )
+  const { container } = renderLists('/mes-listes')
+  await screen.findByRole('link', { name: /Noël/ })
+  const picture = container.querySelector('img[src*="/media/hidden"]')
+  if (picture === null) throw new Error('No picture')
+
+  fireEvent.error(picture)
+
+  await waitFor(() => {
+    expect(container.querySelector('img[src^="blob:"]')).toBeInTheDocument()
+  })
+  expect(container.querySelector('img[src*="/media/seen"]')).toBeInTheDocument()
+  expect(tokens).toEqual([expect.stringMatching(/^Bearer /)])
+})
 
 describe('« Nouvelle liste » with a photo', () => {
   it('keeps the photo in the page until the list is made, then sends it and opens the list', async () => {

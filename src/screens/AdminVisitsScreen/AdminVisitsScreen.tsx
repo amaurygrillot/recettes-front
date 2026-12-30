@@ -3,7 +3,7 @@ import { AdminPage } from '../../app/admin/AdminPage'
 import { NameSearch } from '../../app/admin/NameSearch'
 import { PeriodPicker } from '../../app/admin/PeriodPicker'
 import { strings as adminStrings } from '../../app/admin/strings'
-import { countingNote, isComparable, neverCounted } from '../../app/admin/visitCounting'
+import { countingNote, isRecipeComparable, neverCounted } from '../../app/admin/visitCounting'
 import { DashedNote } from '../../components/DashedNote/DashedNote'
 import { PillSelect } from '../../components/PillSelect/PillSelect'
 import { VisitedRecipes } from './components/VisitedRecipes'
@@ -46,7 +46,9 @@ export function AdminVisitsScreen() {
       {note !== undefined && <DashedNote>{note}</DashedNote>}
       <VisitedRecipes
         filters={filters}
-        comparable={site !== undefined && isComparable(site.counting, site.period)}
+        isComparable={(recipe) =>
+          site !== undefined && isRecipeComparable(recipe, site.counting, site.period)
+        }
       />
     </AdminPage>
   )

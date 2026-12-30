@@ -54,6 +54,21 @@ describe('useCountdown', () => {
     expect(result.current.remaining).toBe(0)
   })
 
+  it('wakes up with the time that is really left after the tab slept', () => {
+    const { result } = renderHook(() => useCountdown(300))
+    act(() => {
+      result.current.start()
+    })
+
+    // The browser froze the timers, not the clock.
+    vi.setSystemTime(Date.now() + 290_000)
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+
+    expect(result.current.remaining).toBe(10)
+  })
+
   it('starts over when it is started again', () => {
     const { result } = renderHook(() => useCountdown(3))
     act(() => {

@@ -6,6 +6,7 @@ import {
   useRenewRecoveryCodes,
   useStartTwoFactorSetup,
 } from '../../api/twoFactor'
+import { failureMessage } from '../../app/failureMessage'
 import { paths } from '../../app/paths'
 import { startedSetup } from '../../app/twoFactorSetup/startedSetup'
 import { useToasts } from '../../app/useToasts'
@@ -30,7 +31,13 @@ export function useTwoFactorActions() {
     (refuse: Refuse) =>
     ({ failure }: { failure: ApiFailure }) => {
       logger.warn('A change of the second factor was refused', { failure: failure.kind })
-      refuse(failure)
+      if (failure.kind !== 'conflict') {
+        refuse(failure)
+        return
+      }
+      // Changed elsewhere (another device, an administrator): no code will make the question right again.
+      setAsked(undefined)
+      toasts.failure({ message: failureMessage(failure) })
     }
 
   const run: Record<TwoFactorAction, (code: string, refuse: Refuse) => void> = {

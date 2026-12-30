@@ -4,6 +4,7 @@ import {
   type Registration,
 } from '../../api/registrations'
 import { requestFailureOf } from '../../api/failure'
+import { getSession } from '../../api/session'
 import { logger } from '../../lib/logger'
 import { failureMessage } from '../failureMessage'
 import { useToasts } from '../useToasts'
@@ -14,6 +15,12 @@ import { useDesk } from './waitingRegistrations'
 export const TAKE_BACK_MS = 10_000
 
 const words = strings.approval
+
+/** Who is logged in, if anybody still is. */
+function currentMemberId(): string | undefined {
+  const session = getSession()
+  return session.status === 'member' ? session.userId : undefined
+}
 
 /** What became of an account somebody else answered first. */
 export function settledNote(username: string, error: unknown): string {
@@ -35,12 +42,15 @@ export function useApproval(): (registrations: readonly Registration[]) => void 
 
   async function send(registration: Registration): Promise<void> {
     const { id, username } = registration
+    const askedBy = currentMemberId()
     try {
       await approval.mutateAsync(id)
       logger.info('A registration was approved')
     } catch (error) {
       const failure = requestFailureOf(error)
       logger.warn('A registration was not approved', { kind: failure.kind })
+      // Its name is not for whoever uses the device now.
+      if (currentMemberId() !== askedBy) return
       if (isAlreadySettled(error)) say(settledNote(username, error))
       // The session dialog tells the rest.
       else if (failure.kind !== 'unauthorized') {

@@ -7,8 +7,8 @@ import { useToasts } from '../../app/useToasts'
 import { strings } from './strings'
 
 const PURPOSES = {
-  activation: { home: paths.account, done: strings.activated },
-  'new-phone': { home: paths.twoFactor, done: strings.phoneChanged },
+  activation: { home: paths.account, done: strings.activated, expired: strings.activationExpired },
+  'new-phone': { home: paths.twoFactor, done: strings.phoneChanged, expired: strings.phoneExpired },
 } as const
 
 /**
@@ -23,7 +23,7 @@ export function TwoFactorSetupScreen() {
   useEffect(() => startedSetup.forget, [])
 
   if (started === undefined) return <Navigate to={paths.account} replace />
-  const { home, done } = PURPOSES[started.purpose]
+  const { home, done, expired } = PURPOSES[started.purpose]
 
   return (
     <TwoFactorSetupFlow
@@ -34,7 +34,7 @@ export function TwoFactorSetupScreen() {
         void navigate(home, { replace: true })
       }}
       onExpired={() => {
-        toasts.info(strings.expired)
+        toasts.info(expired)
         void navigate(home, { replace: true })
       }}
     />

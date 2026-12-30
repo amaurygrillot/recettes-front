@@ -71,6 +71,7 @@ export const strings = {
     retry: 'Réessayer',
     resetByAdministrator: (date: string) =>
       `Un admin a remis à zéro ta double authentification le ${date}.`,
+    alreadyActive: 'Ton compte est déjà protégé.',
     proof: {
       title: 'C’est bien toi ?',
       text: 'Tape ton mot de passe avant de protéger ton compte.',

@@ -8,6 +8,7 @@ import {
 import { adminKeys } from './adminKeys'
 import { api } from './client'
 import { codeHeader } from './codeHeader'
+import { requestFailureOf } from './failure'
 import { listKeys } from './listKeys'
 import { recipeKeys } from './recipes'
 import { rereadAdministration } from './rereadAdministration'
@@ -100,6 +101,11 @@ export function useMemberAction() {
       // Their recipes went with them, out of everybody's lists too.
       void queryClient.invalidateQueries({ queryKey: recipeKeys.all })
       void queryClient.invalidateQueries({ queryKey: listKeys.all })
+    },
+    onError: (error) => {
+      const { kind } = requestFailureOf(error)
+      // Somebody else was first: the account is not what the page shows any more.
+      if (kind === 'conflict' || kind === 'not-found') rereadAdministration(queryClient)
     },
   })
 }
