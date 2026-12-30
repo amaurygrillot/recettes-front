@@ -35,6 +35,13 @@ export const BACK_TO_SITE: NavigationLink = {
 function mainPages(waiting: number): NavigationLink[] {
   return [
     {
+      to: paths.admin,
+      label: navigation.dashboard,
+      icon: 'chart',
+      end: true,
+      alsoActiveOn: [paths.adminVisits],
+    },
+    {
       to: paths.adminRegistrations,
       label: navigation.registrations,
       icon: 'clock',

@@ -17,9 +17,25 @@ export function toParisDay(date: Date): string {
   return parisDay.format(date)
 }
 
+/** Midnight of a day (« 2026-12-29 »), in UTC: format it there, whatever the reader's time zone. */
+export function dayToDate(day: string): Date {
+  return new Date(`${day}T00:00:00Z`)
+}
+
 /** The day `count` days before this one (« 2026-12-29 »). */
 export function daysBefore(day: string, count: number): string {
-  const date = new Date(`${day}T00:00:00Z`)
+  const date = dayToDate(day)
   date.setUTCDate(date.getUTCDate() - count)
   return date.toISOString().slice(0, 10)
+}
+
+/** How many days there are from one to the other, both included. */
+export function countDays(from: string, to: string): number {
+  return (dayToDate(to).getTime() - dayToDate(from).getTime()) / DAY_MS + 1
+}
+
+/** Whether this text is a day that exists (« 2026-02-30 » does not). */
+export function isDay(text: string): boolean {
+  const date = dayToDate(text)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text
 }

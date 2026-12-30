@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from 'react-router'
+import { type RouteObject } from 'react-router'
 import { AccountScreen } from '../screens/AccountScreen/AccountScreen'
 import { HomeScreen } from '../screens/HomeScreen/HomeScreen'
 import { ListScreen } from '../screens/ListScreen/ListScreen'
@@ -77,7 +77,30 @@ const administration: RouteObject = {
     {
       errorElement: <RouteError />,
       children: [
-        { index: true, element: <Navigate to={paths.adminRegistrations} replace /> },
+        {
+          index: true,
+          lazy: async () => {
+            const { AdminDashboardScreen } =
+              await import('../screens/AdminDashboardScreen/AdminDashboardScreen')
+            return { Component: AdminDashboardScreen }
+          },
+        },
+        {
+          path: paths.adminVisits,
+          lazy: async () => {
+            const { AdminVisitsScreen } =
+              await import('../screens/AdminVisitsScreen/AdminVisitsScreen')
+            return { Component: AdminVisitsScreen }
+          },
+        },
+        {
+          path: paths.adminRecipeVisitsPattern,
+          lazy: async () => {
+            const { AdminRecipeVisitsScreen } =
+              await import('../screens/AdminRecipeVisitsScreen/AdminRecipeVisitsScreen')
+            return { Component: AdminRecipeVisitsScreen }
+          },
+        },
         {
           path: paths.adminRegistrations,
           lazy: async () => {

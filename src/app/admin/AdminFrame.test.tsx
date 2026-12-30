@@ -65,9 +65,26 @@ describe('who may come in', () => {
     expect(admin.container.textContent).toBe(expected)
   })
 
-  it('takes an administrator to the accounts, with what waits on the tab', async () => {
+  it('takes an administrator to the dashboard', async () => {
+    const failing = () => problemResponse(500)
+    server.use(
+      http.get(adminUrls.dashboard, failing),
+      http.get(adminUrls.visits, failing),
+      http.get(adminUrls.visitedRecipes, failing),
+    )
     signInAsAdmin()
-    const { container } = renderRoutes(routes, '/admin')
+    renderRoutes(routes, '/admin')
+    expect(await title('Tableau de bord')).toBeVisible()
+    const tabs = within(screen.getByRole('navigation', { name: 'Administration' }))
+    expect(tabs.getByRole('link', { name: 'Tableau de bord' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('says on the tab of the accounts how many wait', async () => {
+    signInAsAdmin()
+    const { container } = renderRoutes(routes, '/admin/comptes')
 
     expect(await title(REGISTRATIONS)).toBeVisible()
     const tabs = within(screen.getByRole('navigation', { name: 'Administration' }))
@@ -78,10 +95,11 @@ describe('who may come in', () => {
   it('has its pages in a column on a desktop', async () => {
     installMatchMedia(1280)
     signInAsAdmin()
-    const { container } = renderRoutes(routes, '/admin')
+    const { container } = renderRoutes(routes, '/admin/comptes')
     await title(REGISTRATIONS)
     const menu = within(screen.getByRole('navigation', { name: 'Administration, ordinateur' }))
     expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Tableau de bord',
       expect.stringContaining('Comptes'),
       'Membres',
       'Recettes',

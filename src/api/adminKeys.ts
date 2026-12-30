@@ -8,6 +8,10 @@ export const adminKeys = {
   recipes: (filters: object) => ['admin', 'recipes', filters] as const,
   recipe: (id: string) => ['admin', 'recipe', id] as const,
   vocabularyUsage: ['admin', 'vocabulary-usage'] as const,
+  dashboard: (period: object) => ['admin', 'dashboard', period] as const,
+  visits: (period: object) => ['admin', 'visits', period] as const,
+  visitedRecipes: (filters: object) => ['admin', 'visited-recipes', filters] as const,
+  recipeVisits: (id: string, period: object) => ['admin', 'recipe-visits', id, period] as const,
   actions: (filters: object) => ['admin', 'actions', filters] as const,
 }
 

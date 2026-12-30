@@ -38,6 +38,9 @@ export const paths = {
   twoFactorSetup: '/compte/double-authentification/mise-en-place',
   // For whoever is not an administrator, these are addresses the app does not know.
   admin: '/admin',
+  adminVisits: '/admin/visites',
+  adminRecipeVisitsPattern: '/admin/visites/:id',
+  adminRecipeVisits: (id: string) => `/admin/visites/${id}`,
   adminRegistrations: '/admin/comptes',
   adminMembers: '/admin/membres',
   adminMemberPattern: '/admin/membres/:id',

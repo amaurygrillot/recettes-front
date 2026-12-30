@@ -9,15 +9,18 @@ import { DESKTOP_QUERY } from '../../../lib/breakpoints'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { strings } from '../strings'
 import { useModeration } from '../useModeration'
+import { RecentVisits } from './RecentVisits'
 
 export interface ModeratedRecipeProps {
   recipe: RecipeView
   /** In how many lists it is, everybody's together. */
   listCount: number
+  /** Over the last 30 days. */
+  recentVisits: number
 }
 
 /** The page of the site, to read, without what a member does with it: only the moderation is added. */
-export function ModeratedRecipe({ recipe, listCount }: ModeratedRecipeProps) {
+export function ModeratedRecipe({ recipe, listCount, recentVisits }: ModeratedRecipeProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const slot = useBottomSlot()
   const moderation = useModeration(recipe)
@@ -52,7 +55,15 @@ export function ModeratedRecipe({ recipe, listCount }: ModeratedRecipeProps) {
       {recipe.hiddenOn !== undefined && (
         <DashedNote icon="eye-off">{strings.hiddenOn(recipe.hiddenOn)}</DashedNote>
       )}
-      <RecipeLayout recipe={recipe} headingActions={desktop ? buttons : undefined} />
+      <RecipeLayout
+        recipe={recipe}
+        headingActions={
+          <>
+            <RecentVisits recipeId={recipe.id} count={recentVisits} />
+            {desktop && buttons}
+          </>
+        }
+      />
       {!desktop &&
         slot !== null &&
         createPortal(
